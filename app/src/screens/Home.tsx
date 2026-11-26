@@ -50,6 +50,9 @@ import { HomeRecommendedShelf, type RecommendedSceneItem } from '../components/h
 import { HomeDailyPlanBanner } from '../components/home/HomeDailyPlanBanner';
 import { HomeExploreCard } from '../components/home/HomeExploreCard';
 import { HomeVerbNoticeCard, HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
+import { HomeCoachCard } from '../components/home/HomeCoachCard';
+import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
+import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
 import { LEVEL_BADGE_STYLE, LEVEL_LABEL_KEY as SCENE_LEVEL_LABEL_KEY } from '../components/SceneListCard';
 import { ProgressRing } from '../components/ProgressRing';
 import { AppDrawer } from '../components/AppDrawer';
@@ -161,6 +164,8 @@ export const HomeScreen = () => {
   const [totalXP, setTotalXP] = React.useState(0);
   const [levelName, setLevelName] = React.useState('');
   const [xpInfoVisible, setXpInfoVisible] = React.useState(false);
+  const [coachAdvice, setCoachAdvice] = React.useState<CoachAdvice | null>(null);
+  const [coachModalVisible, setCoachModalVisible] = React.useState(false);
 
   // بخش‌های محتوایی خانه: شکستِ واکشی یا خالی‌بودنِ هر کدام فقط همان بخش را
   // پنهان می‌کند (ورودی‌شان در دراور همیشه هست).
@@ -199,6 +204,9 @@ export const HomeScreen = () => {
       getSpeakingTopics()
         .then((list) => active && setTopics(list))
         .catch(() => active && setTopics([]));
+      getCoachBrief()
+        .then((res) => active && setCoachAdvice(res))
+        .catch(() => {});
       getWritingPrompts()
         .then((list) => active && setPrompts(list))
         .catch(() => active && setPrompts([]));
@@ -937,6 +945,30 @@ export const HomeScreen = () => {
           />
         )}
 
+        {/* مربی هوشمند مسیر (Personal AI Coach Harness) */}
+        <HomeCoachCard
+          advice={coachAdvice}
+          onOpenCoach={() => setCoachModalVisible(true)}
+          onRunAction={(act) => {
+            if (act.type === 'open_scene' && act.target_id) {
+              navigation.navigate('Shadowing', { scenarioId: act.target_id });
+            } else if (act.type === 'open_leitner') {
+              navigation.navigate('Leitner');
+            } else if (act.type === 'open_custom_scene') {
+              navigation.navigate('CustomScene');
+            } else if (act.type === 'open_roleplay') {
+              navigation.navigate('RoleplayList');
+            } else if (act.type === 'open_podcasts') {
+              navigation.navigate('PodcastList');
+            } else if (act.type === 'open_4000_words') {
+              navigation.navigate('FourThousandWords');
+            } else {
+              navigation.navigate('CurriculumMap');
+            }
+          }}
+          rtl={rtl}
+        />
+
         {/* 4. Quick Access Row: دسترسی سریع فقط به ابزارهای اصلی مسیر */}
         <HomeQuickAccess
           onOpenShadowing={() => navigation.navigate('CurriculumMap')}
@@ -1015,6 +1047,30 @@ export const HomeScreen = () => {
           <PlacementTestFlow items={placementItems} {...placementFlowHandlers} />
         )}
       </Modal>
+
+      <PersonalCoachModal
+        visible={coachModalVisible}
+        onClose={() => setCoachModalVisible(false)}
+        initialAdvice={coachAdvice}
+        onRunAction={(act: CoachAction) => {
+          if (act.type === 'open_scene' && act.target_id) {
+            navigation.navigate('Shadowing', { scenarioId: act.target_id });
+          } else if (act.type === 'open_leitner') {
+            navigation.navigate('Leitner');
+          } else if (act.type === 'open_custom_scene') {
+            navigation.navigate('CustomScene');
+          } else if (act.type === 'open_roleplay') {
+            navigation.navigate('RoleplayList');
+          } else if (act.type === 'open_podcasts') {
+            navigation.navigate('PodcastList');
+          } else if (act.type === 'open_4000_words') {
+            navigation.navigate('FourThousandWords');
+          } else {
+            navigation.navigate('CurriculumMap');
+          }
+        }}
+        rtl={rtl}
+      />
     </View>
   );
 };

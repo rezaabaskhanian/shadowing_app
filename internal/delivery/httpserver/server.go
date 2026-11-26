@@ -17,6 +17,7 @@ import (
 	leitnerhandler "shadowing-backend/internal/delivery/httpserver/leitner"
 
 	coursehandler "shadowing-backend/internal/delivery/httpserver/course"
+	coachhandler "shadowing-backend/internal/delivery/httpserver/coach"
 	interviewhandler "shadowing-backend/internal/delivery/httpserver/interview"
 	landinghandler "shadowing-backend/internal/delivery/httpserver/landing"
 	learninghandler "shadowing-backend/internal/delivery/httpserver/learning"
@@ -45,6 +46,7 @@ import (
 	assessmentservice "shadowing-backend/internal/service/assessment"
 	authservice "shadowing-backend/internal/service/auth"
 	billingservice "shadowing-backend/internal/service/billing"
+	coachservice "shadowing-backend/internal/service/coach"
 	feedbackservice "shadowing-backend/internal/service/feedback"
 	freespeechservice "shadowing-backend/internal/service/freespeech"
 	habitservice "shadowing-backend/internal/service/habit"
@@ -133,6 +135,7 @@ type Service struct {
 	pathHandler          pathhandler.Handler
 	writingHandler       writinghandler.Handler
 	libraryHandler       libraryhandler.Handler
+	coachHandler         coachhandler.Handler
 }
 
 func New(cfg config.Config, userSvc userservice.Service,
@@ -170,6 +173,7 @@ func New(cfg config.Config, userSvc userservice.Service,
 	interviewSvc *interviewservice.Service,
 	specialtySvc *specialtyservice.Service,
 	songSvc *songservice.Service,
+	coachSvc *coachservice.Service,
 ) Service {
 
 	// store محلِ ذخیره‌ی فایل‌های عمومی/دائمی (تصویر صحنه، صدای آپلودیِ ادمین،
@@ -260,6 +264,7 @@ func New(cfg config.Config, userSvc userservice.Service,
 		pathHandler:          pathhandler.New(pathSvc, authSvc, authConfig),
 		writingHandler:       writinghandler.New(writingSvc, authSvc, authConfig),
 		libraryHandler:       libraryhandler.New(librarySvc, authSvc, authConfig),
+		coachHandler:         coachhandler.New(coachSvc, authSvc, authConfig),
 	}
 }
 
@@ -371,6 +376,9 @@ func (s Service) Server() {
 
 	// «کتابخانه‌ی محتوا» و «اصطلاحات» پنل ادمین — ببینید libraryservice.
 	s.libraryHandler.SetLibraryRoutes(e)
+
+	// «مربی هوشمند مسیر» (Personal AI Coach Harness)
+	s.coachHandler.SetCoachRoutes(e)
 
 	// سرو استاتیک فایل‌های آپلودشده (تصاویر و صداها، مثلاً /uploads/xxx.png)
 	e.Static(uploadURLPath, uploadDir)
