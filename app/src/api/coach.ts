@@ -48,3 +48,4 @@ export async function askCoach(message: string): Promise<CoachAdvice> {
   });
   return jsonOrThrow(res);
 }
+
