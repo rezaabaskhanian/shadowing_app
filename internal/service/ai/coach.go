@@ -53,10 +53,18 @@ const coachSystemPrompt = `تو «مربی هوشمند مسیر یادگیری�
 خروجی را دقیقاً فقط به صورت JSON معتبر برگردان:
 {"reply_fa": "...", "actions": [{"type": "...", "label": "...", "target_id": "...", "prompt": "..."}]}`
 
+// CoachEnabled مشخص می‌کند آیا OpenRouter (برای Hermes) یا ارائه‌دهنده‌ی فعال تنظیم شده است.
+func (s Service) CoachEnabled() bool {
+	return (s.openrouter != nil && s.openrouter.enabled()) || s.Enabled()
+}
+
 // CoachAdvise پیام کاربر + کانتکست زنده‌اش را به مدل می‌فرستد و راهنمایی + اکشن برمی‌گرداند.
+// اگر OpenRouter (برای مدل Hermes) تنظیم شده باشد مستقیماً از آن استفاده می‌کند؛
+// در غیر این صورت از ارائه‌دهنده‌ی فعالِ تنظیمات (مثل DeepSeek) استفاده می‌شود.
 func (s Service) CoachAdvise(ctx context.Context, userMessage string, in CoachContextInput) (CoachAdviceResult, error) {
 	const op = "aiservice.CoachAdvise"
-	if !s.Enabled() {
+	useOpenRouter := s.openrouter != nil && s.openrouter.enabled()
+	if !useOpenRouter && !s.Enabled() {
 		return CoachAdviceResult{}, richerror.New(op).WithMessage("هوش مصنوعی تنظیم نشده است")
 	}
 
@@ -64,8 +72,23 @@ func (s Service) CoachAdvise(ctx context.Context, userMessage string, in CoachCo
 	prompt := fmt.Sprintf("وضعیت فعلی کاربر:\n%s\n\nدرخواست کاربر:\n%s", string(ctxJSON), strings.TrimSpace(userMessage))
 
 	var res CoachAdviceResult
-	if _, err := s.completeJSON(ctx, op, coachSystemPrompt, prompt, &res); err != nil {
-		return CoachAdviceResult{}, err
+	if useOpenRouter {
+		var raw string
+		err := withLimit(ctx, func() error {
+			var err error
+			raw, _, err = s.openrouter.completeJSON(ctx, op, coachSystemPrompt, prompt)
+			return err
+		})
+		if err != nil {
+			return CoachAdviceResult{}, err
+		}
+		if err := json.Unmarshal([]byte(raw), &res); err != nil {
+			return CoachAdviceResult{}, richerror.New(op).WithErr(err).WithMessage("پاسخ مدل هوش مصنوعی قابل پردازش نبود")
+		}
+	} else {
+		if _, err := s.completeJSON(ctx, op, coachSystemPrompt, prompt, &res); err != nil {
+			return CoachAdviceResult{}, err
+		}
 	}
 	res.ReplyFa = strings.TrimSpace(res.ReplyFa)
 	if res.ReplyFa == "" {
@@ -73,3 +96,4 @@ func (s Service) CoachAdvise(ctx context.Context, userMessage string, in CoachCo
 	}
 	return res, nil
 }
+

@@ -120,7 +120,7 @@ func (s *Service) AskCoach(ctx context.Context, userID, message string) CoachAdv
 		return buildRuleAdvice(u, "")
 	}
 
-	if s.aiSvc != nil && s.aiSvc.Enabled() {
+	if s.aiSvc != nil && s.aiSvc.CoachEnabled() {
 		res, err := s.aiSvc.CoachAdvise(ctx, msg, aiservice.CoachContextInput{
 			Nickname:           u.Nickname,
 			Level:              u.Level,
@@ -221,3 +221,4 @@ func buildRuleAdvice(u UserContext, message string) CoachAdvice {
 		Source:  "smart_rule",
 	}
 }
+
