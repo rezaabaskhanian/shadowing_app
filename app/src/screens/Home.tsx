@@ -166,6 +166,27 @@ export const HomeScreen = () => {
   const [xpInfoVisible, setXpInfoVisible] = React.useState(false);
   const [coachAdvice, setCoachAdvice] = React.useState<CoachAdvice | null>(null);
   const [coachModalVisible, setCoachModalVisible] = React.useState(false);
+  const [coachFirstVisit, setCoachFirstVisit] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    import('@react-native-async-storage/async-storage').then(({ default: AsyncStorage }) => {
+      AsyncStorage.getItem('coach_welcome_seen_v1')
+        .then((seen) => {
+          if (active && !seen) {
+            setCoachFirstVisit(true);
+            setTimeout(() => {
+              if (active) setCoachModalVisible(true);
+            }, 600);
+            AsyncStorage.setItem('coach_welcome_seen_v1', '1').catch(() => {});
+          }
+        })
+        .catch(() => {});
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // بخش‌های محتوایی خانه: شکستِ واکشی یا خالی‌بودنِ هر کدام فقط همان بخش را
   // پنهان می‌کند (ورودی‌شان در دراور همیشه هست).
@@ -1050,8 +1071,12 @@ export const HomeScreen = () => {
 
       <PersonalCoachModal
         visible={coachModalVisible}
-        onClose={() => setCoachModalVisible(false)}
+        onClose={() => {
+          setCoachModalVisible(false);
+          setCoachFirstVisit(false);
+        }}
         initialAdvice={coachAdvice}
+        isFirstVisit={coachFirstVisit}
         onRunAction={(act: CoachAction) => {
           if (act.type === 'open_scene' && act.target_id) {
             navigation.navigate('Shadowing', { scenarioId: act.target_id });

@@ -29,8 +29,22 @@ interface PersonalCoachModalProps {
   onClose: () => void;
   initialAdvice: CoachAdvice | null;
   onRunAction: (action: CoachAction) => void;
+  isFirstVisit?: boolean;
   rtl: boolean;
 }
+
+const GOAL_CHOICES = [
+  { id: 'daily', labelFa: '🗣️ مکالمه روزمره و روان', labelEn: 'Everyday Speaking' },
+  { id: 'travel', labelFa: '✈️ سفر و موقعیت‌های واقعی', labelEn: 'Travel & Real Life' },
+  { id: 'work', labelFa: '💼 کار و مصاحبه شغلی', labelEn: 'Work & Interviews' },
+  { id: 'ielts', labelFa: '🎓 آیلتس و مهاجرت', labelEn: 'IELTS & Migration' },
+];
+
+const TIME_CHOICES = [
+  { id: '5m', labelFa: '⚡ روزی ۵ دقیقه (سبک)', labelEn: '5 min/day' },
+  { id: '15m', labelFa: '🔥 روزی ۱۵ دقیقه (استاندارد)', labelEn: '15 min/day' },
+  { id: '30m', labelFa: '🚀 روزی ۳۰ دقیقه (جدی)', labelEn: '30 min/day' },
+];
 
 const QUICK_PROMPTS_FA = [
   'امروز چی تمرین کنم؟',
@@ -44,14 +58,26 @@ export const PersonalCoachModal: React.FC<PersonalCoachModalProps> = ({
   onClose,
   initialAdvice,
   onRunAction,
+  isFirstVisit = false,
   rtl,
 }) => {
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [setupStep, setSetupStep] = useState<'goal' | 'time' | 'done'>(isFirstVisit ? 'goal' : 'done');
+  const [selectedGoal, setSelectedGoal] = useState<string>('');
 
   useEffect(() => {
-    if (visible && turns.length === 0 && initialAdvice) {
+    if (isFirstVisit) {
+      setSetupStep('goal');
+      setSelectedGoal('');
+    } else {
+      setSetupStep('done');
+    }
+  }, [isFirstVisit]);
+
+  useEffect(() => {
+    if (visible && turns.length === 0 && initialAdvice && setupStep === 'done') {
       setTurns([
         {
           role: 'coach',
@@ -60,7 +86,7 @@ export const PersonalCoachModal: React.FC<PersonalCoachModalProps> = ({
         },
       ]);
     }
-  }, [visible, initialAdvice, turns.length]);
+  }, [visible, initialAdvice, turns.length, setupStep]);
 
   const sendMessage = async (msgText?: string) => {
     const q = (msgText ?? input).trim();
@@ -125,6 +151,73 @@ export const PersonalCoachModal: React.FC<PersonalCoachModalProps> = ({
           </View>
 
           <ScrollView style={styles.chatScroll} contentContainerStyle={styles.chatContent}>
+            {setupStep === 'goal' && (
+              <View style={[styles.bubble, styles.coachBubble]}>
+                <Text style={[styles.bubbleText, tr, { fontFamily: FONT_FAMILY.bold, marginBottom: 6 }]}>
+                  {rtl
+                    ? 'سلام! من مربی شخصی تو در لینگوفلو هستم 👋'
+                    : 'Hi! I am your Personal AI Coach 👋'}
+                </Text>
+                <Text style={[styles.bubbleText, tr, { marginBottom: 10 }]}>
+                  {rtl
+                    ? 'همیشه حواسم به پیشرفت و تمرین‌هات هست تا دقیقاً بدونی قدم بعدی چیه. برای شروع، هدفت از یادگیری انگلیسی چیه؟'
+                    : 'I track your progress step-by-step so you always know what to do next. What is your main goal?'}
+                </Text>
+                <View style={{ gap: 8 }}>
+                  {GOAL_CHOICES.map((g) => (
+                    <TouchableOpacity
+                      key={g.id}
+                      style={[styles.choiceBtn, row]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        setSelectedGoal(rtl ? g.labelFa : g.labelEn);
+                        setSetupStep('time');
+                      }}
+                    >
+                      <Text style={[styles.choiceBtnText, tr]}>
+                        {rtl ? g.labelFa : g.labelEn}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {setupStep === 'time' && (
+              <View style={[styles.bubble, styles.coachBubble]}>
+                <Text style={[styles.bubbleText, tr, { fontFamily: FONT_FAMILY.bold, marginBottom: 6 }]}>
+                  {rtl ? `عالی! هدف انتخاب‌شده: ${selectedGoal}` : `Great! Goal: ${selectedGoal}`}
+                </Text>
+                <Text style={[styles.bubbleText, tr, { marginBottom: 10 }]}>
+                  {rtl
+                    ? 'حالا بگو روزانه چقدر وقت می‌تونی بذاری تا همین الان اولین قدم مسیرت رو آماده کنم:'
+                    : 'How much time can you practice daily?'}
+                </Text>
+                <View style={{ gap: 8 }}>
+                  {TIME_CHOICES.map((tc) => (
+                    <TouchableOpacity
+                      key={tc.id}
+                      style={[styles.choiceBtn, row]}
+                      activeOpacity={0.8}
+                      onPress={() => {
+                        const timeLabel = rtl ? tc.labelFa : tc.labelEn;
+                        setSetupStep('done');
+                        sendMessage(
+                          rtl
+                            ? `هدف من «${selectedGoal}» است و روزی «${timeLabel}» وقت دارم. مسیر مرحله‌به‌مرحله امروز رو بهم بگو.`
+                            : `My goal is ${selectedGoal} and I have ${timeLabel} daily. Give me my first step.`
+                        );
+                      }}
+                    >
+                      <Text style={[styles.choiceBtnText, tr]}>
+                        {rtl ? tc.labelFa : tc.labelEn}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            )}
+
             {turns.map((turn, idx) => (
               <View
                 key={idx}
@@ -342,6 +435,20 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: '#4B5563',
   },
+  choiceBtn: {
+    backgroundColor: '#FFF7F2',
+    borderWidth: 1,
+    borderColor: '#FFD5BE',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  choiceBtnText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: COLORS.primary,
+    flex: 1,
+  },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -370,3 +477,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 });
+
