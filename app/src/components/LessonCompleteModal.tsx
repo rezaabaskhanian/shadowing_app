@@ -36,7 +36,8 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
   onBackHome,
   onListenPodcast,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const rtl = language === 'fa';
   const [challengeDay, setChallengeDay] = useState<number | null>(null);
 
   useEffect(() => {
@@ -55,7 +56,14 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
     }
   }, [visible]);
 
-  const options: { key: string; Icon: typeof ListChecks; label: string; onPress: () => void }[] = [
+  const options: { key: string; Icon: typeof ListChecks; label: string; highlight?: boolean; onPress: () => void }[] = [
+    {
+      key: 'ai',
+      Icon: MessageCircle,
+      label: rtl ? '🎭 حالا بدون متن نقش‌آفرینی کن (پیشنهاد ویژه)' : '🎭 Roleplay This Scene Without Text',
+      highlight: true,
+      onPress: onStartAiConversation,
+    },
     ...(onStartActiveRecall
       ? [{ key: 'recall', Icon: Zap, label: t('activeRecallTitle') || 'مرور فعال (۵ ثانیه‌ای)', onPress: onStartActiveRecall }]
       : []),
@@ -63,7 +71,6 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
       ? [{ key: 'podcast', Icon: Headphones, label: t('listenScenePodcast'), onPress: onListenPodcast }]
       : []),
     { key: 'quiz', Icon: ListChecks, label: t('startQuiz'), onPress: onStartQuiz },
-    { key: 'ai', Icon: MessageCircle, label: t('startAiConversation'), onPress: onStartAiConversation },
     { key: 'free', Icon: Mic, label: t('startFreeSpeech'), onPress: onStartFreeSpeech },
     { key: 'again', Icon: RotateCcw, label: t('shadowAgain'), onPress: onPracticeAgain },
   ];
@@ -88,13 +95,21 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
           ) : null}
 
           <View style={styles.optionsList}>
-            {options.map(({ key, Icon, label, onPress }) => (
-              <TouchableOpacity key={key} style={styles.optionRow} onPress={onPress} activeOpacity={0.8}>
-                <View style={styles.optionIconWrap}>
-                  <Icon size={18} color={COLORS.primary} />
+            {options.map(({ key, Icon, label, highlight, onPress }) => (
+              <TouchableOpacity
+                key={key}
+                style={[
+                  styles.optionRow,
+                  highlight && { backgroundColor: '#FFF5F0', borderColor: COLORS.primary, borderWidth: 1.5 },
+                ]}
+                onPress={onPress}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.optionIconWrap, highlight && { backgroundColor: COLORS.primary }]}>
+                  <Icon size={18} color={highlight ? '#FFFFFF' : COLORS.primary} />
                 </View>
-                <Text style={styles.optionLabel}>{label}</Text>
-                <ChevronRight color={COLORS.muted} size={18} />
+                <Text style={[styles.optionLabel, highlight && { color: COLORS.primary }]}>{label}</Text>
+                <ChevronRight color={highlight ? COLORS.primary : COLORS.muted} size={18} />
               </TouchableOpacity>
             ))}
           </View>

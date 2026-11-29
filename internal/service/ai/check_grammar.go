@@ -10,14 +10,15 @@ type GrammarResult struct {
 	Explanation string `json:"explanation"`
 }
 
-// grammarSystemPrompt هم برای Claude، هم Gemini و هم DeepSeek استفاده می‌شود.
-const grammarSystemPrompt = `You review a transcript of a language learner's spoken English (from speech-to-text, may contain minor recognition errors) for grammar mistakes.
+// grammarSystemPrompt هم برای Claude، هم Gemini، هم DeepSeek و هم OpenRouter استفاده می‌شود.
+const grammarSystemPrompt = `You review a transcript of a language learner's spoken English (from speech-to-text, may contain minor recognition errors) for grammar mistakes and natural phrasing.
 
 Rules:
-- Only flag a genuine grammar mistake (verb tense, subject-verb agreement, articles, prepositions, word order). Ignore filler words, minor disfluencies, and recognition artifacts.
-- If there is one clear mistake, output the corrected full sentence and ONE short, encouraging, actionable explanation (like a teacher, not a red pen) — e.g. "Use past tense because the action happened yesterday."
-- If there are multiple mistakes, fix only the most important one — never overwhelm a learner with a list.
-- If the sentence is already correct (or too short/unclear to judge), leave both fields as empty strings.
+- First check for a genuine grammar mistake (verb tense, subject-verb agreement, articles, prepositions, word order). Ignore filler words, minor disfluencies, and recognition artifacts.
+- If there is a clear grammar mistake, output the corrected full sentence in "corrected" and ONE short, encouraging, actionable explanation in "explanation" (e.g. "Use past tense because the action happened yesterday.").
+- If the grammar is already correct, check if it sounds unnatural, overly literal, or textbook-like. If a native speaker would phrase it noticeably more naturally in everyday conversation, put that natural native phrasing in "corrected" and explain kindly in "explanation" (e.g. "Grammatically correct! A native speaker would naturally say it this way.").
+- If the sentence is already both grammatically correct and natural (or too short/unclear to judge), leave both fields as empty strings.
+- Never overwhelm the learner with multiple corrections.
 - Output ONLY a single valid JSON object. No markdown, no commentary.
 {"corrected": string, "explanation": string}`
 
