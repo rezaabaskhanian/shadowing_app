@@ -241,10 +241,11 @@ export const CurriculumMapScreen = () => {
   // باز شدن صفحه، خودکار می‌ره سراغ اولین نودِ «فعلی».
   // جای شروع یک بار حساب می‌شود و اسکرول از همان‌جا باز می‌شود (contentOffset)،
   // تا پنجره‌ی ردیف‌های ساخته‌شده هم از اول همان‌جا باشد.
+  const [bannersHeight, setBannersHeight] = useState(0);
   const startY = useMemo(() => {
     const current = nodeItems.find((item) => item.scenario.id === currentId);
-    return current ? Math.max(0, current.top - 180) : 0;
-  }, [currentId, nodeItems]);
+    return current ? Math.max(0, current.top + bannersHeight - 180) : 0;
+  }, [currentId, nodeItems, bannersHeight]);
   const [winTop, setWinTop] = useState(startY);
   const startedRef = useRef(false);
   const inWindow = (top: number, height: number) => top + height >= winTop - WINDOW_ABOVE && top <= winTop + WINDOW_BELOW;
@@ -252,13 +253,13 @@ export const CurriculumMapScreen = () => {
   // هدایت خودکار اسکرول به سطح تعیین شده کاربر
   useEffect(() => {
     if (startY > 0) {
-      setWinTop(startY);
+      setWinTop(Math.max(0, startY - bannersHeight));
       const tm = setTimeout(() => {
         scrollRef.current?.scrollTo({ y: startY, animated: true });
       }, 150);
       return () => clearTimeout(tm);
     }
-  }, [startY]);
+  }, [startY, bannersHeight]);
 
   const currentScene = ordered.find((sc) => sc.id === currentId);
   const currentLevel = currentScene?.level || effectiveLevel || 'Starter';
@@ -278,8 +279,8 @@ export const CurriculumMapScreen = () => {
       return item.scenario.level.toLowerCase() === targetLvl.toLowerCase();
     });
     if (targetNode) {
-      const targetY = Math.max(0, targetNode.top - 180);
-      setWinTop(targetY);
+      const targetY = Math.max(0, targetNode.top + bannersHeight - 180);
+      setWinTop(Math.max(0, targetNode.top - 180));
       scrollRef.current?.scrollTo({ y: targetY, animated: true });
     }
   };
@@ -338,96 +339,6 @@ export const CurriculumMapScreen = () => {
         </View>
       </View>
 
-      {currentScene && (
-        <View style={[styles.levelBanner, rtl && styles.rowReverse]}>
-          <GradientFill from="#FFF6E2" to="#FFFDF7" horizontal />
-          <View style={styles.levelIconBox}>
-            <CurrentLevelIcon size={20} color={COLORS.white} />
-          </View>
-          <View style={[styles.levelBannerText, rtl && styles.alignEnd]}>
-            <View style={[styles.levelChipRow, rtl && styles.rowReverse]}>
-              <View style={styles.levelChip}>
-                <Text style={styles.levelChipText}>{t('curriculumLevelChip').replace('{level}', currentLevelLabel)}</Text>
-              </View>
-              <Text style={styles.levelKicker}>{t('curriculumSpokenEnglish')}</Text>
-            </View>
-            <Text style={styles.levelTitle} numberOfLines={1}>
-              {t('curriculumLevelProgress')
-                .replace('{done}', num(currentLevelDone))
-                .replace('{total}', num(currentLevelTotal))}
-            </Text>
-          </View>
-        </View>
-      )}
-
-      {/* انتخاب سریع سطح در رودمپ برای جابجایی بدون حذف هیچ‌یک از صحنه‌ها */}
-      <View style={[styles.levelTabsRow, rtl && styles.rowReverse]}>
-        {[
-          { id: 'Beginner', label: 'مبتدی' },
-          { id: 'Intermediate', label: 'متوسط' },
-          { id: 'Advanced', label: 'پیشرفته' },
-        ].map((lvlTab) => {
-          const isUserAssessed = userLevel
-            ? (lvlTab.id === 'Beginner' && (userLevel === 'Starter' || userLevel === 'Beginner')) ||
-              userLevel.toLowerCase() === lvlTab.id.toLowerCase()
-            : lvlTab.id === 'Beginner';
-          const isCurrentActive =
-            currentLevel.toLowerCase() === lvlTab.id.toLowerCase() ||
-            (lvlTab.id === 'Beginner' && (currentLevel === 'Starter' || currentLevel === 'Beginner'));
-
-          return (
-            <TouchableOpacity
-              key={lvlTab.id}
-              style={[
-                styles.levelTabItem,
-                isCurrentActive && styles.levelTabItemActive,
-                rtl && styles.rowReverse,
-              ]}
-              onPress={() => jumpToLevel(lvlTab.id)}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.levelTabText, isCurrentActive && styles.levelTabTextActive]}>
-                {lvlTab.label}
-              </Text>
-              {isUserAssessed && <View style={styles.myLevelDot} />}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-
-      {/* بنر چالش ۲۸ روزه شادوئینگ علمی */}
-      <TouchableOpacity
-        activeOpacity={0.85}
-        style={[styles.challengeBar, rtl && styles.rowReverse]}
-        onPress={() => setChallengeModalVisible(true)}
-      >
-        <View style={styles.challengeIconCircle}>
-          <Trophy size={18} color="#D97706" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <View style={[styles.challengeTitleRow, rtl && styles.rowReverse]}>
-            <Text style={[styles.challengeBarTitle, rtl && styles.textRight]}>
-              {rtl ? 'چالش ۲۸ روزه تمرین مکالمه' : '28-Day Speaking Challenge'}
-            </Text>
-            <View style={styles.challengeDayPill}>
-              <Text style={styles.challengeDayPillText}>
-                {rtl ? `روز ${challengeProgress.currentDay} از ۲۸ 🔥` : `Day ${challengeProgress.currentDay}/28 🔥`}
-              </Text>
-            </View>
-          </View>
-          <Text style={[styles.challengeBarSubtitle, rtl && styles.textRight]} numberOfLines={1}>
-            {rtl
-              ? `هفته ${Math.min(4, Math.floor((challengeProgress.currentDay - 1) / 7) + 1)}: ${CHALLENGE_WEEKS[Math.min(3, Math.floor((challengeProgress.currentDay - 1) / 7))].titleFa.split(':')[1] || CHALLENGE_WEEKS[Math.min(3, Math.floor((challengeProgress.currentDay - 1) / 7))].titleFa}`
-              : '4-week scientific fluency roadmap'}
-          </Text>
-        </View>
-        <ChevronLeft
-          size={16}
-          color="#9CA3AF"
-          style={rtl ? { transform: [{ rotate: '180deg' }] } : undefined}
-        />
-      </TouchableOpacity>
-
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
@@ -435,8 +346,8 @@ export const CurriculumMapScreen = () => {
         contentOffset={{ x: 0, y: startY }}
         scrollEventThrottle={100}
         onScroll={(e) => {
-          const offY = e.nativeEvent.contentOffset.y;
-          if (Math.abs(offY - winTop) > WINDOW_STEP) setWinTop(offY);
+          const relY = Math.max(0, e.nativeEvent.contentOffset.y - bannersHeight);
+          if (Math.abs(relY - winTop) > WINDOW_STEP) setWinTop(relY);
         }}
         // contentOffset روی همه‌ی نسخه‌های اندروید قابل اعتماد نیست؛ بار اولی که اندازه‌ی
         // محتوا معلوم شد، یک بار هم دستی به همان‌جا می‌رویم.
@@ -446,6 +357,97 @@ export const CurriculumMapScreen = () => {
           scrollRef.current?.scrollTo({ y: startY, animated: false });
         }}
       >
+        <View onLayout={(e) => setBannersHeight(e.nativeEvent.layout.height)}>
+          {currentScene && (
+            <View style={[styles.levelBanner, rtl && styles.rowReverse]}>
+              <GradientFill from="#FFF6E2" to="#FFFDF7" horizontal />
+              <View style={styles.levelIconBox}>
+                <CurrentLevelIcon size={20} color={COLORS.white} />
+              </View>
+              <View style={[styles.levelBannerText, rtl && styles.alignEnd]}>
+                <View style={[styles.levelChipRow, rtl && styles.rowReverse]}>
+                  <View style={styles.levelChip}>
+                    <Text style={styles.levelChipText}>{t('curriculumLevelChip').replace('{level}', currentLevelLabel)}</Text>
+                  </View>
+                  <Text style={styles.levelKicker}>{t('curriculumSpokenEnglish')}</Text>
+                </View>
+                <Text style={styles.levelTitle} numberOfLines={1}>
+                  {t('curriculumLevelProgress')
+                    .replace('{done}', num(currentLevelDone))
+                    .replace('{total}', num(currentLevelTotal))}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* انتخاب سریع سطح در رودمپ برای جابجایی بدون حذف هیچ‌یک از صحنه‌ها */}
+          <View style={[styles.levelTabsRow, rtl && styles.rowReverse]}>
+            {[
+              { id: 'Beginner', label: 'مبتدی' },
+              { id: 'Intermediate', label: 'متوسط' },
+              { id: 'Advanced', label: 'پیشرفته' },
+            ].map((lvlTab) => {
+              const isUserAssessed = userLevel
+                ? (lvlTab.id === 'Beginner' && (userLevel === 'Starter' || userLevel === 'Beginner')) ||
+                  userLevel.toLowerCase() === lvlTab.id.toLowerCase()
+                : lvlTab.id === 'Beginner';
+              const isCurrentActive =
+                currentLevel.toLowerCase() === lvlTab.id.toLowerCase() ||
+                (lvlTab.id === 'Beginner' && (currentLevel === 'Starter' || currentLevel === 'Beginner'));
+
+              return (
+                <TouchableOpacity
+                  key={lvlTab.id}
+                  style={[
+                    styles.levelTabItem,
+                    isCurrentActive && styles.levelTabItemActive,
+                    rtl && styles.rowReverse,
+                  ]}
+                  onPress={() => jumpToLevel(lvlTab.id)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.levelTabText, isCurrentActive && styles.levelTabTextActive]}>
+                    {lvlTab.label}
+                  </Text>
+                  {isUserAssessed && <View style={styles.myLevelDot} />}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* بنر چالش ۲۸ روزه تمرین مکالمه */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.challengeBar, rtl && styles.rowReverse]}
+            onPress={() => setChallengeModalVisible(true)}
+          >
+            <View style={styles.challengeIconCircle}>
+              <Trophy size={18} color="#D97706" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={[styles.challengeTitleRow, rtl && styles.rowReverse]}>
+                <Text style={[styles.challengeBarTitle, rtl && styles.textRight]}>
+                  {rtl ? 'چالش ۲۸ روزه تمرین مکالمه' : '28-Day Speaking Challenge'}
+                </Text>
+                <View style={styles.challengeDayPill}>
+                  <Text style={styles.challengeDayPillText}>
+                    {rtl ? `روز ${challengeProgress.currentDay} از ۲۸ 🔥` : `Day ${challengeProgress.currentDay}/28 🔥`}
+                  </Text>
+                </View>
+              </View>
+              <Text style={[styles.challengeBarSubtitle, rtl && styles.textRight]} numberOfLines={1}>
+                {rtl
+                  ? `هفته ${Math.min(4, Math.floor((challengeProgress.currentDay - 1) / 7) + 1)}: ${CHALLENGE_WEEKS[Math.min(3, Math.floor((challengeProgress.currentDay - 1) / 7))].titleFa.split(':')[1] || CHALLENGE_WEEKS[Math.min(3, Math.floor((challengeProgress.currentDay - 1) / 7))].titleFa}`
+                  : '4-week scientific fluency roadmap'}
+              </Text>
+            </View>
+            <ChevronLeft
+              size={16}
+              color="#9CA3AF"
+              style={rtl ? { transform: [{ rotate: '180deg' }] } : undefined}
+            />
+          </TouchableOpacity>
+        </View>
         <View style={[styles.pathArea, { height: pathHeight }]}>
           {/* هر تکه‌ی مسیر یه Svg کوچیکِ جدا دارد، نه یک Svg به ارتفاع کل نقشه:
               اندروید Svg را به یک bitmap تبدیل می‌کند و با صدها صحنه آن bitmap
