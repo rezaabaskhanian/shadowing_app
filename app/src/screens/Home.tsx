@@ -51,6 +51,7 @@ import { HomeDailyPlanBanner } from '../components/home/HomeDailyPlanBanner';
 import { HomeExploreCard } from '../components/home/HomeExploreCard';
 import { HomeVerbNoticeCard, HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
 import { HomeCoachCard } from '../components/home/HomeCoachCard';
+import { HomeDailyGoalBar } from '../components/home/HomeDailyGoalBar';
 import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
 import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
 import { LEVEL_BADGE_STYLE, LEVEL_LABEL_KEY as SCENE_LEVEL_LABEL_KEY } from '../components/SceneListCard';
@@ -965,6 +966,19 @@ export const HomeScreen = () => {
             rtl={rtl}
           />
         )}
+
+        {/* هدف کوچک و سریع امروز («۳ جمله بگو») */}
+        <HomeDailyGoalBar
+          todayCount={todaySessions}
+          onStartPractice={() => {
+            if (featuredScenario) {
+              openScene(featuredScenario);
+            } else {
+              navigation.navigate('CurriculumMap');
+            }
+          }}
+          rtl={rtl}
+        />
 
         {/* مربی هوشمند مسیر (Personal AI Coach Harness) */}
         <HomeCoachCard

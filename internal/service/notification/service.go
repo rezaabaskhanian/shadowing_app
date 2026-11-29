@@ -21,6 +21,7 @@ type repository interface {
 	AllTokens(ctx context.Context) ([]string, error)
 	TokensForPhone(ctx context.Context, phone string) ([]string, bool, error)
 	StreakReminderTokens(ctx context.Context) ([]string, error)
+	NewUserDayOneTwoTokens(ctx context.Context) ([]string, error)
 	VocabReminderTokens(ctx context.Context) ([]string, error)
 	WeeklyDigestOptedInUserIDs(ctx context.Context) ([]uuid.UUID, error)
 	Stats(ctx context.Context) (dailyReminder, contentNotif, totalUsers int, err error)
@@ -184,6 +185,26 @@ func (s Service) SendStreakReminders(ctx context.Context) (int, error) {
 		ctx, tokens,
 		"استریکت داره از دست می‌ره! 🔥",
 		"امروز هنوز تمرین نکردی — یه تمرین سریع بزن تا استریکت نشکنه.",
+	)
+}
+
+// SendNewUserDayTwoReminders به کاربرانی که دیروز ثبت‌نام کرده‌اند و امروز هنوز برنگشته‌اند
+// یک یادآور کوتاه می‌فرستد تا شانس ماندگاری روز اول به دوم بالا برود.
+func (s Service) SendNewUserDayTwoReminders(ctx context.Context) (int, error) {
+	if !s.push.Enabled() {
+		return 0, nil
+	}
+	tokens, err := s.repo.NewUserDayOneTwoTokens(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if len(tokens) == 0 {
+		return 0, nil
+	}
+	return s.push.SendToTokens(
+		ctx, tokens,
+		"فقط ۲ دقیقه برای امروز 🎙️",
+		"دیروز شروع کردی! همین الان ۳ جمله کوتاه بگو تا مکالمه‌ات راه بیفته.",
 	)
 }
 

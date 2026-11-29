@@ -302,6 +302,40 @@ func (r DB) VocabReminderTokens(ctx context.Context) ([]string, error) {
 	return tokens, nil
 }
 
+// NewUserDayOneTwoTokens توکن‌های کاربرانی را برمی‌گرداند که دیروز ثبت‌نام کرده‌اند
+// و هنوز امروز تمرینی ثبت نکرده‌اند تا یادآور بازگشت روز دوم را دریافت کنند.
+func (r DB) NewUserDayOneTwoTokens(ctx context.Context) ([]string, error) {
+	const op = "postgresnotification.NewUserDayOneTwoTokens"
+
+	const query = `
+		SELECT DISTINCT dpt.token
+		FROM users u
+		JOIN device_push_tokens dpt ON dpt.user_id = u.id
+		LEFT JOIN user_notification_settings uns ON uns.user_id = u.id
+		WHERE u.created_at::date = (CURRENT_DATE - 1)
+		  AND COALESCE(uns.daily_reminder_enabled, true) = true
+		  AND NOT EXISTS (
+		    SELECT 1 FROM streaks s
+		    WHERE s.user_id = u.id AND s.last_date::date = CURRENT_DATE
+		  )
+	`
+	rows, err := r.conn.Query(ctx, query)
+	if err != nil {
+		return nil, richerror.New(op).WithErr(err).WithMessage("خطا در خواندن توکن‌های یادآوری روز دوم")
+	}
+	defer rows.Close()
+
+	var tokens []string
+	for rows.Next() {
+		var t string
+		if err := rows.Scan(&t); err != nil {
+			return nil, richerror.New(op).WithErr(err)
+		}
+		tokens = append(tokens, t)
+	}
+	return tokens, nil
+}
+
 // WeeklyDigestOptedInUserIDs شناسه‌ی کاربرانی را برمی‌گرداند که پوش هفتگی را
 // روشن کرده‌اند و حداقل یک توکن دستگاه دارند — بدون توکن، محاسبه‌ی گزارش
 // برای آن کاربر بی‌فایده است. برخلاف StreakReminderTokens/VocabReminderTokens

@@ -221,6 +221,13 @@ func runDailyStreakJob(ctx context.Context, progressSvc progressservice.Service,
 			fmt.Println("streak job: sent", sent, "streak reminder(s)")
 		}
 
+		d2Sent, err := notificationSvc.SendNewUserDayTwoReminders(ctx)
+		if err != nil {
+			fmt.Println("streak job: send day-2 reminders failed:", err)
+		} else if d2Sent > 0 {
+			fmt.Println("streak job: sent", d2Sent, "day-2 reminder(s)")
+		}
+
 		vocabSent, err := notificationSvc.SendVocabReminders(ctx)
 		if err != nil {
 			fmt.Println("streak job: send vocab reminders failed:", err)
