@@ -89,7 +89,7 @@ func (s *Service) LoadContext(ctx context.Context, userID string) UserContext {
 		LIMIT 1
 	`, userID).Scan(&out.WeakSentence)
 
-	// اولین سناریوی منتشرشده و باز که هنوز تمام نشده (بدون ۴۰۰۰ کلمه)
+	// اولین سناریوی منتشرشده و باز (بدون ۴۰۰۰ کلمه) متناسب با سطح کاربر
 	_ = s.db.QueryRow(ctx, `
 		SELECT sc.id::text, sc.title
 		FROM scenes sc
@@ -98,7 +98,7 @@ func (s *Service) LoadContext(ctx context.Context, userID string) UserContext {
 		  AND sc.title NOT ILIKE '%(Book %'
 		  AND sc.title NOT ILIKE '4000%'
 		ORDER BY
-		  CASE WHEN sc.difficulty = $2 THEN 0 ELSE 1 END,
+		  CASE WHEN sc.difficulty = $1 THEN 0 ELSE 1 END,
 		  sc."order" ASC
 		LIMIT 1
 	`, out.Level).Scan(&out.NextSceneID, &out.NextSceneTitle)

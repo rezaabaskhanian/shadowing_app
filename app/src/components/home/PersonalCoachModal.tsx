@@ -77,16 +77,27 @@ export const PersonalCoachModal: React.FC<PersonalCoachModalProps> = ({
   }, [isFirstVisit]);
 
   useEffect(() => {
-    if (visible && turns.length === 0 && initialAdvice && setupStep === 'done') {
-      setTurns([
-        {
-          role: 'coach',
-          text: initialAdvice.reply_fa,
-          actions: initialAdvice.actions,
-        },
-      ]);
+    if (visible && turns.length === 0 && setupStep === 'done') {
+      if (initialAdvice) {
+        setTurns([
+          {
+            role: 'coach',
+            text: initialAdvice.reply_fa,
+            actions: initialAdvice.actions,
+          },
+        ]);
+      } else {
+        setTurns([
+          {
+            role: 'coach',
+            text: rtl
+              ? 'سلام! من مربی شخصی تو در لینگوفلو هستم. هر سوالی درباره مسیر، لغات یا تمرین امروز داری بپرس یا یکی از گزینه‌های زیر را بزن.'
+              : 'Hi! I am your Personal AI Coach. Ask me what to practice next or pick a quick prompt below.',
+          },
+        ]);
+      }
     }
-  }, [visible, initialAdvice, turns.length, setupStep]);
+  }, [visible, initialAdvice, turns.length, setupStep, rtl]);
 
   const sendMessage = async (msgText?: string) => {
     const q = (msgText ?? input).trim();
