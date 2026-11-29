@@ -689,8 +689,9 @@ export const SceneScreen = () => {
       return;
     }
 
-    // در جریان هوشمند (smart_flow)، با اتمام تمام جملات صحنه، درس با موفقیت پایان یافته و کارنامه نمایش داده می‌شود
-    if (flowMode === 'smart_flow') {
+    // در جریان هوشمند (smart_flow) فقط وقتی مرحله‌ی دوم (تکرار همزمان) تمام شد به کارنامه می‌رویم؛
+    // در مرحله‌ی اول (گوش دادن و ضبط) باید به تعداد targetRepeats تکرار شود، نه فقط یک‌بار.
+    if (flowMode === 'smart_flow' && activeStepIndex === 1) {
       goToNextStep(true);
       return;
     }
