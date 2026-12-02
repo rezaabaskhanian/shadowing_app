@@ -28,7 +28,7 @@ func (h *Handler) Start(c echo.Context) error {
 		})
 	}
 
-	response, err := h.svc.StartConversation(c.Request().Context(), userClaims.UserID, req.SceneID, req.RoleplayID)
+	response, err := h.svc.StartConversation(c.Request().Context(), userClaims.UserID, req.SceneID, req.RoleplayID, req.SeedLines)
 	if err != nil {
 		return errorhandling.ErrorHandling(err, c)
 	}

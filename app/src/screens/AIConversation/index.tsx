@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Check, CircleX, Languages, Lightbulb, Lock, Mic, PartyPopper, Square, Target, X } from 'lucide-react-native';
+import { Check, CircleX, Languages, Lightbulb, Lock, Mic, PartyPopper, PenLine, Radio, Send, Square, Target, X } from 'lucide-react-native';
 
 import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
@@ -17,11 +17,13 @@ import { getAIUsageStatus } from '../../api/aiUsage';
 import {
   startConversation,
   sendConversationTurn,
+  sendConversationTextTurn,
   getConversationSuggestions,
   phraseUsed,
   type ConversationRole,
   type Roleplay,
   type ConversationSuggestion,
+  type SeedTurn,
 } from '../../api/conversation';
 import { track } from '../../services/analytics';
 
@@ -33,6 +35,8 @@ interface Message {
   audioUrl?: string;
   grammarCorrection?: string;
   grammarExplanation?: string;
+  /** جمله‌های قبلیِ صحنه که کاربر قبل از «ورود به صحنه» دیده است. */
+  isContext?: boolean;
 }
 
 interface HintState {
@@ -42,6 +46,9 @@ interface HintState {
 
 /** سقفِ طولِ هر نوبتِ ضبط؛ صدای بلندتر یعنی آپلود و رونویسیِ کندتر. */
 const MAX_RECORD_SECONDS = 20;
+/** آستانه‌ی تشخیص صدا (dB) و مدت سکوت برای توقف خودکار در مکالمه‌ی زنده. */
+const VAD_SPEECH_THRESHOLD_DB = -36;
+const VAD_SILENCE_STOP_MS = 1400;
 
 type LoadPhase = 'loading' | 'ready' | 'load_error' | 'forbidden';
 type RecordPhase = 'idle' | 'recording' | 'sending';
@@ -121,11 +128,16 @@ export const AIConversationScreen: React.FC = () => {
   const roleplay: Roleplay | undefined = route.params?.roleplay;
   // اگر مبدأ عنوانِ صحنه را داده باشد، همان لحظه‌ی باز شدن نشان داده می‌شود و منتظرِ پاسخ سرور نمی‌ماند.
   const initialSceneTitle: string = route.params?.sceneTitle ?? '';
+  const jumpInLines: SeedTurn[] | undefined = route.params?.jumpInLines;
+  const autoHandsFree: boolean = Boolean(route.params?.autoHandsFree ?? false);
 
   const scrollRef = useRef<ScrollView>(null);
   const recordStartedAtRef = useRef<number>(0);
   // توقفِ ضبط (دستی یا خودکار) درخواست شده ولی وضعیتِ «stopped» هنوز نرسیده.
   const stopRequestedRef = useRef(false);
+  const vadSpeechDetectedRef = useRef(false);
+  const vadLastSpeechAtRef = useRef<number>(0);
+  const autoListenTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [loadPhase, setLoadPhase] = useState<LoadPhase>('loading');
   // فقط وقتی loadPhase === 'forbidden': کاربر اشتراک ندارد (پیشنهاد اشتراک) یا
@@ -147,8 +159,20 @@ export const AIConversationScreen: React.FC = () => {
   const [hintError, setHintError] = useState<string | null>(null);
 
   const [recordPhase, setRecordPhase] = useState<RecordPhase>('idle');
+  const [handsFree, setHandsFree] = useState<boolean>(autoHandsFree);
+  const [textComposerOpen, setTextComposerOpen] = useState(false);
+  const [customText, setCustomText] = useState('');
   const [micError, setMicError] = useState<string | null>(null);
   const [retryError, setRetryError] = useState<string | null>(null);
+
+  const handsFreeRef = useRef(handsFree);
+  handsFreeRef.current = handsFree;
+  const isEndedRef = useRef(isEnded);
+  isEndedRef.current = isEnded;
+  const recordPhaseRef = useRef(recordPhase);
+  recordPhaseRef.current = recordPhase;
+  const textComposerOpenRef = useRef(textComposerOpen);
+  textComposerOpenRef.current = textComposerOpen;
 
   const [activeAudioUri, setActiveAudioUri] = useState<string | null>(null);
   const [actionCommand, setActionCommand] = useState<ActionCommand>('none');
@@ -171,7 +195,11 @@ export const AIConversationScreen: React.FC = () => {
       return;
     }
     let active = true;
-    startConversation(roleplay ? { roleplayId: roleplay.id } : { sceneId: scenarioId! })
+    startConversation(
+      roleplay
+        ? { roleplayId: roleplay.id, seedLines: jumpInLines }
+        : { sceneId: scenarioId!, seedLines: jumpInLines }
+    )
       .then((res) => {
         if (!active) return;
         track(roleplay ? 'roleplay_started' : 'ai_conversation_started', roleplay?.id ?? scenarioId);
@@ -179,7 +207,16 @@ export const AIConversationScreen: React.FC = () => {
         setSceneTitle(res.scene_title);
         setMaxUserTurns(res.max_user_turns);
         if (res.max_hints) setMaxHints(res.max_hints);
+        const contextMsgs: Message[] = (jumpInLines ?? [])
+          .slice(-4)
+          .filter((l) => l.text?.trim())
+          .map((l) => ({
+            role: 'assistant' as const,
+            text: l.speaker ? `${l.speaker}: ${l.text}` : l.text,
+            isContext: true,
+          }));
         setMessages([
+          ...contextMsgs,
           {
             role: res.opening_turn.role,
             text: res.opening_turn.text,
@@ -188,7 +225,15 @@ export const AIConversationScreen: React.FC = () => {
           },
         ]);
         setLoadPhase('ready');
-        playAudio(res.opening_turn.audio_url);
+        if (res.opening_turn.audio_url) {
+          playAudio(res.opening_turn.audio_url);
+        } else if (handsFreeRef.current) {
+          autoListenTimerRef.current = setTimeout(() => {
+            if (active && handsFreeRef.current && recordPhaseRef.current === 'idle') {
+              handleStartRecord();
+            }
+          }, 350);
+        }
       })
       .catch(async (err) => {
         if (!active) return;
@@ -217,6 +262,43 @@ export const AIConversationScreen: React.FC = () => {
     scrollRef.current?.scrollToEnd({ animated: true });
   }, [messages, hintOpen]);
 
+  const applyTurnResult = useCallback(
+    (result: Awaited<ReturnType<typeof sendConversationTurn>>) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'user',
+          text: result.user_transcript,
+          grammarCorrection: result.user_grammar_correction,
+          grammarExplanation: result.user_grammar_explanation,
+        },
+        {
+          role: 'assistant',
+          text: result.assistant_text,
+          textFa: result.assistant_text_fa,
+          audioUrl: result.assistant_audio_url,
+        },
+      ]);
+      setTurnNumber(result.turn_number);
+      setIsEnded(result.is_ended);
+      // پیشنهادِ قبلی برای پیامِ قبلیِ AI بود؛ برای نوبتِ جدید باید دوباره بخواهد.
+      setHint(null);
+      setHintOpen(false);
+      setHintError(null);
+      if (result.assistant_audio_url) {
+        playAudio(result.assistant_audio_url);
+      } else if (handsFreeRef.current && !result.is_ended && !textComposerOpenRef.current) {
+        autoListenTimerRef.current = setTimeout(() => {
+          if (handsFreeRef.current && !isEndedRef.current && recordPhaseRef.current === 'idle') {
+            handleStartRecord();
+          }
+        }, 350);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [playAudio]
+  );
+
   const sendTurn = useCallback(
     async (filePath: string, mimeType?: string) => {
       if (!conversationId) return;
@@ -224,28 +306,7 @@ export const AIConversationScreen: React.FC = () => {
       setRecordPhase('sending');
       try {
         const result = await sendConversationTurn(conversationId, filePath, mimeType);
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'user',
-            text: result.user_transcript,
-            grammarCorrection: result.user_grammar_correction,
-            grammarExplanation: result.user_grammar_explanation,
-          },
-          {
-            role: 'assistant',
-            text: result.assistant_text,
-            textFa: result.assistant_text_fa,
-            audioUrl: result.assistant_audio_url,
-          },
-        ]);
-        setTurnNumber(result.turn_number);
-        setIsEnded(result.is_ended);
-        // پیشنهادِ قبلی برای پیامِ قبلیِ AI بود؛ برای نوبتِ جدید باید دوباره بخواهد.
-        setHint(null);
-        setHintOpen(false);
-        setHintError(null);
-        playAudio(result.assistant_audio_url);
+        applyTurnResult(result);
       } catch (err) {
         if (err instanceof ForbiddenError) {
           // وسط گفتگو به سقف خورده (نه شروعِ گفتگو)؛ همان صفحه‌ی تمام‌صفحه‌ی
@@ -264,23 +325,102 @@ export const AIConversationScreen: React.FC = () => {
         setRecordPhase('idle');
       }
     },
-    [conversationId, playAudio, t]
+    [applyTurnResult, conversationId, t]
   );
 
+  const handleSendTextTurn = useCallback(async () => {
+    const trimmed = customText.trim();
+    if (!conversationId || !trimmed || recordPhase === 'sending') return;
+    setRetryError(null);
+    setRecordPhase('sending');
+    try {
+      const result = await sendConversationTextTurn(conversationId, trimmed);
+      setCustomText('');
+      setTextComposerOpen(false);
+      applyTurnResult(result);
+    } catch (err) {
+      if (err instanceof ForbiddenError) {
+        try {
+          const status = await getAIUsageStatus();
+          setHasActiveSubscription(status.has_active_subscription);
+        } catch {
+          // ignore
+        }
+        setLoadPhase('forbidden');
+        return;
+      }
+      setRetryError(err instanceof Error ? err.message : t('aiConversationRetryHint'));
+    } finally {
+      setRecordPhase('idle');
+    }
+  }, [applyTurnResult, conversationId, customText, recordPhase, t]);
+
   const handleStartRecord = useCallback(async () => {
+    if (autoListenTimerRef.current) {
+      clearTimeout(autoListenTimerRef.current);
+      autoListenTimerRef.current = null;
+    }
     setMicError(null);
     setRetryError(null);
     const granted = await ensureMicPermission();
     if (!granted) {
       setMicError(t('placementMicDenied'));
+      setHandsFree(false);
       return;
     }
+    vadSpeechDetectedRef.current = false;
+    vadLastSpeechAtRef.current = 0;
     bumpAndSet('start_record');
   }, [t]);
 
   const handleStopRecord = useCallback(() => {
     stopRequestedRef.current = true;
     bumpAndSet('stop_record');
+  }, []);
+
+  const handleRecordingMeter = useCallback(
+    (db: number, positionMs: number) => {
+      if (!handsFreeRef.current || stopRequestedRef.current || positionMs < 400) return;
+      const now = Date.now();
+      if (db > VAD_SPEECH_THRESHOLD_DB) {
+        vadSpeechDetectedRef.current = true;
+        vadLastSpeechAtRef.current = now;
+      } else if (vadSpeechDetectedRef.current && now - vadLastSpeechAtRef.current >= VAD_SILENCE_STOP_MS) {
+        handleStopRecord();
+      }
+    },
+    [handleStopRecord]
+  );
+
+  const handlePlaybackStatus = useCallback(
+    (status: 'loading' | 'playing' | 'paused' | 'finished' | 'error' | 'no_audio') => {
+      if (
+        status === 'finished' &&
+        handsFreeRef.current &&
+        !isEndedRef.current &&
+        recordPhaseRef.current === 'idle' &&
+        !textComposerOpenRef.current
+      ) {
+        if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
+        autoListenTimerRef.current = setTimeout(() => {
+          if (
+            handsFreeRef.current &&
+            !isEndedRef.current &&
+            recordPhaseRef.current === 'idle' &&
+            !textComposerOpenRef.current
+          ) {
+            handleStartRecord();
+          }
+        }, 250);
+      }
+    },
+    [handleStartRecord]
+  );
+
+  useEffect(() => {
+    return () => {
+      if (autoListenTimerRef.current) clearTimeout(autoListenTimerRef.current);
+    };
   }, []);
 
   // در ثانیه‌ی ۲۰ ضبط خودکار بسته و نوبت ارسال می‌شود.
@@ -401,21 +541,35 @@ export const AIConversationScreen: React.FC = () => {
         actionCommand={actionCommand}
         actionNonce={actionNonce}
         recordingProfile="speech"
+        onPlaybackStatusUpdate={handlePlaybackStatus}
         onRecordingStatusUpdate={handleRecordingStatus}
+        onRecordingMeter={handsFree ? handleRecordingMeter : undefined}
       />
 
       <View style={styles.header}>
         <View style={styles.grabber} />
         <Text style={styles.headerTitle}>{t('aiConversationTitle')}</Text>
         <Text style={styles.headerSub}>{sceneTitle}</Text>
-        {/* نوبت فعلی در یک کپسول کوچک با نقطه‌ی سبز */}
-        <View style={styles.turnChip}>
-          <View style={styles.turnDot} />
-          <Text style={styles.progressText}>
-            {t('aiConversationTurnProgress')
-              .replace('{current}', String(turnNumber))
-              .replace('{total}', String(maxUserTurns))}
-          </Text>
+        <View style={styles.headerMetaRow}>
+          {/* نوبت فعلی در یک کپسول کوچک با نقطه‌ی سبز */}
+          <View style={styles.turnChip}>
+            <View style={styles.turnDot} />
+            <Text style={styles.progressText}>
+              {t('aiConversationTurnProgress')
+                .replace('{current}', String(turnNumber))
+                .replace('{total}', String(maxUserTurns))}
+            </Text>
+          </View>
+          <TouchableOpacity
+            style={[styles.handsFreeChip, handsFree && styles.handsFreeChipActive]}
+            onPress={() => setHandsFree((v) => !v)}
+            activeOpacity={0.8}
+          >
+            <Radio size={13} color={handsFree ? COLORS.white : COLORS.primary} />
+            <Text style={[styles.handsFreeChipText, handsFree && styles.handsFreeChipTextActive]}>
+              {handsFree ? 'مکالمه زنده: روشن' : 'مکالمه زنده'}
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -440,9 +594,25 @@ export const AIConversationScreen: React.FC = () => {
         {messages.map((msg, i) => (
           <View
             key={i}
-            style={[styles.bubble, msg.role === 'user' ? styles.bubbleUser : styles.bubbleAssistant]}
+            style={[
+              styles.bubble,
+              msg.isContext
+                ? styles.bubbleContext
+                : msg.role === 'user'
+                ? styles.bubbleUser
+                : styles.bubbleAssistant,
+            ]}
           >
-            <Text style={[styles.bubbleText, msg.role === 'user' && styles.bubbleTextUser]}>{msg.text}</Text>
+            {msg.isContext && <Text style={styles.contextLabel}>از متن صحنه</Text>}
+            <Text
+              style={[
+                styles.bubbleText,
+                msg.role === 'user' && styles.bubbleTextUser,
+                msg.isContext && styles.bubbleContextText,
+              ]}
+            >
+              {msg.text}
+            </Text>
             {msg.role === 'assistant' && !!msg.textFa && (
               <>
                 {!!shownTranslations[i] && <Text style={styles.translationText}>{msg.textFa}</Text>}
@@ -525,25 +695,62 @@ export const AIConversationScreen: React.FC = () => {
         </View>
       ) : (
         <View style={styles.recordArea}>
-          {!hintOpen && (hint || hintsUsed < maxHints) && (
+          <View style={styles.quickActionsRow}>
+            {!hintOpen && (hint || hintsUsed < maxHints) && (
+              <TouchableOpacity
+                style={[styles.hintBtn, recordPhase !== 'idle' && styles.hintBtnDisabled]}
+                onPress={handleHint}
+                disabled={recordPhase !== 'idle' || hintLoading}
+                activeOpacity={0.8}
+              >
+                {hintLoading ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                ) : (
+                  <Lightbulb size={16} color={COLORS.primary} />
+                )}
+                <Text style={styles.hintBtnText}>{t('aiConversationHintBtn')}</Text>
+                {!hint && (
+                  <Text style={styles.hintBtnCount}>
+                    {t('aiConversationHintsLeft').replace('{count}', String(maxHints - hintsUsed))}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               style={[styles.hintBtn, recordPhase !== 'idle' && styles.hintBtnDisabled]}
-              onPress={handleHint}
-              disabled={recordPhase !== 'idle' || hintLoading}
+              onPress={() => setTextComposerOpen((v) => !v)}
+              disabled={recordPhase === 'sending'}
               activeOpacity={0.8}
             >
-              {hintLoading ? (
-                <ActivityIndicator size="small" color={COLORS.primary} />
-              ) : (
-                <Lightbulb size={16} color={COLORS.primary} />
-              )}
-              <Text style={styles.hintBtnText}>{t('aiConversationHintBtn')}</Text>
-              {!hint && (
-                <Text style={styles.hintBtnCount}>
-                  {t('aiConversationHintsLeft').replace('{count}', String(maxHints - hintsUsed))}
-                </Text>
-              )}
+              <PenLine size={15} color={COLORS.primary} />
+              <Text style={styles.hintBtnText}>
+                {textComposerOpen ? 'بستن نوشتن' : 'اضافه کردن جمله'}
+              </Text>
             </TouchableOpacity>
+          </View>
+          {textComposerOpen && (
+            <View style={styles.textComposerBox}>
+              <TextInput
+                style={styles.textComposerInput}
+                value={customText}
+                onChangeText={setCustomText}
+                placeholder="جمله انگلیسی خودت را بنویس..."
+                placeholderTextColor={COLORS.muted}
+                multiline
+                editable={recordPhase !== 'sending'}
+              />
+              <TouchableOpacity
+                style={[
+                  styles.textComposerSendBtn,
+                  (!customText.trim() || recordPhase === 'sending') && styles.hintBtnDisabled,
+                ]}
+                onPress={handleSendTextTurn}
+                disabled={!customText.trim() || recordPhase === 'sending'}
+                activeOpacity={0.85}
+              >
+                <Send size={18} color={COLORS.white} />
+              </TouchableOpacity>
+            </View>
           )}
           {/* هاله‌های نرم دور دکمه‌ی میکروفون */}
           <View style={styles.micHaloOuter}>
@@ -564,9 +771,13 @@ export const AIConversationScreen: React.FC = () => {
           </View>
           <Text style={styles.recordHint}>
             {recordPhase === 'recording'
-              ? t('placementStopRecordBtn')
+              ? handsFree
+                ? 'در حال شنیدن... بعد از مکث خودکار ارسال می‌شود'
+                : t('placementStopRecordBtn')
               : recordPhase === 'sending'
               ? t('aiConversationSending')
+              : handsFree
+              ? 'حالت مکالمه زنده فعال است — بعد از صحبتِ AI خودکار گوش می‌دهد'
               : t('aiConversationRecordHint')}
           </Text>
           {recordPhase === 'recording' ? (
@@ -629,8 +840,20 @@ const styles = StyleSheet.create({
   },
   tryAgainText: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: COLORS.primary },
   grabber: { width: 44, height: 4, borderRadius: 2, backgroundColor: '#DDD8CE', marginBottom: 14 },
-  turnChip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: '#EFECE6' },
+  headerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap', justifyContent: 'center' },
+  turnChip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: '#EFECE6' },
   turnDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#3DAE74' },
+  handsFreeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, backgroundColor: '#FFF3EE', borderWidth: 1, borderColor: '#F6CDBE' },
+  handsFreeChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  handsFreeChipText: { ...TEXT_STYLES.labelSm, color: COLORS.primary, fontFamily: FONT_FAMILY.semiBold },
+  handsFreeChipTextActive: { color: COLORS.white },
+  bubbleContext: { alignSelf: 'stretch', backgroundColor: '#F5F2EC', borderWidth: 1, borderColor: '#E8E3D9', opacity: 0.9 },
+  bubbleContextText: { color: COLORS.textSecondary, fontSize: 14 },
+  contextLabel: { ...TEXT_STYLES.labelSm, color: COLORS.muted, marginBottom: 3 },
+  quickActionsRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 6 },
+  textComposerBox: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, width: '100%', backgroundColor: COLORS.white, borderWidth: 1, borderColor: COLORS.border, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 8 },
+  textComposerInput: { flex: 1, ...TEXT_STYLES.bodyMd, color: COLORS.text, maxHeight: 90, textAlign: 'left' },
+  textComposerSendBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   bubbleDivider: { height: 1, backgroundColor: '#E5E0D6', marginTop: 12, marginBottom: 2 },
   micHaloOuter: { width: 128, height: 128, borderRadius: 64, backgroundColor: 'rgba(232,87,47,0.07)', alignItems: 'center', justifyContent: 'center' },
   micHaloInner: { width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(232,87,47,0.12)', alignItems: 'center', justifyContent: 'center' },

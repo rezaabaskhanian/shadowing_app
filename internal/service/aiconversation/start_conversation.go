@@ -17,7 +17,7 @@ import (
 // (دقیقاً یکی از sceneIDStr/roleplayIDStr) می‌سازد و اولین نوبت (از طرف AI) را
 // برمی‌گرداند. اگر AI یا TTS در دسترس نباشند، هیچ‌کدام درخواست را نمی‌شکنند —
 // یک جمله‌ی افتتاحیه‌ی ثابت و/یا بدون صدا برمی‌گردد.
-func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, roleplayIDStr string) (*dto.StartConversationResponse, error) {
+func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, roleplayIDStr string, seedLines []dto.SeedTurnDTO) (*dto.StartConversationResponse, error) {
 	const op = "aiconversation.StartConversation"
 
 	userID, err := uuid.Parse(userIDStr)
@@ -54,10 +54,32 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 		return nil, err
 	}
 
+	seedHistory := make([]aiservice.ConversationTurn, 0, len(seedLines))
+	for _, sl := range seedLines {
+		text := strings.TrimSpace(sl.Text)
+		if text == "" {
+			continue
+		}
+		if speaker := strings.TrimSpace(sl.Speaker); speaker != "" {
+			text = speaker + ": " + text
+		}
+		seedHistory = append(seedHistory, aiservice.ConversationTurn{
+			Role: string(aiconversation.RoleAssistant),
+			Text: text,
+		})
+	}
+	if len(seedHistory) > 10 {
+		seedHistory = seedHistory[len(seedHistory)-10:]
+	}
+	topicDesc := tp.Description
+	if len(seedHistory) > 0 {
+		topicDesc += "\n\n[LIVE SCENE JUMP-IN]: The user was watching this scene and just jumped in right after the dialogue above. Stay in character, react naturally to the last line, and invite the user to respond or add their own line."
+	}
+
 	openingText, openingTextFA := defaultOpeningText, defaultOpeningTextFA
 	var usage aiservice.TokenUsage
 	if s.ai.Enabled() {
-		if result, aiErr := s.ai.Converse(ctx, tp.Title, tp.Description, tp.Category, nil, 0,
+		if result, aiErr := s.ai.Converse(ctx, tp.Title, topicDesc, tp.Category, seedHistory, 0,
 			aiconversation.MaxUserTurns, aiconversation.WrapUpFromTurn); aiErr == nil && strings.TrimSpace(result.Reply) != "" {
 			openingText, openingTextFA, usage = result.Reply, strings.TrimSpace(result.ReplyFA), result.Usage
 		} else {
@@ -79,7 +101,17 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 		return nil, richerror.New(op).WithErr(err)
 	}
 
-	openingTurn, err := aiconversation.NewTurn(conv.ID, aiconversation.RoleAssistant, openingText, audioURL, 0)
+	for idx, seedTurn := range seedHistory {
+		st, err := aiconversation.NewTurn(conv.ID, aiconversation.RoleAssistant, seedTurn.Text, "", idx)
+		if err != nil {
+			return nil, richerror.New(op).WithErr(err)
+		}
+		if err := s.turns.Insert(ctx, st); err != nil {
+			return nil, richerror.New(op).WithErr(err)
+		}
+	}
+
+	openingTurn, err := aiconversation.NewTurn(conv.ID, aiconversation.RoleAssistant, openingText, audioURL, len(seedHistory))
 	if err != nil {
 		return nil, richerror.New(op).WithErr(err)
 	}

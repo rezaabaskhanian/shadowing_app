@@ -3,10 +3,16 @@ package dto
 // ============================================
 // StartConversation
 // ============================================
+type SeedTurnDTO struct {
+	Speaker string `json:"speaker"`
+	Text    string `json:"text"`
+}
+
 // StartConversationRequest - دقیقاً یکی از SceneID/RoleplayID.
 type StartConversationRequest struct {
-	SceneID    string `json:"scene_id"`
-	RoleplayID string `json:"roleplay_id"`
+	SceneID    string        `json:"scene_id"`
+	RoleplayID string        `json:"roleplay_id"`
+	SeedLines  []SeedTurnDTO `json:"seed_lines,omitempty"`
 }
 
 type TurnDTO struct {
@@ -28,6 +34,11 @@ type StartConversationResponse struct {
 // ============================================
 // SendTurn
 // ============================================
+type SendTextTurnRequest struct {
+	ConversationID string `json:"conversation_id"`
+	Text           string `json:"text"`
+}
+
 type SendTurnResponse struct {
 	UserTranscript    string `json:"user_transcript"`
 	AssistantText     string `json:"assistant_text"`

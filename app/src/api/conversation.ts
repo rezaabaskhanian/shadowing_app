@@ -36,14 +36,25 @@ export interface SendTurnResult {
   is_ended: boolean;
 }
 
+export interface SeedTurn {
+  speaker?: string;
+  text: string;
+}
+
 /** گفتگو یا روی یک صحنه است یا روی یک سناریوی «نقش‌آفرینی». */
-export type ConversationTopic = { sceneId: string } | { roleplayId: string };
+export type ConversationTopic =
+  | { sceneId: string; seedLines?: SeedTurn[] }
+  | { roleplayId: string; seedLines?: SeedTurn[] };
 
 export async function startConversation(topic: ConversationTopic): Promise<StartConversationResult> {
+  const payload =
+    'roleplayId' in topic
+      ? { roleplay_id: topic.roleplayId, seed_lines: topic.seedLines }
+      : { scene_id: topic.sceneId, seed_lines: topic.seedLines };
   const res = await authFetch('/v1/ai-conversation/start', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify('roleplayId' in topic ? { roleplay_id: topic.roleplayId } : { scene_id: topic.sceneId }),
+    body: JSON.stringify(payload),
   });
   return (await jsonOrThrow(res)) as StartConversationResult;
 }
@@ -134,6 +145,18 @@ export async function sendConversationTurn(
   } as any);
 
   const res = await authFetch('/v1/ai-conversation/turn', { method: 'POST', body: form });
+  return (await jsonOrThrow(res)) as SendTurnResult;
+}
+
+/**
+ * ارسال مستقیم یک جمله‌ی متنی (برای زمانی که کاربر می‌خواهد جمله‌ی خودش را اضافه و در صحنه مشارکت کند).
+ */
+export async function sendConversationTextTurn(conversationId: string, text: string): Promise<SendTurnResult> {
+  const res = await authFetch('/v1/ai-conversation/turn-text', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ conversation_id: conversationId, text }),
+  });
   return (await jsonOrThrow(res)) as SendTurnResult;
 }
 

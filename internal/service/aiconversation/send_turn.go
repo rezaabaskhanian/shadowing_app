@@ -59,6 +59,55 @@ func (s *Service) SendTurn(ctx context.Context, userIDStr, conversationIDStr, lo
 			WithMessage("didn't catch that, please try again").WithKind(richerror.KindInvalid)
 	}
 
+	return s.processUserTurn(ctx, op, userIDStr, conv, transcript, turnStart, transcribeDur)
+}
+
+// SendTextTurn یک جمله‌ی متنی که کاربر مستقیماً در صحنه اضافه کرده را ثبت و پاسخ AI را برمی‌گرداند.
+func (s *Service) SendTextTurn(ctx context.Context, userIDStr, conversationIDStr, text string) (*dto.SendTurnResponse, error) {
+	const op = "aiconversation.SendTextTurn"
+
+	cleanText := strings.TrimSpace(text)
+	if cleanText == "" {
+		return nil, richerror.New(op).WithMessage("متن جمله نمی‌تواند خالی باشد").WithKind(richerror.KindInvalid)
+	}
+
+	userID, err := uuid.Parse(userIDStr)
+	if err != nil {
+		return nil, richerror.New(op).WithErr(err).WithMessage("invalid user ID").WithKind(richerror.KindInvalid)
+	}
+	conversationID, err := uuid.Parse(conversationIDStr)
+	if err != nil {
+		return nil, richerror.New(op).WithErr(err).WithMessage("invalid conversation ID").WithKind(richerror.KindInvalid)
+	}
+
+	conv, err := s.conversations.GetByID(ctx, conversationID)
+	if err != nil {
+		return nil, richerror.New(op).WithErr(err)
+	}
+	if conv.UserID != userID {
+		return nil, richerror.New(op).WithMessage("not your conversation").WithKind(richerror.KindForbidden)
+	}
+	if conv.Status == aiconversation.StatusCompleted {
+		return nil, richerror.New(op).WithMessage("conversation already ended").WithKind(richerror.KindInvalid)
+	}
+
+	if err := s.access.CheckAllowed(ctx, op, userIDStr); err != nil {
+		return nil, err
+	}
+
+	return s.processUserTurn(ctx, op, userIDStr, conv, cleanText, time.Now(), 0)
+}
+
+func (s *Service) processUserTurn(
+	ctx context.Context,
+	op richerror.Op,
+	userIDStr string,
+	conv *aiconversation.Conversation,
+	transcript string,
+	turnStart time.Time,
+	transcribeDur time.Duration,
+) (*dto.SendTurnResponse, error) {
+
 	history, err := s.turns.ListByConversation(ctx, conv.ID)
 	if err != nil {
 		return nil, richerror.New(op).WithErr(err)

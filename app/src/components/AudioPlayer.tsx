@@ -47,6 +47,10 @@ interface AudioPlayerProps {
     mimeType?: string
   ) => void;
   /**
+   * گزارش زنده‌ی سطح صدای میکروفون (dB) و مدت ضبط (ms) برای تشخیص سکوت در مکالمه‌ی زنده.
+   */
+  onRecordingMeter?: (db: number, positionMs: number) => void;
+  /**
    * دستور فعلی. تفاوت `play_original` و `resume` عمدی است: اولی یعنی «از اول
    * پخش کن» و دومی یعنی «از همان‌جا ادامه بده». بدون این تفکیک، پلیر باید از
    * روی داده حدس می‌زد و مکث را با تکرار اشتباه می‌گرفت.
@@ -88,6 +92,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
   onPlaybackStatusUpdate,
   onProgress,
   onRecordingStatusUpdate,
+  onRecordingMeter,
   onRecordedPlaybackEnd,
   actionCommand = 'none',
   actionNonce = 0,
@@ -264,6 +269,9 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     };
   }, []);
 
+  const onRecordingMeterRef = useRef(onRecordingMeter);
+  onRecordingMeterRef.current = onRecordingMeter;
+
   useEffect(() => {
     if (actionCommand === 'start_record') {
       let cancelled = false;
@@ -277,6 +285,16 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           await TrackPlayer.play().catch(() => {});
         }
         await Sound.stopPlayer().catch(() => {});
+        Sound.removeRecordBackListener();
+
+        const enableMeter = Boolean(onRecordingMeterRef.current);
+        if (enableMeter) {
+          Sound.addRecordBackListener((e) => {
+            if (!cancelled) {
+              onRecordingMeterRef.current?.(e.currentMetering ?? -160, e.currentPosition);
+            }
+          });
+        }
 
         // مسیر صریح می‌دهیم (نه پیش‌فرض کتابخانه) تا بدانیم دقیقاً کجاست؛
         // پسوند m4a چون هم اندروید (AAC/MPEG_4) و هم iOS به‌طور طبیعی همین
@@ -288,19 +306,20 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
               await Sound.startRecorder(
                 path,
                 { AudioChannels: 1, AudioSamplingRate: 16000, AudioEncodingBitRate: 32000 },
-                false
+                enableMeter
               );
             } catch (profileErr) {
               // بعضی دستگاه‌ها این ترکیبِ نرخ/بیت‌ریت را قبول نمی‌کنند؛ به تنظیماتِ
               // پیش‌فرض برمی‌گردیم تا ضبط هرگز به‌خاطرِ بهینه‌سازی از کار نیفتد.
               console.warn('[AudioPlayer] speech profile failed, using default:', profileErr);
-              await Sound.startRecorder(path, undefined, false);
+              await Sound.startRecorder(path, undefined, enableMeter);
             }
           } else {
-            await Sound.startRecorder(path, undefined, false);
+            await Sound.startRecorder(path, undefined, enableMeter);
           }
           if (!cancelled) onRecordingStatusUpdate?.('recording');
         } catch (err) {
+          Sound.removeRecordBackListener();
           console.warn('[AudioPlayer] startRecorder failed:', err);
           if (!cancelled) onRecordingStatusUpdate?.('error');
         }
@@ -313,6 +332,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
     if (actionCommand === 'stop_record') {
       let cancelled = false;
       (async () => {
+        Sound.removeRecordBackListener();
         try {
           const filePath = await Sound.stopRecorder();
           if (!cancelled) onRecordingStatusUpdate?.('stopped', filePath, 'audio/m4a');

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { BackHandler, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions, NativeModules } from 'react-native';
+import { BackHandler, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions, NativeModules } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -1523,6 +1523,28 @@ export const SceneScreen = () => {
         >
           <View style={styles.dragHandle} />
 
+          {dialogueItems.length > 0 && (
+            <TouchableOpacity
+              style={styles.jumpInBtn}
+              activeOpacity={0.85}
+              onPress={() => {
+                if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+                dispatch({ type: 'PAUSE' });
+                const jumpInLines = dialogueItems
+                  .slice(0, activeIndex + 1)
+                  .map((d) => ({ speaker: d.speaker, text: d.dialogue }));
+                navigation.navigate('AIConversation', {
+                  scenarioId,
+                  sceneTitle: scenario?.title,
+                  jumpInLines,
+                  autoHandsFree: true,
+                });
+              }}
+            >
+              <Text style={styles.jumpInBtnText}>🎭 ورود به صحنه و مشارکت زنده</Text>
+            </TouchableOpacity>
+          )}
+
           {!isShadowingMode ? (
             <SceneExploreMode
               currentDialogue={currentDialogue}
@@ -1741,5 +1763,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#E4DDD3',
     alignSelf: 'center',
     marginBottom: 10,
+  },
+  jumpInBtn: {
+    alignSelf: 'center',
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    marginBottom: 10,
+  },
+  jumpInBtnText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12,
+    color: COLORS.primary,
   },
 });
