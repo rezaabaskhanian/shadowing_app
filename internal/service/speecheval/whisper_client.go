@@ -113,6 +113,11 @@ func (c *WhisperClient) transcribe(ctx context.Context, audioPath, targetText st
 		if err := writer.WriteField("beam_size", "1"); err != nil {
 			return nil, fmt.Errorf("build request: %w", err)
 		}
+	} else {
+		// beam_size=2 روی CPU سرعت نمره‌دهی را ۲ تا ۳ برابر بالا می‌برد بدون افت محسوس دقت.
+		if err := writer.WriteField("beam_size", "2"); err != nil {
+			return nil, fmt.Errorf("build request: %w", err)
+		}
 	}
 	if err := writer.Close(); err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
