@@ -73,7 +73,7 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 	}
 	topicDesc := tp.Description
 	if len(seedHistory) > 0 {
-		topicDesc += "\n\n[LIVE SCENE JUMP-IN]: The user was watching this scene and just jumped in right after the dialogue above. Stay in character, react naturally to the last line, and invite the user to respond or add their own line."
+		topicDesc += "\n\n[LIVE SCENE JUMP-IN]: The user was practicing this lesson scene and just jumped in right after the dialogue lines above. Keep the conversation tightly connected to the lesson's storyline and vocabulary. Invite the user to continue the scene naturally from this exact moment."
 	}
 
 	openingText, openingTextFA := defaultOpeningText, defaultOpeningTextFA

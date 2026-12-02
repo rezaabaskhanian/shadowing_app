@@ -8,6 +8,7 @@ const { SystemTts } = NativeModules;
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { AudioPlayer } from '../../components/AudioPlayer';
+import { SceneJumpInCard, type JumpInAudioHandlers } from './SceneJumpInCard';
 import { SessionResultScreen } from '../../components/SessionResultScreen';
 import { StreakInfoModal } from '../../components/StreakInfoModal';
 import { LessonCompleteModal } from '../../components/LessonCompleteModal';
@@ -266,6 +267,16 @@ export const SceneScreen = () => {
     playingRecordingUrl,
     playAllQueue,
   } = pb;
+
+  const [jumpInOpen, setJumpInOpen] = useState(false);
+  const [jumpInAudioUri, setJumpInAudioUri] = useState<string | null>(null);
+  const [jumpInCmd, setJumpInCmd] = useState<'none' | 'start_record' | 'stop_record' | 'play_original'>('none');
+  const [jumpInNonce, setJumpInNonce] = useState(0);
+  const jumpInAudioHandlersRef = useRef<JumpInAudioHandlers | null>(null);
+
+  const registerJumpInHandlers = useCallback((handlers: JumpInAudioHandlers | null) => {
+    jumpInAudioHandlersRef.current = handlers;
+  }, []);
 
   // ارتفاع ناحیه‌ی بالای صفحه (کادر عکس صحنه) دقیقاً از روی نسبتِ خودِ تصویر
   // ساخته می‌شود تا عکس کل کادر را پر کند و هیچ بخشی از عرضش بریده نشود (سقفِ
@@ -1368,19 +1379,37 @@ export const SceneScreen = () => {
 
       {/* موتور صدا — کاملاً imperative، هیچ UI ای رندر نمی‌کند. */}
       <AudioPlayer
-        uri={audioUri}
-        shouldPlay={playing && !guideModalVisible}
-        playbackRate={effectivePlaybackRate}
-        actionCommand={actionCommand}
-        actionNonce={audioNonce}
-        loadedRecordingPath={playingRecordingUrl}
-        onRecordingStatusUpdate={handleRecordingStatus}
+        uri={jumpInOpen ? jumpInAudioUri : audioUri}
+        shouldPlay={jumpInOpen ? false : playing && !guideModalVisible}
+        playbackRate={jumpInOpen ? 1.0 : effectivePlaybackRate}
+        actionCommand={jumpInOpen ? jumpInCmd : actionCommand}
+        actionNonce={jumpInOpen ? jumpInNonce : audioNonce}
+        loadedRecordingPath={jumpInOpen ? null : playingRecordingUrl}
+        recordingProfile={jumpInOpen ? 'speech' : 'default'}
+        onRecordingMeter={
+          jumpInOpen
+            ? (db, positionMs) => jumpInAudioHandlersRef.current?.onRecordingMeter(db, positionMs)
+            : undefined
+        }
+        onRecordingStatusUpdate={(status, filePath, mimeType) => {
+          if (jumpInOpen) {
+            setJumpInCmd('none');
+            jumpInAudioHandlersRef.current?.onRecordingStatus(status, filePath, mimeType);
+            return;
+          }
+          handleRecordingStatus(status, filePath, mimeType);
+        }}
         onRecordedPlaybackEnd={handleRecordedPlaybackEnd}
         onProgress={(positionSeconds, source) => {
+          if (jumpInOpen) return;
           if (source === 'original') setMasterPositionSeconds(positionSeconds);
           else setRecordingPositionSeconds(positionSeconds);
         }}
         onPlaybackStatusUpdate={(status) => {
+          if (jumpInOpen) {
+            jumpInAudioHandlersRef.current?.onPlaybackStatus(status);
+            return;
+          }
           if (guideModalVisible) return;
           // صدای این خط تمام شد؛ حباب دیالوگ بالای سرش بسته شود — چه قرار
           // باشد خودکار برویم خط بعد چه نه.
@@ -1517,35 +1546,58 @@ export const SceneScreen = () => {
             // در حالت اکسپلور (قبل از ورود به تمرین) نوار ثابت پایین وجود ندارد،
             // پس خودِ کارت باید فاصله‌ی امن پایین صفحه (دکمه‌ی خانه/نوار حرکتی) را
             // رعایت کند وگرنه دکمه‌ی «شروع تمرین» زیرش پنهان می‌شود.
-            !isShadowingMode && { paddingBottom: Math.max(insets.bottom, 16) + 16 },
-            !isShadowingMode && styles.playerSheetExplore,
+            (!isShadowingMode || jumpInOpen) && { paddingBottom: Math.max(insets.bottom, 16) + 16 },
+            (!isShadowingMode || jumpInOpen) && styles.playerSheetExplore,
           ]}
         >
           <View style={styles.dragHandle} />
 
-          {dialogueItems.length > 0 && (
+          {dialogueItems.length > 0 && !jumpInOpen && (
             <TouchableOpacity
               style={styles.jumpInBtn}
               activeOpacity={0.85}
               onPress={() => {
                 if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
                 dispatch({ type: 'PAUSE' });
-                const jumpInLines = dialogueItems
-                  .slice(0, activeIndex + 1)
-                  .map((d) => ({ speaker: d.speaker, text: d.dialogue }));
-                navigation.navigate('AIConversation', {
-                  scenarioId,
-                  sceneTitle: scenario?.title,
-                  jumpInLines,
-                  autoHandsFree: true,
-                });
+                setJumpInCmd('none');
+                setJumpInAudioUri(null);
+                setJumpInOpen(true);
               }}
             >
               <Text style={styles.jumpInBtnText}>🎭 ورود به صحنه و مشارکت زنده</Text>
             </TouchableOpacity>
           )}
 
-          {!isShadowingMode ? (
+          {jumpInOpen ? (
+            <SceneJumpInCard
+              scenarioId={String(scenarioId ?? scenario?.id ?? '')}
+              seedLines={dialogueItems
+                .slice(0, activeIndex + 1)
+                .map((d) => ({ speaker: d.speaker, text: d.dialogue }))}
+              onClose={() => {
+                setJumpInCmd('none');
+                setJumpInOpen(false);
+              }}
+              onOpenPaywall={() => {
+                setJumpInOpen(false);
+                navigation.navigate('Paywall');
+              }}
+              onPlayAudio={(uri) => {
+                setJumpInAudioUri(uri);
+                setJumpInCmd('play_original');
+                setJumpInNonce((n) => n + 1);
+              }}
+              onStartRecord={() => {
+                setJumpInCmd('start_record');
+                setJumpInNonce((n) => n + 1);
+              }}
+              onStopRecord={() => {
+                setJumpInCmd('stop_record');
+                setJumpInNonce((n) => n + 1);
+              }}
+              registerAudioHandlers={registerJumpInHandlers}
+            />
+          ) : !isShadowingMode ? (
             <SceneExploreMode
               currentDialogue={currentDialogue}
               sceneHotspots={sceneHotspots}
@@ -1618,7 +1670,7 @@ export const SceneScreen = () => {
       </ScrollView>
 
       {/* نوار ثابت پایین: هیچ‌وقت با اسکرول‌شدنِ لیست جمله‌ها ناپدید نمی‌شود. */}
-      {isShadowingMode && (
+      {isShadowingMode && !jumpInOpen && (
         <View style={[styles.stickyFooter, { paddingBottom: Math.max(insets.bottom, 10) }]}>
           {activeStepIndex === 2 && (
             <PinnedCurrentLine

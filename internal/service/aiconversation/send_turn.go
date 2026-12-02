@@ -153,7 +153,12 @@ func (s *Service) processUserTurn(
 		}
 		aiHistory = append(aiHistory, aiservice.ConversationTurn{Role: string(aiconversation.RoleUser), Text: transcript})
 
-		if result, aiErr := s.ai.Converse(ctx, tp.Title, tp.Description, tp.Category, aiHistory, turnNumber,
+		topicDesc := tp.Description
+		if len(history) >= 2 && history[0].Role == aiconversation.RoleAssistant && history[1].Role == aiconversation.RoleAssistant {
+			topicDesc += "\n\n[LIVE SCENE JUMP-IN RULE]: The user jumped into this lesson scene mid-dialogue. Connect your reply directly to the scene's situation and lesson flow. HOWEVER, if the user's latest sentence is off-topic or unrelated to this scene, kindly let them know in 1 short sentence and suggest 1 natural sentence they could say instead (e.g., \"That's a bit off-topic for this scene — you could say: '...'\"), and explain the suggestion briefly in reply_fa."
+		}
+
+		if result, aiErr := s.ai.Converse(ctx, tp.Title, topicDesc, tp.Category, aiHistory, turnNumber,
 			aiconversation.MaxUserTurns, aiconversation.WrapUpFromTurn); aiErr == nil && strings.TrimSpace(result.Reply) != "" {
 			assistantText, assistantTextFA, shouldEnd, usage = result.Reply, strings.TrimSpace(result.ReplyFA), result.ShouldEnd, result.Usage
 			s.access.RecordUsage(ctx, userIDStr, usage.InputTokens, usage.OutputTokens)
