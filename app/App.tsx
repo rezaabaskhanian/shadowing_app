@@ -36,6 +36,7 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
   // والک‌ثروِ اولین بازکردنِ اپ — مستقل از لاگین است (قبل از اینکه بدانیم
   // کاربر هست یا نیست نمایش داده می‌شود)، فقط یک‌بار در طول عمر نصب.
   const [onboardingStatus, setOnboardingStatus] = useState<OnboardingGateStatus>('checking');
+  const [openDemoOnAuth, setOpenDemoOnAuth] = useState(false);
   useEffect(() => {
     let active = true;
     AsyncStorage.getItem(ONBOARDING_SEEN_KEY)
@@ -83,7 +84,13 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
     return (
       <>
         <StatusBar barStyle="dark-content" />
-        <OnboardingScreens onDone={completeOnboarding} />
+        <OnboardingScreens
+          onDone={completeOnboarding}
+          onTryDemo={() => {
+            setOpenDemoOnAuth(true);
+            completeOnboarding();
+          }}
+        />
       </>
     );
   }
@@ -93,7 +100,7 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
       <NotificationProvider>
         <StatusBar barStyle="light-content" />
         <NotificationBanner />
-        <AuthScreens />
+        <AuthScreens initialMode={openDemoOnAuth ? 'demo' : 'login'} />
       </NotificationProvider>
     );
   }

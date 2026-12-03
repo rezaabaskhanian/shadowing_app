@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { GradientFill } from '../components/GradientFill';
+import { GuestDemoScreen } from './GuestDemoScreen';
 
 const appLogoMark = require('../assets/brand/app-logo-mark.png');
 import { FONT_FAMILY } from '../theme/typography';
@@ -35,14 +36,23 @@ import {
   verifyOtp as verifyOtpApi,
 } from '../api/auth';
 
-type AuthMode = 'login' | 'register' | 'reset';
+type AuthMode = 'login' | 'register' | 'reset' | 'demo';
 
 // خطای سطح شبکه (سرور در دسترس نیست) را از خطای منطقی سرور جدا می‌کند.
 const isNetworkError = (e: any) =>
   e instanceof TypeError || /network request failed/i.test(e?.message || '');
 
-export const AuthScreens = () => {
-  const [mode, setMode] = useState<AuthMode>('login');
+export const AuthScreens = ({ initialMode = 'login' }: { initialMode?: AuthMode }) => {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+
+  if (mode === 'demo') {
+    return (
+      <GuestDemoScreen
+        onClose={() => setMode('login')}
+        onStartRegister={() => setMode('register')}
+      />
+    );
+  }
 
   if (mode === 'register') {
     return <RegisterScreen onBack={() => setMode('login')} />;
@@ -56,6 +66,7 @@ export const AuthScreens = () => {
     <LoginScreen
       onRegister={() => setMode('register')}
       onReset={() => setMode('reset')}
+      onTryDemo={() => setMode('demo')}
     />
   );
 };
@@ -82,9 +93,11 @@ const AuthScroll = ({ children }: { children: React.ReactNode }) => (
 const LoginScreen = ({
   onRegister,
   onReset,
+  onTryDemo,
 }: {
   onRegister: () => void;
   onReset: () => void;
+  onTryDemo: () => void;
 }) => {
   const { t, language } = useLanguage();
   // فارسی: آیکون فیلد سمت راست، متن راست‌چین، دکمه‌ی برگشت سمت راست.
@@ -183,6 +196,14 @@ const LoginScreen = ({
             {rtl ? <ArrowLeft color={COLORS.white} size={18} /> : <ArrowRight color={COLORS.white} size={18} />}
           </View>
         )}
+      </TouchableOpacity>
+
+      {/* تست سریع بدون ثبت‌نام برای کاهش اصطکاک ورود اول */}
+      <TouchableOpacity style={styles.demoBtn} onPress={onTryDemo} activeOpacity={0.85}>
+        <Mic size={16} color={COLORS.primary} />
+        <Text style={styles.demoBtnText}>
+          {rtl ? 'اول بدون ثبت‌نام ۱ دقیقه امتحان کن' : 'Try 1-min Demo Without Signup'}
+        </Text>
       </TouchableOpacity>
 
       {/* ثبت‌نام یک لینک متنی است تا «ورود» تنها دکمه‌ی پررنگ صفحه بماند. */}
@@ -717,6 +738,23 @@ const ResetPasswordScreen = ({ onBack }: { onBack: () => void }) => {
 
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
+  demoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 14,
+    paddingVertical: 12,
+    borderRadius: 16,
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+  },
+  demoBtnText: {
+    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13,
+  },
   textRight: { textAlign: 'right' },
   textLeft: { textAlign: 'left' },
   selfEnd: { alignSelf: 'flex-end' },

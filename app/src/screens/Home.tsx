@@ -16,12 +16,15 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BookOpen,
+  ChevronDown,
+  ChevronUp,
   Clapperboard,
   Clock,
   Film,
   Flame,
   Globe,
   Headphones,
+  LayoutGrid,
   Menu,
   Mic,
   PenLine,
@@ -168,6 +171,7 @@ export const HomeScreen = () => {
   const [coachAdvice, setCoachAdvice] = React.useState<CoachAdvice | null>(null);
   const [coachModalVisible, setCoachModalVisible] = React.useState(false);
   const [coachFirstVisit, setCoachFirstVisit] = React.useState(false);
+  const [toolsExpanded, setToolsExpanded] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -1004,16 +1008,7 @@ export const HomeScreen = () => {
           rtl={rtl}
         />
 
-        {/* 4. Quick Access Row: دسترسی سریع فقط به ابزارهای اصلی مسیر */}
-        <HomeQuickAccess
-          onOpenShadowing={() => navigation.navigate('CurriculumMap')}
-          onOpenVocabulary={() => navigation.navigate('Leitner')}
-          onOpenPractice={() => navigation.navigate('LanguageHabit')}
-          onOpenProgress={() => setXpInfoVisible(true)}
-          rtl={rtl}
-        />
-
-        {/* 5. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
+        {/* 4. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
         {recommendedSceneItems.length > 0 && (
           <HomeRecommendedShelf
             title={rtl ? 'سناریوهای پیشنهادی' : 'Recommended Scenarios'}
@@ -1041,16 +1036,54 @@ export const HomeScreen = () => {
           />
         )}
 
-        {/* 6. کتابخانه و تمرین بیشتر (۴۰۰۰ واژه، پادکست، داستان، ویدیو، آهنگ، آزمون فعل) */}
-        <HomeExploreCard
-          onOpenPodcasts={() => navigation.navigate('PodcastList')}
-          onOpenStories={() => navigation.navigate('StoryList')}
-          onOpenVideos={() => navigation.navigate('VideoClipList')}
-          onOpenSongs={() => navigation.navigate('SongList')}
-          onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
-          onOpenAll={() => setDrawerVisible(true)}
-          rtl={rtl}
-        />
+        {/* 5. ابزارهای بیشتر و کتابخانه: پیش‌فرض بسته تا صفحه اول خلوت و متمرکز بماند */}
+        <TouchableOpacity
+          style={[styles.moreToolsToggle, rtl && styles.rowReverse]}
+          activeOpacity={0.85}
+          onPress={() => setToolsExpanded((v) => !v)}
+        >
+          <View style={[styles.moreToolsLeft, rtl && styles.rowReverse]}>
+            <View style={styles.moreToolsIconBox}>
+              <LayoutGrid size={18} color={COLORS.primary} />
+            </View>
+            <View style={rtl ? styles.alignEnd : styles.alignStart}>
+              <Text style={styles.moreToolsTitle}>
+                {rtl ? 'کتابخانه و ابزارهای بیشتر' : 'Library & More Tools'}
+              </Text>
+              <Text style={styles.moreToolsSub}>
+                {rtl
+                  ? 'پادکست، داستان، ۴۰۰۰ واژه، لایتنر، ویدیو و مکالمه'
+                  : 'Podcasts, stories, 4000 words, Leitner & more'}
+              </Text>
+            </View>
+          </View>
+          {toolsExpanded ? (
+            <ChevronUp size={18} color={COLORS.textSecondary} />
+          ) : (
+            <ChevronDown size={18} color={COLORS.textSecondary} />
+          )}
+        </TouchableOpacity>
+
+        {toolsExpanded && (
+          <>
+            <HomeQuickAccess
+              onOpenShadowing={() => navigation.navigate('CurriculumMap')}
+              onOpenVocabulary={() => navigation.navigate('Leitner')}
+              onOpenPractice={() => navigation.navigate('LanguageHabit')}
+              onOpenProgress={() => setXpInfoVisible(true)}
+              rtl={rtl}
+            />
+            <HomeExploreCard
+              onOpenPodcasts={() => navigation.navigate('PodcastList')}
+              onOpenStories={() => navigation.navigate('StoryList')}
+              onOpenVideos={() => navigation.navigate('VideoClipList')}
+              onOpenSongs={() => navigation.navigate('SongList')}
+              onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
+              onOpenAll={() => setDrawerVisible(true)}
+              rtl={rtl}
+            />
+          </>
+        )}
       </ScrollView>
 
       <PathStartSheet
@@ -1166,6 +1199,45 @@ const styles = StyleSheet.create({
   selfStart: { alignSelf: 'flex-start' },
   todayPickSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11, lineHeight: 17, color: COLORS.muted },
   container: { flex: 1, backgroundColor: HOME_BG },
+  moreToolsToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 20,
+    marginBottom: 18,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 18,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: HOME_CARD_BORDER,
+    ...HOME_CARD_SHADOW,
+  },
+  moreToolsLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  moreToolsIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFF3EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  moreToolsTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    color: COLORS.text,
+  },
+  moreToolsSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
   scrollContent: { paddingHorizontal: 0, paddingTop: 44, paddingBottom: 115 },
   header: { marginBottom: 18 },
   greeting: { color: COLORS.muted, fontFamily: FONT_FAMILY.medium, fontSize: 12 },

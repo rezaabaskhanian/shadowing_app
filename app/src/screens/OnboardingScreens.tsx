@@ -10,6 +10,7 @@ import { useLanguage } from '../data/i18n';
 
 interface OnboardingScreensProps {
   onDone: () => void;
+  onTryDemo?: () => void;
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -20,7 +21,7 @@ const { width: SCREEN_WIDTH } = Dimensions.get('window');
  * می‌دهد. فقط یک‌بار در طول عمر نصب نمایش داده می‌شود (App.tsx با AsyncStorage
  * وضعیتش را نگه می‌دارد)؛ اینجا فقط UI است، بدون منطق دیدن/ندیدن.
  */
-export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone }) => {
+export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, onTryDemo }) => {
   const { t, language } = useLanguage();
   const rtl = language === 'fa';
   const insets = useSafeAreaInsets();
@@ -160,6 +161,13 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone }) 
             <Text style={styles.nextBtnText}>{isLast ? t('onboardingGetStarted') : t('onboardingNext')}</Text>
           </View>
         </TouchableOpacity>
+        {onTryDemo && (
+          <TouchableOpacity style={styles.demoLinkBtn} onPress={onTryDemo} activeOpacity={0.8}>
+            <Text style={styles.demoLinkText}>
+              {rtl ? '🎙️ اول بدون ثبت‌نام ۱ دقیقه امتحان کن' : '🎙️ Try 1-min demo without signup'}
+            </Text>
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -171,6 +179,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#FDFBF7',
   },
   rowReverse: { flexDirection: 'row-reverse' },
+  demoLinkBtn: {
+    marginTop: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  demoLinkText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13,
+    color: COLORS.primary,
+  },
   // در فارسی «رد کردن» سمت چپ و نشان برند/«قبلی» سمت راست است.
   topBar: {
     position: 'absolute',
