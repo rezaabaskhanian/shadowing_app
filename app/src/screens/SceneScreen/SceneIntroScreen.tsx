@@ -62,6 +62,29 @@ const SCENE_REAL_PHOTOS = [
   'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80', // Restaurant
 ];
 
+/**
+ * جداکردن جمله‌های انگلیسیِ طولانی (۳ کلمه یا بیشتر) از داخل توضیح فارسی تا
+ * در چیدمان راست‌به‌چپِ فارسی، جمله‌ی انگلیسی روی خط بعدی شکسته و قاطی نشود.
+ */
+function splitMixedExplanation(text: string): Array<{ kind: 'fa' | 'en'; value: string }> {
+  const enSentenceRe = /([A-Za-z][A-Za-z0-9'’,\-?!;]*(?:\s+[A-Za-z0-9'’,\-?!;]+){2,}[.!?]?)/g;
+  const parts: Array<{ kind: 'fa' | 'en'; value: string }> = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = enSentenceRe.exec(text)) !== null) {
+    const before = text.slice(lastIdx, match.index).trim();
+    if (before) parts.push({ kind: 'fa', value: before });
+    const enVal = match[1].trim();
+    if (enVal) parts.push({ kind: 'en', value: enVal });
+    lastIdx = match.index + match[0].length;
+  }
+  const rest = text.slice(lastIdx).trim();
+  if (rest) parts.push({ kind: 'fa', value: rest });
+
+  return parts.length > 0 ? parts : [{ kind: 'fa', value: text }];
+}
+
 export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
   scenario,
   dialogueItems,
@@ -292,7 +315,19 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
               <View style={styles.grammarBody}>
                 {!!grammarNote.explanation && (
                   <View style={[styles.grammarExplanationBox, row]}>
-                    <Text style={[styles.grammarExplanation, tr]}>{grammarNote.explanation}</Text>
+                    <View style={styles.grammarExplanationSegments}>
+                      {splitMixedExplanation(grammarNote.explanation).map((seg, idx) =>
+                        seg.kind === 'en' ? (
+                          <View key={idx} style={styles.grammarInlineEnBox}>
+                            <Text style={styles.grammarInlineEnText}>{seg.value}</Text>
+                          </View>
+                        ) : (
+                          <Text key={idx} style={[styles.grammarExplanation, tr]}>
+                            {seg.value}
+                          </Text>
+                        )
+                      )}
+                    </View>
                     {!!grammarNote.audioUrl && (
                       <TouchableOpacity
                         activeOpacity={0.8}
@@ -619,14 +654,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginTop: 2,
+    maxWidth: '100%',
   },
   grammarTopic: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12.5,
-    lineHeight: 18,
+    lineHeight: 19,
     color: '#E8572F',
     textAlign: 'left',
     writingDirection: 'ltr',
+    flexShrink: 1,
   },
   grammarExplanationBox: {
     flexDirection: 'row',
@@ -637,8 +674,27 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  grammarExplanation: {
+  grammarExplanationSegments: {
     flex: 1,
+    gap: 8,
+  },
+  grammarInlineEnBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#EDE7DC',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  grammarInlineEnText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 13.5,
+    lineHeight: 20,
+    color: '#191C21',
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  grammarExplanation: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13.5,
     lineHeight: 24,
