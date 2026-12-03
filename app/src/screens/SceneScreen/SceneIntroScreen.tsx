@@ -273,9 +273,13 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
               <View style={styles.infoIconCircle}>
                 <BookOpen size={16} color={COLORS.primary} />
               </View>
-              <View style={{ flex: 1 }}>
+              <View style={{ flex: 1, gap: 4 }}>
                 <Text style={[styles.infoCardTitle, tr]}>{t('sceneGrammarTitle')}</Text>
-                {!!grammarNote.topic && <Text style={[styles.grammarTopic, tr]}>{grammarNote.topic}</Text>}
+                {!!grammarNote.topic && (
+                  <View style={[styles.grammarTopicPill, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}>
+                    <Text style={styles.grammarTopic}>{grammarNote.topic}</Text>
+                  </View>
+                )}
               </View>
               {grammarOpen ? (
                 <ChevronUp size={18} color={COLORS.textSecondary} />
@@ -285,9 +289,9 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
             </TouchableOpacity>
 
             {grammarOpen && (
-              <View style={styles.infoCardBody}>
+              <View style={styles.grammarBody}>
                 {!!grammarNote.explanation && (
-                  <View style={[styles.grammarExplanationRow, row]}>
+                  <View style={[styles.grammarExplanationBox, row]}>
                     <Text style={[styles.grammarExplanation, tr]}>{grammarNote.explanation}</Text>
                     {!!grammarNote.audioUrl && (
                       <TouchableOpacity
@@ -305,17 +309,17 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
                   </View>
                 )}
                 {grammarNote.examples.length > 0 && (
-                  <>
+                  <View style={styles.grammarExamplesWrap}>
                     <Text style={[styles.grammarExamplesLabel, tr]}>{t('sceneGrammarExamples')}</Text>
                     {grammarNote.examples.map((ex, i) => (
                       <View key={i} style={styles.grammarExample}>
-                        <Text style={[styles.grammarExampleText, tr]}>{ex.text}</Text>
+                        <Text style={styles.grammarExampleText}>{ex.text}</Text>
                         {!!ex.translation && (
                           <Text style={[styles.grammarExampleTranslation, tr]}>{ex.translation}</Text>
                         )}
                       </View>
                     ))}
-                  </>
+                  </View>
                 )}
               </View>
             )}
@@ -600,57 +604,87 @@ const styles = StyleSheet.create({
     marginTop: 12,
     gap: 10,
   },
+  grammarBody: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F2EDE4',
+    gap: 12,
+  },
+  grammarTopicPill: {
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginTop: 2,
+  },
   grammarTopic: {
     fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 13,
-    color: '#FF6422',
-    marginTop: 1,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: '#E8572F',
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
-  grammarExplanationRow: {
+  grammarExplanationBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 8,
+    gap: 10,
+    backgroundColor: '#FAF8F4',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
   grammarExplanation: {
     flex: 1,
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 14,
-    lineHeight: 22,
-    color: '#697082',
+    fontSize: 13.5,
+    lineHeight: 24,
+    color: '#2B303A',
   },
   grammarAudioBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: '#FFF1EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
+  grammarExamplesWrap: {
+    gap: 8,
+  },
   grammarExamplesLabel: {
-    fontFamily: FONT_FAMILY.semiBold,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
     color: '#8E95A5',
-    marginTop: 2,
   },
   grammarExample: {
-    backgroundColor: '#FAF7F2',
-    borderRadius: 14,
-    paddingHorizontal: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderWidth: 1,
-    borderColor: '#F2EDE4',
+    borderColor: '#EFECE6',
+    borderLeftWidth: 3,
+    borderLeftColor: '#FF6422',
+    gap: 4,
   },
   grammarExampleText: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 14,
+    lineHeight: 21,
     color: '#191C21',
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
   grammarExampleTranslation: {
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 13,
+    fontSize: 12.5,
+    lineHeight: 20,
     color: '#697082',
-    marginTop: 2,
   },
   wordGroup: {
     gap: 8,
