@@ -5,6 +5,7 @@ import {
   Dimensions,
   Image,
   Modal,
+  NativeModules,
   ScrollView,
   StyleSheet,
   Text,
@@ -42,8 +43,11 @@ import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { useScenes } from '../../data/ScenesContext';
+import { absUrl } from '../../api/config';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { expandScenarioToDialogueItems, type DialogueItem, type Scenario } from '../../data/scenarios';
+
+const { SystemTts } = NativeModules;
 
 const COUNTDOWN_SECONDS = 5;
 const INTRO_STORAGE_KEY = '@active_learning_intro_seen_v1';
@@ -266,7 +270,7 @@ export const ActiveRecallScreen: React.FC = () => {
         if (fetched) full = fetched;
       }
       const items = expandScenarioToDialogueItems(full).filter(
-        (d) => d.dialogue && d.translation && d.audioUrl
+        (d) => d.dialogue && d.translation
       );
       if (items.length > 0) {
         // انتخاب ۴ تا ۵ سوال پیرامون موضوع صحنه
@@ -314,7 +318,7 @@ export const ActiveRecallScreen: React.FC = () => {
           if (fetched) full = fetched;
         }
         const items = expandScenarioToDialogueItems(full).filter(
-          (d) => d.dialogue && d.translation && d.audioUrl
+          (d) => d.dialogue && d.translation
         );
         candidates.push(...items);
       }
@@ -335,20 +339,50 @@ export const ActiveRecallScreen: React.FC = () => {
     }
   }, [scenes, getScene]);
 
-  // اگر صفحه با scenarioId باز شده بود، مستقیم همان صحنه را باز کن
+  // اگر صفحه با scenarioId باز شده بود، مستقیم همان صحنه را باز کن (حتی اگر در لیست فیلترشده‌ی scenes نباشد)
   useEffect(() => {
-    if (scenarioId && scenes.length > 0) {
-      const target = scenes.find((s) => s.id === scenarioId);
-      if (target) {
-        startWithScenario(target);
-      }
+    if (!scenarioId) return;
+    let active = true;
+    const target = scenes.find((s) => String(s.id) === String(scenarioId));
+    if (target) {
+      startWithScenario(target);
+    } else {
+      setLoadingScene(true);
+      getScene(String(scenarioId))
+        .then((fetched) => {
+          if (active && fetched) startWithScenario(fetched);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingScene(false);
+        });
     }
-  }, [scenarioId, scenes, startWithScenario]);
+    return () => {
+      active = false;
+    };
+  }, [scenarioId, scenes, getScene, startWithScenario]);
+
+  const playCurrentItemAudio = useCallback((item?: DialogueItem) => {
+    if (!item) return;
+    if (item.audioUrl) {
+      setAudioUri(absUrl(item.audioUrl));
+      setActionCommand('play_original');
+      setActionNonce((n) => n + 1);
+    } else if (SystemTts && typeof SystemTts.speak === 'function' && item.dialogue) {
+      SystemTts.speak(item.dialogue).catch(() => {});
+    }
+  }, []);
+
+  // افشای پاسخ و پخش صدای نیتیو
+  const revealAnswer = useCallback(() => {
+    setPhase('reveal');
+    playCurrentItemAudio(dialogueList[currentIndex]);
+  }, [dialogueList, currentIndex, playCurrentItemAudio]);
 
   // تایمر ۵ ثانیه‌ای تفکر (Thinking Window)
-  // طبق درخواست: بعد از ۵ ثانیه پاسخ خودکار نشان داده نمی‌شود، بلکه دکمه «نمایش جواب» باقی می‌ماند تا کاربر خودش پاسخ را باز کند
+  // تا وقتی مودال راهنما باز است مکث می‌ماند و به محض تمام شدن ۵ ثانیه خودکار جواب را نشان می‌دهد
   useEffect(() => {
-    if (phase !== 'thinking') return;
+    if (phase !== 'thinking' || showGuideModal) return;
 
     timerAnim.setValue(1);
     Animated.timing(timerAnim, {
@@ -361,7 +395,6 @@ export const ActiveRecallScreen: React.FC = () => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
           clearInterval(interval);
-          // زمان ۵ ثانیه تمام شد؛ جواب خودکار نشان داده نمی‌شود تا کاربر دکمه را بزند
           return 0;
         }
         return prev - 1;
@@ -369,27 +402,17 @@ export const ActiveRecallScreen: React.FC = () => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [phase, currentIndex]);
+  }, [phase, currentIndex, showGuideModal, timerAnim]);
 
-  // افشای پاسخ و پخش صدای نیتیو
-  const revealAnswer = useCallback(() => {
-    setPhase('reveal');
-    const currentItem = dialogueList[currentIndex];
-    if (currentItem?.audioUrl) {
-      setAudioUri(currentItem.audioUrl);
-      setActionCommand('play_original');
-      setActionNonce((n) => n + 1);
+  useEffect(() => {
+    if (phase === 'thinking' && secondsLeft === 0 && !showGuideModal) {
+      revealAnswer();
     }
-  }, [dialogueList, currentIndex]);
+  }, [phase, secondsLeft, showGuideModal, revealAnswer]);
 
   // پخش مجدد صدای دیالوگ
   const replayAudio = () => {
-    const currentItem = dialogueList[currentIndex];
-    if (currentItem?.audioUrl) {
-      setAudioUri(currentItem.audioUrl);
-      setActionCommand('play_original');
-      setActionNonce((n) => n + 1);
-    }
+    playCurrentItemAudio(dialogueList[currentIndex]);
   };
 
   // خروج از تمرین جاری و بازگشت به لیست صحنه‌ها
