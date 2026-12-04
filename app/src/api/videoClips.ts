@@ -32,6 +32,8 @@ export interface VideoClip {
   category?: string;
   /** نام فیلمِ منبع (فقط برای source=movie). */
   movie_title?: string;
+  /** اگر کلیپ درسیِ یکی از صحنه‌ها باشد، شناسه‌ی آن صحنه. */
+  scene_id?: string;
   /** سریال: شماره‌ی فصل و قسمت (۰ = فیلم، نه سریال). */
   season?: number;
   episode?: number;
@@ -54,6 +56,17 @@ export interface VideoClipListItem extends VideoClip {
 export async function getVideoClips(): Promise<VideoClipListItem[]> {
   const res = await authFetch('/v1/video-clips', { method: 'GET' });
   return ((await jsonOrThrow(res)) as VideoClipListItem[]) || [];
+}
+
+/** اگر برای یک صحنه کلیپ درسیِ فعال ثبت شده باشد، آن را برمی‌گرداند. */
+export async function getVideoClipForScene(sceneId: string): Promise<VideoClipListItem | null> {
+  if (!sceneId) return null;
+  try {
+    const clips = await getVideoClips();
+    return clips.find((c) => c.scene_id && String(c.scene_id) === String(sceneId)) ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export async function getVideoClip(id: string): Promise<VideoClip> {

@@ -9,7 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Flame, HelpCircle, Lightbulb, Lock, MapPin, MessageCircle, Pause, Play, Share2, Sparkles, Volume2, X } from 'lucide-react-native';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Film, Flame, HelpCircle, Lightbulb, Lock, MapPin, MessageCircle, Pause, Play, Share2, Sparkles, Volume2, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '../../theme/colors';
@@ -42,6 +42,9 @@ interface SceneIntroScreenProps {
   isLocked?: boolean;
   lockMessage?: string;
   onOpenPaywall?: () => void;
+  /** کلیپ ویدیویی درسیِ متصل به این صحنه (در صورت وجود). */
+  linkedVideoClip?: { id: string; title: string; duration_seconds: number } | null;
+  onStartVideoClip?: () => void;
   /** فارسی: چیدمان راست‌به‌چپ. */
   rtl?: boolean;
   flowMode?: PracticeFlowMode;
@@ -103,6 +106,8 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
   isLocked = false,
   lockMessage,
   onOpenPaywall,
+  linkedVideoClip,
+  onStartVideoClip,
   rtl = false,
   flowMode = 'smart_flow',
   t,
@@ -571,28 +576,44 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
             </Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity
-            activeOpacity={0.88}
-            style={[styles.enterCtaBtn, row, !audioPrep.finished && styles.enterCtaBtnWaiting]}
-            onPress={onEnterScene}
-            disabled={!audioPrep.finished}
-            accessibilityState={{ disabled: !audioPrep.finished, busy: !audioPrep.finished }}
-          >
-            {audioPrep.finished ? (
-              <View style={rtl ? styles.flipX : undefined}>
-                <Play size={20} color={COLORS.white} fill={COLORS.white} />
-              </View>
-            ) : (
-              <ActivityIndicator size="small" color={COLORS.white} />
+          <View style={styles.ctaStack}>
+            {!!linkedVideoClip && !!onStartVideoClip && (
+              <TouchableOpacity
+                activeOpacity={0.88}
+                style={[styles.videoCtaBtn, row]}
+                onPress={onStartVideoClip}
+              >
+                <Film size={19} color={COLORS.primary} />
+                <Text style={styles.videoCtaText}>
+                  {rtl
+                    ? `🎬 شروع با ویدیوی زنده (${linkedVideoClip.duration_seconds || 20} ثانیه)`
+                    : `🎬 Practice with Live Video (${linkedVideoClip.duration_seconds || 20}s)`}
+                </Text>
+              </TouchableOpacity>
             )}
-            <Text style={styles.enterCtaText}>
-              {audioPrep.finished
-                ? t('enterScene')
-                : t('sceneAudioPreparing')
-                    .replace('{done}', String(audioPrep.done))
-                    .replace('{total}', String(audioPrep.total))}
-            </Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              activeOpacity={0.88}
+              style={[styles.enterCtaBtn, row, !audioPrep.finished && styles.enterCtaBtnWaiting]}
+              onPress={onEnterScene}
+              disabled={!audioPrep.finished}
+              accessibilityState={{ disabled: !audioPrep.finished, busy: !audioPrep.finished }}
+            >
+              {audioPrep.finished ? (
+                <View style={rtl ? styles.flipX : undefined}>
+                  <Play size={20} color={COLORS.white} fill={COLORS.white} />
+                </View>
+              ) : (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              )}
+              <Text style={styles.enterCtaText}>
+                {audioPrep.finished
+                  ? t('enterScene')
+                  : t('sceneAudioPreparing')
+                      .replace('{done}', String(audioPrep.done))
+                      .replace('{total}', String(audioPrep.total))}
+              </Text>
+            </TouchableOpacity>
+          </View>
         )}
       </View>
     </View>
@@ -1065,6 +1086,25 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 5,
+  },
+  ctaStack: {
+    gap: 8,
+  },
+  videoCtaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1.5,
+    borderColor: '#FF6422',
+    borderRadius: 24,
+    height: 48,
+  },
+  videoCtaText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    color: '#FF6422',
   },
   enterCtaText: {
     color: '#FFFFFF',

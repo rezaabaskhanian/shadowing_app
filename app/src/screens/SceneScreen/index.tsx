@@ -8,6 +8,7 @@ const { SystemTts } = NativeModules;
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { AudioPlayer } from '../../components/AudioPlayer';
+import { getVideoClipForScene, type VideoClipListItem } from '../../api/videoClips';
 import { SceneJumpInCard, type JumpInAudioHandlers } from './SceneJumpInCard';
 import { SessionResultScreen } from '../../components/SessionResultScreen';
 import { StreakInfoModal } from '../../components/StreakInfoModal';
@@ -273,6 +274,19 @@ export const SceneScreen = () => {
   const [jumpInCmd, setJumpInCmd] = useState<'none' | 'start_record' | 'stop_record' | 'play_original'>('none');
   const [jumpInNonce, setJumpInNonce] = useState(0);
   const jumpInAudioHandlersRef = useRef<JumpInAudioHandlers | null>(null);
+  const [linkedVideoClip, setLinkedVideoClip] = useState<VideoClipListItem | null>(null);
+
+  useEffect(() => {
+    const id = String(scenarioId ?? scenario?.id ?? '');
+    if (!id) return;
+    let active = true;
+    getVideoClipForScene(id).then((clip) => {
+      if (active) setLinkedVideoClip(clip);
+    });
+    return () => {
+      active = false;
+    };
+  }, [scenarioId, scenario?.id]);
 
   const registerJumpInHandlers = useCallback((handlers: JumpInAudioHandlers | null) => {
     jumpInAudioHandlersRef.current = handlers;
@@ -1287,6 +1301,12 @@ export const SceneScreen = () => {
           isLocked={isLocked}
           lockMessage={lockMessage}
           onOpenPaywall={() => navigation.navigate('Paywall')}
+          linkedVideoClip={linkedVideoClip}
+          onStartVideoClip={
+            linkedVideoClip
+              ? () => navigation.navigate('VideoClip', { clipId: linkedVideoClip.id, openedAt: Date.now() })
+              : undefined
+          }
           rtl={language === 'fa'}
           flowMode={flowMode}
           t={t}

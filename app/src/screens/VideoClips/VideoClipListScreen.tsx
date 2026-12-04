@@ -14,9 +14,10 @@ import { SCENE_CATEGORY_LABEL_KEY } from '../../data/scenarios';
 import { getSubscriptionStatus } from '../../api/billing';
 import { useAuth } from '../../data/AuthContext';
 
-type SourceFilter = 'all' | 'flow' | 'movie';
-const SOURCE_TABS: { id: SourceFilter; labelKey: string }[] = [
+type SourceFilter = 'all' | 'lesson' | 'flow' | 'movie';
+const SOURCE_TABS: { id: SourceFilter; labelKey: string; fallbackLabel?: string }[] = [
   { id: 'all', labelKey: 'videoClipsFilterAll' },
+  { id: 'lesson', labelKey: 'videoClipsFilterLesson', fallbackLabel: 'کلیپ‌های درسی' },
   { id: 'flow', labelKey: 'videoClipsFilterFlow' },
   { id: 'movie', labelKey: 'videoClipsFilterMovie' },
 ];
@@ -170,7 +171,12 @@ export const VideoClipListScreen: React.FC = () => {
   }, [clips]);
 
   const bySource = useMemo(
-    () => (normalizedClips ?? []).filter((c) => source === 'all' || c.source === source),
+    () =>
+      (normalizedClips ?? []).filter((c) => {
+        if (source === 'all') return true;
+        if (source === 'lesson') return Boolean(c.scene_id);
+        return c.source === source;
+      }),
     [normalizedClips, source]
   );
   // فقط دسته‌هایی که واقعاً کلیپ دارند چیپ می‌گیرند.
@@ -335,9 +341,12 @@ export const VideoClipListScreen: React.FC = () => {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
             {SOURCE_TABS.map((tab) => {
               const active = source === tab.id;
-              const count = (normalizedClips ?? []).filter(
-                (c) => (tab.id === 'all' || c.source === tab.id) && (!level || c.level === level)
-              ).length;
+              const count = (normalizedClips ?? []).filter((c) => {
+                const matchSource =
+                  tab.id === 'all' ? true : tab.id === 'lesson' ? Boolean(c.scene_id) : c.source === tab.id;
+                return matchSource && (!level || c.level === level);
+              }).length;
+              const label = tab.fallbackLabel || t(tab.labelKey);
               return (
                 <TouchableOpacity
                   key={tab.id}
@@ -349,7 +358,7 @@ export const VideoClipListScreen: React.FC = () => {
                     setMovie('');
                   }}
                 >
-                  <Text style={[styles.sourceTabText, active && styles.sourceTabTextActive]}>{t(tab.labelKey)}</Text>
+                  <Text style={[styles.sourceTabText, active && styles.sourceTabTextActive]}>{label}</Text>
                   <View style={[styles.countBubble, active && styles.countBubbleActive]}>
                     <Text style={[styles.countText, active && styles.countTextActive]}>
                       {count.toLocaleString('fa-IR')}
