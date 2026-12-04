@@ -71,7 +71,7 @@ export const GuestDemoScreen: React.FC<GuestDemoScreenProps> = ({
 
   const speakLine = useCallback((text: string) => {
     if (SystemTts && typeof SystemTts.speak === 'function') {
-      SystemTts.speak(text).catch(() => {});
+      SystemTts.speak(text).catch(() => { });
     }
   }, []);
 
