@@ -34,16 +34,16 @@ interface PersonalCoachModalProps {
 }
 
 const GOAL_CHOICES = [
-  { id: 'daily', labelFa: '🗣️ مکالمه روزمره و روان', labelEn: 'Everyday Speaking' },
-  { id: 'travel', labelFa: '✈️ سفر و موقعیت‌های واقعی', labelEn: 'Travel & Real Life' },
-  { id: 'work', labelFa: '💼 کار و مصاحبه شغلی', labelEn: 'Work & Interviews' },
-  { id: 'ielts', labelFa: '🎓 آیلتس و مهاجرت', labelEn: 'IELTS & Migration' },
+  { id: 'daily', labelFa: 'مکالمه روزمره و روان', labelEn: 'Everyday Speaking' },
+  { id: 'travel', labelFa: 'سفر و موقعیت‌های واقعی', labelEn: 'Travel & Real Life' },
+  { id: 'work', labelFa: 'کار و مصاحبه شغلی', labelEn: 'Work & Interviews' },
+  { id: 'ielts', labelFa: 'آیلتس و مهاجرت', labelEn: 'IELTS & Migration' },
 ];
 
 const TIME_CHOICES = [
-  { id: '5m', labelFa: '⚡ روزی ۵ دقیقه (سبک)', labelEn: '5 min/day' },
-  { id: '15m', labelFa: '🔥 روزی ۱۵ دقیقه (استاندارد)', labelEn: '15 min/day' },
-  { id: '30m', labelFa: '🚀 روزی ۳۰ دقیقه (جدی)', labelEn: '30 min/day' },
+  { id: '5m', labelFa: 'روزی ۵ دقیقه (سبک)', labelEn: '5 min/day' },
+  { id: '15m', labelFa: 'روزی ۱۵ دقیقه (استاندارد)', labelEn: '15 min/day' },
+  { id: '30m', labelFa: 'روزی ۳۰ دقیقه (جدی)', labelEn: '30 min/day' },
 ];
 
 const QUICK_PROMPTS_FA = [

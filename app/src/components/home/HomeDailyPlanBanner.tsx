@@ -87,7 +87,7 @@ export const HomeDailyPlanBanner: React.FC<HomeDailyPlanBannerProps> = ({
         <View style={[styles.textWrap, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
           <Text style={[styles.headline, { textAlign: rtl ? 'right' : 'left' }]}>
             {isDone
-              ? (rtl ? '🎉 هدف ۱۵ دقیقه‌ای امروز تکمیل شد!' : '🎉 Today’s 15-min goal reached!')
+              ? (rtl ? 'هدف ۱۵ دقیقه‌ای امروز تکمیل شد!' : 'Today’s 15-min goal reached!')
               : (rtl ? `فقط ${remaining} دقیقه تا تکمیل هدف امروز` : `Only ${remaining} min left to finish goal`)}
           </Text>
           <Text style={[styles.subtext, { textAlign: rtl ? 'right' : 'left' }]}>

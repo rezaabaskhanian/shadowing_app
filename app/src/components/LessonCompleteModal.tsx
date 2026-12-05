@@ -60,7 +60,7 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
     {
       key: 'ai',
       Icon: MessageCircle,
-      label: rtl ? '🎭 حالا بدون متن نقش‌آفرینی کن (پیشنهاد ویژه)' : '🎭 Roleplay This Scene Without Text',
+      label: rtl ? 'حالا بدون متن نقش‌آفرینی کن (پیشنهاد ویژه)' : 'Roleplay This Scene Without Text',
       highlight: true,
       onPress: onStartAiConversation,
     },
@@ -89,7 +89,7 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
             <View style={styles.challengeBadge}>
               <Flame size={14} color="#EA580C" />
               <Text style={styles.challengeBadgeText}>
-                {`تیک سبز چالش ۲۸ روزه مکالمه (روز ${challengeDay}) ثبت شد ✅`}
+                {`تیک سبز چالش ۲۸ روزه مکالمه (روز ${challengeDay}) ثبت شد`}
               </Text>
             </View>
           ) : null}

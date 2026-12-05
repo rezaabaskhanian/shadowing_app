@@ -59,7 +59,7 @@ export const HomeQuickAccess: React.FC<HomeQuickAccessProps> = ({
                 </Text>
                 <View style={styles.hotBadge}>
                   <Text style={styles.hotBadgeText}>
-                    {rtl ? '۶ کتاب • ۱۸۰ درس 🔥' : '6 Books • 180 Units 🔥'}
+                    {rtl ? '۶ کتاب • ۱۸۰ درس' : '6 Books • 180 Units'}
                   </Text>
                 </View>
               </View>

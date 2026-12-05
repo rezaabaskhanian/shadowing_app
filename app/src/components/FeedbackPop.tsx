@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -87,8 +87,9 @@ const FeedbackPopView: React.FC<PopState & { bottomOffset: number; onHidden: () 
 
   const isCorrect = kind === 'correct';
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.layer]}>
+    <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.layer]}>
       <Animated.View
+        pointerEvents="auto"
         style={[
           styles.card,
           { bottom: insets.bottom + 24 + bottomOffset },
@@ -96,11 +97,16 @@ const FeedbackPopView: React.FC<PopState & { bottomOffset: number; onHidden: () 
           style,
         ]}
       >
-        <Celebration kind={kind} size={56} />
-        <View style={styles.texts}>
-          <Text style={styles.title}>{title}</Text>
-          {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-        </View>
+        <Pressable
+          onPress={done}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}
+        >
+          <Celebration kind={kind} size={56} />
+          <View style={styles.texts}>
+            <Text style={styles.title}>{title}</Text>
+            {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+          </View>
+        </Pressable>
       </Animated.View>
     </View>
   );

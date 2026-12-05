@@ -48,7 +48,7 @@ export const HomeDailyGoalBar: React.FC<HomeDailyGoalBarProps> = ({
             )}
             <Text style={[styles.title, completed && styles.titleDone, tr]}>
               {completed
-                ? (rtl ? 'هدف ۳ دقیقه‌ای امروز کامل شد! 🎉' : 'Today’s 3-Sentence Goal Complete! 🎉')
+                ? (rtl ? 'هدف ۳ دقیقه‌ای امروز کامل شد!' : 'Today’s 3-Sentence Goal Complete!')
                 : (rtl ? 'مأموریت ۳ دقیقه‌ای امروز' : 'Today’s 3-Minute Mission')}
             </Text>
           </View>
