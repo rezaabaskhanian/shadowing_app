@@ -47,6 +47,7 @@ import { useLanguage } from '../../data/i18n';
 import { useScenes } from '../../data/ScenesContext';
 import { absUrl } from '../../api/config';
 import { AudioPlayer } from '../../components/AudioPlayer';
+import { evaluateRecording, type EvaluationResult } from '../../api/shadowing';
 import { ensureMicPermission } from '../../services/micPermission';
 import { expandScenarioToDialogueItems, type DialogueItem, type Scenario } from '../../data/scenarios';
 
@@ -253,6 +254,9 @@ export const ActiveRecallScreen: React.FC = () => {
   >('none');
   const [userRecording, setUserRecording] = useState(false);
   const [userRecordedPath, setUserRecordedPath] = useState<string | null>(null);
+  const [evalLoading, setEvalLoading] = useState(false);
+  const [evalResult, setEvalResult] = useState<EvaluationResult | null>(null);
+  const recordStartedAtRef = useRef<number>(0);
   const [actionNonce, setActionNonce] = useState(0);
 
   // پخش صدای طرف مقابل مکالمه (در صورت وجود صدای دیالوگ قبلی)
@@ -411,12 +415,6 @@ export const ActiveRecallScreen: React.FC = () => {
     return () => clearInterval(interval);
   }, [phase, currentIndex, showGuideModal, userRecording, timerAnim]);
 
-  useEffect(() => {
-    if (phase === 'thinking' && secondsLeft === 0 && !showGuideModal && !userRecording) {
-      revealAnswer();
-    }
-  }, [phase, secondsLeft, showGuideModal, userRecording, revealAnswer]);
-
   const toggleCallResponseRecord = useCallback(async () => {
     if (userRecording) {
       setActionCommand('stop_record');
@@ -475,6 +473,8 @@ export const ActiveRecallScreen: React.FC = () => {
   const handleAnswerReview = (isKnown: boolean) => {
     setUserRecordedPath(null);
     setUserRecording(false);
+    setEvalResult(null);
+    setEvalLoading(false);
     setActionCommand('none');
     const currentItem = dialogueList[currentIndex];
     if (isKnown) {
@@ -795,8 +795,9 @@ export const ActiveRecallScreen: React.FC = () => {
         actionNonce={actionNonce}
         loadedRecordingPath={userRecordedPath}
         recordingProfile="speech"
-        onRecordingStatusUpdate={(status, filePath) => {
+        onRecordingStatusUpdate={(status, filePath, mimeType) => {
           if (status === 'recording') {
+            recordStartedAtRef.current = Date.now();
             setUserRecording(true);
             return;
           }
@@ -804,7 +805,21 @@ export const ActiveRecallScreen: React.FC = () => {
           setActionCommand('none');
           if (status === 'stopped' && filePath) {
             setUserRecordedPath(filePath);
-            revealAnswer();
+            const duration = Math.max(1, Math.round((Date.now() - (recordStartedAtRef.current || Date.now())) / 1000));
+            if (currentDialogue?.dialogue) {
+              setEvalLoading(true);
+              setEvalResult(null);
+              evaluateRecording({
+                filePath,
+                mimeType,
+                dialogueId: currentDialogue.id,
+                targetText: currentDialogue.dialogue,
+                duration,
+              })
+                .then((res) => setEvalResult(res))
+                .catch(() => setEvalResult(null))
+                .finally(() => setEvalLoading(false));
+            }
           }
         }}
         onRecordedPlaybackEnd={() => setActionCommand('none')}
@@ -1009,6 +1024,14 @@ export const ActiveRecallScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
+              {!!userRecordedPath && (
+                <Text style={styles.recordedReadyNote}>
+                  {rtl
+                    ? 'صدایت ضبط شد — برای مقایسه و دیدن جواب، «نمایش جواب» را بزن'
+                    : 'Answer recorded — tap Reveal Answer to compare'}
+                </Text>
+              )}
+
             {/* دکمه اختصاصی «نمایش جواب» */}
             <TouchableOpacity
               style={[
@@ -1080,6 +1103,36 @@ export const ActiveRecallScreen: React.FC = () => {
                 </View>
               )}
             </View>
+
+            {/* تحلیل صوتی پاسخ کاربر (در صورت ضبط در Call & Response) */}
+            {(evalLoading || evalResult) && (
+              <View style={styles.evalBox}>
+                {evalLoading ? (
+                  <View style={[styles.evalRow, row]}>
+                    <ActivityIndicator size="small" color={COLORS.primary} />
+                    <Text style={styles.evalLoadingText}>
+                      {rtl ? 'در حال تحلیل تلفظ و پاسخ شما...' : 'Analyzing your voice...'}
+                    </Text>
+                  </View>
+                ) : evalResult ? (
+                  <>
+                    <View style={[styles.evalHeaderRow, row]}>
+                      <Text style={styles.evalTitle}>
+                        {rtl ? 'تحلیل پاسخ صوتی شما' : 'Your Voice Analysis'}
+                      </Text>
+                      <View style={styles.evalScoreBadge}>
+                        <Text style={styles.evalScoreText}>
+                          {Math.round(evalResult.overall_score)}%
+                        </Text>
+                      </View>
+                    </View>
+                    {!!evalResult.transcript && (
+                      <Text style={styles.evalTranscript}>“{evalResult.transcript}”</Text>
+                    )}
+                  </>
+                ) : null}
+              </View>
+            )}
 
             {/* خودارزیابی کاربر: آیا انگلیسی درست گفتی؟ */}
             <Text style={styles.selfAssessPrompt}>
@@ -1417,13 +1470,16 @@ const styles = StyleSheet.create({
   },
   revealHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
     marginBottom: 12,
   },
   speakerTag: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 6,
   },
   speakerTagText: {
@@ -1996,8 +2052,10 @@ const styles = StyleSheet.create({
   },
   revealActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
+    marginTop: 6,
   },
   myVoiceSmallBtn: {
     flexDirection: 'row',
@@ -2014,5 +2072,61 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
     color: COLORS.primary,
+  },
+  recordedReadyNote: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12,
+    color: '#047857',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  evalBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E8E3D9',
+    padding: 12,
+    marginBottom: 12,
+    gap: 6,
+  },
+  evalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  evalLoadingText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+  },
+  evalHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  evalTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  evalScoreBadge: {
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  evalScoreText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: COLORS.primary,
+  },
+  evalTranscript: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 13.5,
+    color: COLORS.textSecondary,
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
 });
