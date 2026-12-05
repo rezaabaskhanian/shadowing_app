@@ -201,24 +201,34 @@ export const TopicSpeakingScreen: React.FC = () => {
       </View>
 
       {speedMode && (
-        <View style={[styles.speedBar, rtl && styles.rowReverse]}>
-          {SPEED_ROUNDS.map((sec, idx) => {
-            const active = idx === speedRoundIdx;
-            const done = speedWpmHistory[idx] !== undefined;
-            return (
-              <View
-                key={sec}
-                style={[styles.speedStep, active && styles.speedStepActive, done && !active && styles.speedStepDone]}
-              >
-                <Text style={[styles.speedStepText, active && styles.speedStepTextActive]}>
-                  {rtl ? `دور ${idx + 1} (${sec}ث)` : `R${idx + 1} (${sec}s)`}
-                </Text>
-                {done && (
-                  <Text style={styles.speedWpmText}>{speedWpmHistory[idx]} wpm</Text>
-                )}
-              </View>
-            );
-          })}
+        <View style={styles.speedCard}>
+          <View style={[styles.speedCardHeader, rtl && styles.rowReverse]}>
+            <Text style={styles.speedCardTitle}>
+              {rtl ? 'چالش سرعت ۳ دوره‌ای' : '3-Round Fluency Challenge'}
+            </Text>
+            <Text style={styles.speedCardSub}>
+              {rtl ? 'همین موضوع را سریع‌تر تکرار کن' : 'Repeat faster each round'}
+            </Text>
+          </View>
+          <View style={[styles.speedBar, rtl && styles.rowReverse]}>
+            {SPEED_ROUNDS.map((sec, idx) => {
+              const active = idx === speedRoundIdx;
+              const done = speedWpmHistory[idx] !== undefined;
+              return (
+                <View
+                  key={sec}
+                  style={[styles.speedStep, active && styles.speedStepActive, done && !active && styles.speedStepDone]}
+                >
+                  <Text style={[styles.speedStepText, active && styles.speedStepTextActive]}>
+                    {rtl ? `دور ${idx + 1} (${sec}ث)` : `R${idx + 1} (${sec}s)`}
+                  </Text>
+                  {done && (
+                    <Text style={styles.speedWpmText}>{speedWpmHistory[idx]} wpm</Text>
+                  )}
+                </View>
+              );
+            })}
+          </View>
         </View>
       )}
 
@@ -237,7 +247,7 @@ export const TopicSpeakingScreen: React.FC = () => {
             {storyImages.length > 0 && (
               <View style={styles.storyBlock}>
                 <View style={[styles.storyBadge, rtl && styles.selfEnd]}>
-                  <Text style={styles.storyBadgeText}>🖼 {t('pictureStoryBadge')}</Text>
+                  <Text style={styles.storyBadgeText}>{t('pictureStoryBadge')}</Text>
                 </View>
                 <Text style={[styles.storyHint, ta]}>{t('pictureStoryHint')}</Text>
                 <StoryPictures images={storyImages} horizontalPadding={SPACING.l} />
@@ -245,29 +255,26 @@ export const TopicSpeakingScreen: React.FC = () => {
             )}
             {topic.guide_questions.length > 0 && (
               <View style={[styles.card, styles.ideasCard]}>
-                <Text style={[styles.cardLabel, styles.cardLabelStrong, ta]}>💡 {t('topicSpeakingGuideTitle')}</Text>
+                <Text style={[styles.cardLabel, styles.cardLabelStrong, ta]}>{t('topicSpeakingGuideTitle')}</Text>
                 {topic.guide_questions.map((q, i) => (
-                  <View key={i} style={styles.numberedRow}>
-                    <View style={[styles.numDot, { backgroundColor: ACCENT_CYCLE[i % ACCENT_CYCLE.length] }]}>
+                  <View key={i} style={[styles.numberedRow, rtl && styles.rowReverse]}>
+                    <View style={[styles.numDot, { backgroundColor: COLORS.primary }]}>
                       <Text style={styles.numDotText}>{i + 1}</Text>
                     </View>
-                    <Text style={[styles.listItem, styles.flex1]}>{q}</Text>
+                    <Text style={[styles.listItem, styles.flex1, ta]}>{q}</Text>
                   </View>
                 ))}
               </View>
             )}
             {topic.useful_phrases.length > 0 && (
               <View style={[styles.card, styles.phrasesCard]}>
-                <Text style={[styles.cardLabel, styles.cardLabelAccent, ta]}>✨ {t('topicSpeakingPhrasesTitle')}</Text>
+                <Text style={[styles.cardLabel, styles.cardLabelAccent, ta]}>{t('topicSpeakingPhrasesTitle')}</Text>
                 <View style={styles.chips}>
-                  {topic.useful_phrases.map((p, i) => {
-                    const c = ACCENT_CYCLE[i % ACCENT_CYCLE.length];
-                    return (
-                      <View key={i} style={[styles.chip, { backgroundColor: hexToRgba(c, 0.1), borderColor: hexToRgba(c, 0.35) }]}>
-                        <Text style={[styles.chipText, { color: c }]}>{p}</Text>
-                      </View>
-                    );
-                  })}
+                  {topic.useful_phrases.map((p, i) => (
+                    <View key={i} style={styles.chip}>
+                      <Text style={[styles.chipText, { color: '#C2410C' }]}>{p}</Text>
+                    </View>
+                  ))}
                 </View>
               </View>
             )}
@@ -530,6 +537,11 @@ const styles = StyleSheet.create({
   },
   topRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 8,
   },
   closeBtn: {
     width: 38,
@@ -722,7 +734,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING.s,
     paddingTop: SPACING.m,
-    marginHorizontal: -SPACING.l,
+    paddingHorizontal: SPACING.m,
     borderTopWidth: 1,
     borderTopColor: '#F0EBE3',
   },
@@ -752,6 +764,7 @@ const styles = StyleSheet.create({
   },
   bottomRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: SPACING.s,
     paddingTop: SPACING.s,
   },
@@ -759,13 +772,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#FF6422',
     borderRadius: 18,
     paddingVertical: SPACING.m,
-    paddingHorizontal: SPACING.l,
+    paddingHorizontal: SPACING.m,
+    minWidth: 140,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   primaryBtnText: {
     color: COLORS.white,
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 15,
+    fontSize: 14,
+    textAlign: 'center',
   },
   secondaryBtn: {
     backgroundColor: COLORS.surface,
@@ -773,13 +789,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.border,
     paddingVertical: SPACING.m,
-    paddingHorizontal: SPACING.l,
+    paddingHorizontal: SPACING.m,
+    minWidth: 120,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   secondaryBtnText: {
     color: COLORS.text,
     fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 15,
+    fontSize: 14,
+    textAlign: 'center',
   },
   speedToggleBtn: {
     backgroundColor: '#FFF3EE',
@@ -801,16 +820,43 @@ const styles = StyleSheet.create({
   speedToggleTextActive: {
     color: COLORS.white,
   },
+  speedCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#F0EBE3',
+    padding: 12,
+    marginBottom: 8,
+    gap: 8,
+  },
+  speedCardHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  speedCardTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13,
+    color: COLORS.text,
+  },
+  speedCardSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
+  },
   speedBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
-    marginBottom: 10,
   },
   speedStep: {
     flex: 1,
+    minWidth: 88,
     backgroundColor: '#F5F2EC',
     borderRadius: 12,
-    paddingVertical: 7,
+    paddingVertical: 8,
     paddingHorizontal: 6,
     alignItems: 'center',
   },
