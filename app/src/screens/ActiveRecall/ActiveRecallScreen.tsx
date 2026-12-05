@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
+  FlatList,
   Image,
   Modal,
   NativeModules,
@@ -205,6 +206,7 @@ export const ActiveRecallScreen: React.FC = () => {
   const [retryQueue, setRetryQueue] = useState<DialogueItem[]>([]);
   const [loadingScene, setLoadingScene] = useState(false);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(15);
 
   // بررسی اولین بار ورود کاربر جهت نمایش خودکار مودال راهنما
   useEffect(() => {
@@ -633,106 +635,127 @@ export const ActiveRecallScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {/* انتخاب حالت تمرین اکتیو لرنینگ */}
-          <View style={styles.modePickerContainer}>
-            <Text style={[styles.modePickerHeader, tr]}>
-              {rtl ? '🎯 انتخاب حالت تمرین و سوالات:' : '🎯 Select Practice Mode:'}
-            </Text>
-            <View style={[styles.modePickerRow, row]}>
-              <TouchableOpacity
-                style={[
-                  styles.modePickerOption,
-                  mode === 'en_to_en' && styles.modePickerOptionActive,
-                ]}
-                onPress={() => handleSwitchMode('en_to_en')}
-                activeOpacity={0.85}
-              >
-                <View style={[styles.modePickerIconWrap, mode === 'en_to_en' && styles.modePickerIconActive]}>
-                  <MessageSquare size={16} color={mode === 'en_to_en' ? '#FFF' : '#2563EB'} />
+        <FlatList
+          data={loadingScene ? [] : scenes.slice(0, visibleCount)}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews
+          onEndReachedThreshold={0.4}
+          onEndReached={() => {
+            if (visibleCount < scenes.length) {
+              setVisibleCount((c) => Math.min(scenes.length, c + 15));
+            }
+          }}
+          ListHeaderComponent={
+            <>
+              {/* انتخاب حالت تمرین اکتیو لرنینگ */}
+              <View style={styles.modePickerContainer}>
+                <Text style={[styles.modePickerHeader, tr]}>
+                  {rtl ? 'انتخاب حالت تمرین و سوالات:' : 'Select Practice Mode:'}
+                </Text>
+                <View style={[styles.modePickerRow, row]}>
+                  <TouchableOpacity
+                    style={[
+                      styles.modePickerOption,
+                      mode === 'en_to_en' && styles.modePickerOptionActive,
+                    ]}
+                    onPress={() => handleSwitchMode('en_to_en')}
+                    activeOpacity={0.85}
+                  >
+                    <View style={[styles.modePickerIconWrap, mode === 'en_to_en' && styles.modePickerIconActive]}>
+                      <MessageSquare size={16} color={mode === 'en_to_en' ? '#FFF' : '#2563EB'} />
+                    </View>
+                    <Text style={[styles.modePickerTitle, mode === 'en_to_en' && styles.modePickerTitleActive, tr]}>
+                      {rtl ? 'سوال و جواب انگلیسی' : 'English Q&A'}
+                    </Text>
+                    <Text style={[styles.modePickerSubtitle, tr]}>
+                      {rtl ? 'طرح سوالات پیرامون موضوع درس و پاسخ به انگلیسی' : 'Topic questions in English, answer in English'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[
+                      styles.modePickerOption,
+                      mode === 'fa_to_en' && styles.modePickerOptionActive,
+                    ]}
+                    onPress={() => handleSwitchMode('fa_to_en')}
+                    activeOpacity={0.85}
+                  >
+                    <View style={[styles.modePickerIconWrap, mode === 'fa_to_en' && styles.modePickerIconActive]}>
+                      <Languages size={16} color={mode === 'fa_to_en' ? '#FFF' : '#D97706'} />
+                    </View>
+                    <Text style={[styles.modePickerTitle, mode === 'fa_to_en' && styles.modePickerTitleActive, tr]}>
+                      {rtl ? 'یادآوری فارسی' : 'Persian Recall'}
+                    </Text>
+                    <Text style={[styles.modePickerSubtitle, tr]}>
+                      {rtl ? 'مشاهده مفهوم فارسی و ساخت سریع معادل انگلیسی' : 'See Persian concept, recall English in 5s'}
+                    </Text>
+                  </TouchableOpacity>
                 </View>
-                <Text style={[styles.modePickerTitle, mode === 'en_to_en' && styles.modePickerTitleActive, tr]}>
-                  {rtl ? 'سوال و جواب انگلیسی 🇬🇧' : 'English Q&A 🇬🇧'}
-                </Text>
-                <Text style={[styles.modePickerSubtitle, tr]}>
-                  {rtl ? 'طرح سوالات پیرامون موضوع درس و پاسخ به انگلیسی' : 'Topic questions in English, answer in English'}
-                </Text>
-              </TouchableOpacity>
+              </View>
 
-              <TouchableOpacity
-                style={[
-                  styles.modePickerOption,
-                  mode === 'fa_to_en' && styles.modePickerOptionActive,
-                ]}
-                onPress={() => handleSwitchMode('fa_to_en')}
-                activeOpacity={0.85}
-              >
-                <View style={[styles.modePickerIconWrap, mode === 'fa_to_en' && styles.modePickerIconActive]}>
-                  <Languages size={16} color={mode === 'fa_to_en' ? '#FFF' : '#D97706'} />
+              {/* بنر چالش سریع */}
+              <TouchableOpacity style={styles.quickMixCard} onPress={startQuickMix} activeOpacity={0.85} disabled={loadingScene}>
+                <View style={styles.quickMixBadge}>
+                  <Zap size={24} color="#FFF" />
                 </View>
-                <Text style={[styles.modePickerTitle, mode === 'fa_to_en' && styles.modePickerTitleActive, tr]}>
-                  {rtl ? 'یادآوری فارسی 🇮🇷' : 'Persian Recall 🇮🇷'}
-                </Text>
-                <Text style={[styles.modePickerSubtitle, tr]}>
-                  {rtl ? 'مشاهده مفهوم فارسی و ساخت سریع معادل انگلیسی' : 'See Persian concept, recall English in 5s'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* بنر چالش سریع */}
-          <TouchableOpacity style={styles.quickMixCard} onPress={startQuickMix} activeOpacity={0.85} disabled={loadingScene}>
-            <View style={styles.quickMixBadge}>
-              <Zap size={24} color="#FFF" />
-            </View>
-            <View style={styles.quickMixTextWrap}>
-              <Text style={[styles.quickMixTitle, tr]}>
-                {t('activeRecallStartMix') || '🔥 شروع چالش سریع روزانه'}
-              </Text>
-              <Text style={[styles.quickMixDesc, tr]}>
-                میکس ۵ جمله تصادفی از سطحت؛ ۵ ثانیه فرصت پاسخ، بعد پخش نیتیو!
-              </Text>
-            </View>
-            <ChevronLeft size={20} color="#D97706" style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
-          </TouchableOpacity>
-
-          <Text style={[styles.sectionTitle, tr]}>
-            {t('activeRecallPickScene') || 'یا یک صحنه را برای تمرین انتخاب کن:'}
-          </Text>
-
-          {loadingScene ? (
-            <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
-          ) : (
-            scenes.map((sc) => (
-              <TouchableOpacity
-                key={sc.id}
-                style={[styles.sceneCard, row]}
-                onPress={() => startWithScenario(sc)}
-                activeOpacity={0.8}
-              >
-                {sc.imageUri ? (
-                  <Image
-                    source={typeof sc.imageUri === 'string' ? { uri: sc.imageUri } : sc.imageUri}
-                    style={styles.sceneImg}
-                  />
-                ) : (
-                  <View style={[styles.sceneImg, styles.scenePlaceholder]}>
-                    <Sparkles size={20} color={COLORS.primary} />
-                  </View>
-                )}
-                <View style={[styles.sceneInfo, rtl ? styles.alignEnd : styles.alignStart]}>
-                  <Text style={[styles.sceneTitle, tr]} numberOfLines={1}>
-                    {sc.title}
+                <View style={styles.quickMixTextWrap}>
+                  <Text style={[styles.quickMixTitle, tr]}>
+                    {t('activeRecallStartMix') || 'شروع چالش سریع روزانه'}
                   </Text>
-                  <Text style={[styles.sceneMeta, tr]}>
-                    {sc.level} • {sc.sentencesCount || 6} جمله کاربردی
+                  <Text style={[styles.quickMixDesc, tr]}>
+                    میکس ۵ جمله تصادفی از سطحت؛ ۵ ثانیه فرصت پاسخ، بعد پخش نیتیو!
                   </Text>
                 </View>
-                <ChevronLeft size={18} color={COLORS.muted} style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
+                <ChevronLeft size={20} color="#D97706" style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
               </TouchableOpacity>
-            ))
+
+              <Text style={[styles.sectionTitle, tr]}>
+                {t('activeRecallPickScene') || 'یا یک صحنه را برای تمرین انتخاب کن:'}
+              </Text>
+
+              {loadingScene && (
+                <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
+              )}
+            </>
+          }
+          renderItem={({ item: sc }) => (
+            <TouchableOpacity
+              style={[styles.sceneCard, row]}
+              onPress={() => startWithScenario(sc)}
+              activeOpacity={0.8}
+            >
+              {sc.imageUri ? (
+                <Image
+                  source={typeof sc.imageUri === 'string' ? { uri: sc.imageUri } : sc.imageUri}
+                  style={styles.sceneImg}
+                />
+              ) : (
+                <View style={[styles.sceneImg, styles.scenePlaceholder]}>
+                  <Sparkles size={20} color={COLORS.primary} />
+                </View>
+              )}
+              <View style={[styles.sceneInfo, rtl ? styles.alignEnd : styles.alignStart]}>
+                <Text style={[styles.sceneTitle, tr]} numberOfLines={1}>
+                  {sc.title}
+                </Text>
+                <Text style={[styles.sceneMeta, tr]}>
+                  {sc.level} • {sc.sentencesCount || 6} جمله کاربردی
+                </Text>
+              </View>
+              <ChevronLeft size={18} color={COLORS.muted} style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
+            </TouchableOpacity>
           )}
-        </ScrollView>
+          ListFooterComponent={
+            !loadingScene && visibleCount < scenes.length ? (
+              <ActivityIndicator size="small" color={COLORS.primary} style={{ marginVertical: 14 }} />
+            ) : null
+          }
+        />
         {renderGuideModal()}
       </View>
     );
