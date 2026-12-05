@@ -31,9 +31,11 @@ import {
   Languages,
   Lightbulb,
   MessageSquare,
+  Mic,
   Play,
   RotateCcw,
   Sparkles,
+  Square,
   Volume2,
   X,
   Zap,
@@ -45,6 +47,7 @@ import { useLanguage } from '../../data/i18n';
 import { useScenes } from '../../data/ScenesContext';
 import { absUrl } from '../../api/config';
 import { AudioPlayer } from '../../components/AudioPlayer';
+import { ensureMicPermission } from '../../services/micPermission';
 import { expandScenarioToDialogueItems, type DialogueItem, type Scenario } from '../../data/scenarios';
 
 const { SystemTts } = NativeModules;
@@ -245,7 +248,11 @@ export const ActiveRecallScreen: React.FC = () => {
 
   // کنترل صوتی
   const [audioUri, setAudioUri] = useState<string | null>(null);
-  const [actionCommand, setActionCommand] = useState<'none' | 'play_original'>('none');
+  const [actionCommand, setActionCommand] = useState<
+    'none' | 'play_original' | 'start_record' | 'stop_record' | 'play_recording'
+  >('none');
+  const [userRecording, setUserRecording] = useState(false);
+  const [userRecordedPath, setUserRecordedPath] = useState<string | null>(null);
   const [actionNonce, setActionNonce] = useState(0);
 
   // پخش صدای طرف مقابل مکالمه (در صورت وجود صدای دیالوگ قبلی)
@@ -380,9 +387,9 @@ export const ActiveRecallScreen: React.FC = () => {
   }, [dialogueList, currentIndex, playCurrentItemAudio]);
 
   // تایمر ۵ ثانیه‌ای تفکر (Thinking Window)
-  // تا وقتی مودال راهنما باز است مکث می‌ماند و به محض تمام شدن ۵ ثانیه خودکار جواب را نشان می‌دهد
+  // تا وقتی مودال راهنما باز است یا کاربر در حال ضبط پاسخ است مکث می‌ماند
   useEffect(() => {
-    if (phase !== 'thinking' || showGuideModal) return;
+    if (phase !== 'thinking' || showGuideModal || userRecording) return;
 
     timerAnim.setValue(1);
     Animated.timing(timerAnim, {
@@ -402,13 +409,31 @@ export const ActiveRecallScreen: React.FC = () => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [phase, currentIndex, showGuideModal, timerAnim]);
+  }, [phase, currentIndex, showGuideModal, userRecording, timerAnim]);
 
   useEffect(() => {
-    if (phase === 'thinking' && secondsLeft === 0 && !showGuideModal) {
+    if (phase === 'thinking' && secondsLeft === 0 && !showGuideModal && !userRecording) {
       revealAnswer();
     }
-  }, [phase, secondsLeft, showGuideModal, revealAnswer]);
+  }, [phase, secondsLeft, showGuideModal, userRecording, revealAnswer]);
+
+  const toggleCallResponseRecord = useCallback(async () => {
+    if (userRecording) {
+      setActionCommand('stop_record');
+      setActionNonce((n) => n + 1);
+      return;
+    }
+    const granted = await ensureMicPermission();
+    if (!granted) return;
+    setActionCommand('start_record');
+    setActionNonce((n) => n + 1);
+  }, [userRecording]);
+
+  const playUserRecording = useCallback(() => {
+    if (!userRecordedPath) return;
+    setActionCommand('play_recording');
+    setActionNonce((n) => n + 1);
+  }, [userRecordedPath]);
 
   // پخش مجدد صدای دیالوگ
   const replayAudio = () => {
@@ -448,6 +473,9 @@ export const ActiveRecallScreen: React.FC = () => {
 
   // ثبت خودارزیابی و رفتن به سوال بعدی
   const handleAnswerReview = (isKnown: boolean) => {
+    setUserRecordedPath(null);
+    setUserRecording(false);
+    setActionCommand('none');
     const currentItem = dialogueList[currentIndex];
     if (isKnown) {
       setKnownCount((k) => k + 1);
@@ -765,6 +793,21 @@ export const ActiveRecallScreen: React.FC = () => {
         shouldPlay={false}
         actionCommand={actionCommand}
         actionNonce={actionNonce}
+        loadedRecordingPath={userRecordedPath}
+        recordingProfile="speech"
+        onRecordingStatusUpdate={(status, filePath) => {
+          if (status === 'recording') {
+            setUserRecording(true);
+            return;
+          }
+          setUserRecording(false);
+          setActionCommand('none');
+          if (status === 'stopped' && filePath) {
+            setUserRecordedPath(filePath);
+            revealAnswer();
+          }
+        }}
+        onRecordedPlaybackEnd={() => setActionCommand('none')}
       />
 
       {/* هدر بالا: بستن + نوار پیشرفت + دکمه راهنما */}
@@ -948,6 +991,24 @@ export const ActiveRecallScreen: React.FC = () => {
               </Text>
             )}
 
+            {/* دکمه ضبط پاسخ صوتی (Call & Response) */}
+            <TouchableOpacity
+              style={[styles.callRespBtn, userRecording && styles.callRespBtnActive, row]}
+              onPress={toggleCallResponseRecord}
+              activeOpacity={0.85}
+            >
+              {userRecording ? (
+                <Square size={16} color={COLORS.white} fill={COLORS.white} />
+              ) : (
+                <Mic size={16} color={COLORS.primary} />
+              )}
+              <Text style={[styles.callRespText, userRecording && styles.callRespTextActive]}>
+                {userRecording
+                  ? (rtl ? 'توقف ضبط و نمایش جواب' : 'Stop & Reveal Answer')
+                  : (rtl ? 'ضبط پاسخ من (Call & Response)' : 'Record My Answer')}
+              </Text>
+            </TouchableOpacity>
+
             {/* دکمه اختصاصی «نمایش جواب» */}
             <TouchableOpacity
               style={[
@@ -984,10 +1045,18 @@ export const ActiveRecallScreen: React.FC = () => {
                     {rtl ? 'پاسخ صحیح انگلیسی (Native English):' : 'Native English Response:'}
                   </Text>
                 </View>
-                <TouchableOpacity style={styles.replaySmallBtn} onPress={replayAudio} activeOpacity={0.8}>
-                  <Volume2 size={15} color="#047857" />
-                  <Text style={styles.replaySmallText}>{rtl ? 'پخش مجدد 🎧' : 'Play Audio'}</Text>
-                </TouchableOpacity>
+                <View style={[styles.revealActionsRow, row]}>
+                  {!!userRecordedPath && (
+                    <TouchableOpacity style={styles.myVoiceSmallBtn} onPress={playUserRecording} activeOpacity={0.8}>
+                      <Mic size={14} color={COLORS.primary} />
+                      <Text style={styles.myVoiceSmallText}>{rtl ? 'صدای خودم' : 'My Voice'}</Text>
+                    </TouchableOpacity>
+                  )}
+                  <TouchableOpacity style={styles.replaySmallBtn} onPress={replayAudio} activeOpacity={0.8}>
+                    <Volume2 size={15} color="#047857" />
+                    <Text style={styles.replaySmallText}>{rtl ? 'پخش نیتیو' : 'Play Audio'}</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <Text style={styles.englishText}>{currentDialogue?.dialogue}</Text>
@@ -1898,5 +1967,52 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.medium,
     color: '#065F46',
     lineHeight: 22,
+  },
+  callRespBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    marginBottom: 8,
+    alignSelf: 'stretch',
+  },
+  callRespBtnActive: {
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
+  },
+  callRespText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: COLORS.primary,
+  },
+  callRespTextActive: {
+    color: COLORS.white,
+  },
+  revealActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  myVoiceSmallBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 12,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  myVoiceSmallText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: COLORS.primary,
   },
 });

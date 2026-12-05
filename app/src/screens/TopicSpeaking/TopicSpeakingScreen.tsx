@@ -54,6 +54,11 @@ export const TopicSpeakingScreen: React.FC = () => {
   const route = useRoute<any>();
   const topic: SpeakingTopic | undefined = route.params?.topic;
   const maxSeconds = topic?.duration_seconds ?? 60;
+  const SPEED_ROUNDS = [45, 30, 20];
+  const [speedMode, setSpeedMode] = useState(false);
+  const [speedRoundIdx, setSpeedRoundIdx] = useState(0);
+  const [speedWpmHistory, setSpeedWpmHistory] = useState<number[]>([]);
+  const effectiveMaxSeconds = speedMode ? SPEED_ROUNDS[speedRoundIdx] : maxSeconds;
   const storyImages = (topic?.images ?? []).filter((img) => !!img.url);
 
   const [phase, setPhase] = useState<Phase>('idle');
@@ -86,7 +91,7 @@ export const TopicSpeakingScreen: React.FC = () => {
     bumpAndSet('stop_record');
   }, []);
 
-  const elapsedSeconds = useRecordingLimit(phase === 'recording', maxSeconds, () => {
+  const elapsedSeconds = useRecordingLimit(phase === 'recording', effectiveMaxSeconds, () => {
     if (!stopRequestedRef.current) handleStopRecord();
   });
   const canStop = elapsedSeconds >= MIN_SPEAK_SECONDS;
@@ -108,11 +113,18 @@ export const TopicSpeakingScreen: React.FC = () => {
       if (status !== 'stopped' || !filePath || !topic) return;
       setActionCommand('none');
       setPhase('analyzing');
-      const duration = Math.min(maxSeconds, (Date.now() - startedAtRef.current) / 1000);
+      const duration = Math.min(effectiveMaxSeconds, (Date.now() - startedAtRef.current) / 1000);
       track('topic_speaking_submitted', topic.id);
       submitTopicSpeaking(topic.id, filePath, duration, mimeType)
         .then((res) => {
           setResult(res);
+          if (speedMode) {
+            setSpeedWpmHistory((prev) => {
+              const next = [...prev];
+              next[speedRoundIdx] = res.words_per_minute;
+              return next;
+            });
+          }
           setPhase('result');
         })
         .catch(async (err) => {
@@ -169,7 +181,46 @@ export const TopicSpeakingScreen: React.FC = () => {
         >
           <X size={20} color={COLORS.text} />
         </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.speedToggleBtn, speedMode && styles.speedToggleBtnActive]}
+          disabled={phase === 'recording' || phase === 'analyzing'}
+          activeOpacity={0.85}
+          onPress={() => {
+            setSpeedMode((v) => !v);
+            setSpeedRoundIdx(0);
+            setSpeedWpmHistory([]);
+            if (phase === 'result') handleTryAgain();
+          }}
+        >
+          <Text style={[styles.speedToggleText, speedMode && styles.speedToggleTextActive]}>
+            {speedMode
+              ? (rtl ? 'تکنیک ۴-۳-۲: روشن' : '4-3-2 Drill: ON')
+              : (rtl ? 'تکنیک سرعت ۴-۳-۲' : '4-3-2 Fluency Drill')}
+          </Text>
+        </TouchableOpacity>
       </View>
+
+      {speedMode && (
+        <View style={[styles.speedBar, rtl && styles.rowReverse]}>
+          {SPEED_ROUNDS.map((sec, idx) => {
+            const active = idx === speedRoundIdx;
+            const done = speedWpmHistory[idx] !== undefined;
+            return (
+              <View
+                key={sec}
+                style={[styles.speedStep, active && styles.speedStepActive, done && !active && styles.speedStepDone]}
+              >
+                <Text style={[styles.speedStepText, active && styles.speedStepTextActive]}>
+                  {rtl ? `دور ${idx + 1} (${sec}ث)` : `R${idx + 1} (${sec}s)`}
+                </Text>
+                {done && (
+                  <Text style={styles.speedWpmText}>{speedWpmHistory[idx]} wpm</Text>
+                )}
+              </View>
+            );
+          })}
+        </View>
+      )}
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* داستان تصویری عکس‌هایش را پایین‌تر نشان می‌دهد؛ این‌جا فقط عکسِ خودِ موضوع. */}
@@ -387,7 +438,7 @@ export const TopicSpeakingScreen: React.FC = () => {
           {phase === 'recording' ? (
             <>
               <Text style={styles.timer}>
-                {t('recordTimer').replace('{elapsed}', String(elapsedSeconds)).replace('{max}', String(maxSeconds))}
+                {t('recordTimer').replace('{elapsed}', String(elapsedSeconds)).replace('{max}', String(effectiveMaxSeconds))}
               </Text>
               <Text style={styles.hint}>
                 {canStop
@@ -403,9 +454,40 @@ export const TopicSpeakingScreen: React.FC = () => {
 
       {(phase === 'result' || phase === 'error') && (
         <View style={styles.bottomRow}>
-          <TouchableOpacity style={[styles.primaryBtn, styles.flex]} onPress={handleTryAgain} activeOpacity={0.85}>
-            <Text style={styles.primaryBtnText}>{t('topicSpeakingTryAgain')}</Text>
-          </TouchableOpacity>
+          {speedMode && phase === 'result' && speedRoundIdx + 1 < SPEED_ROUNDS.length ? (
+            <TouchableOpacity
+              style={[styles.primaryBtn, styles.flex]}
+              onPress={() => {
+                setSpeedRoundIdx((i) => i + 1);
+                handleTryAgain();
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.primaryBtnText}>
+                {rtl
+                  ? `شروع دور ${speedRoundIdx + 2} (${SPEED_ROUNDS[speedRoundIdx + 1]} ثانیه)`
+                  : `Start Round ${speedRoundIdx + 2} (${SPEED_ROUNDS[speedRoundIdx + 1]}s)`}
+              </Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.primaryBtn, styles.flex]}
+              onPress={() => {
+                if (speedMode) {
+                  setSpeedRoundIdx(0);
+                  setSpeedWpmHistory([]);
+                }
+                handleTryAgain();
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.primaryBtnText}>
+                {speedMode && phase === 'result'
+                  ? (rtl ? 'تکرار چالش ۴-۳-۲' : 'Restart 4-3-2 Drill')
+                  : t('topicSpeakingTryAgain')}
+              </Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity style={[styles.secondaryBtn, styles.flex]} onPress={() => navigation.goBack()} activeOpacity={0.85}>
             <Text style={styles.secondaryBtnText}>{t('topicSpeakingOtherTopics')}</Text>
           </TouchableOpacity>
@@ -698,5 +780,63 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 15,
+  },
+  speedToggleBtn: {
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  speedToggleBtnActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  speedToggleText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: COLORS.primary,
+  },
+  speedToggleTextActive: {
+    color: COLORS.white,
+  },
+  speedBar: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 10,
+  },
+  speedStep: {
+    flex: 1,
+    backgroundColor: '#F5F2EC',
+    borderRadius: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+  },
+  speedStepActive: {
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  speedStepDone: {
+    backgroundColor: '#ECFDF5',
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  speedStepText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 11.5,
+    color: COLORS.textSecondary,
+  },
+  speedStepTextActive: {
+    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.bold,
+  },
+  speedWpmText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 10.5,
+    color: '#047857',
+    marginTop: 2,
   },
 });

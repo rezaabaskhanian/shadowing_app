@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   AppState,
   Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Switch,
@@ -10,6 +11,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as RNFS from '@dr.pogodin/react-native-fs';
+import Sound from 'react-native-nitro-sound';
+import { ensureMicPermission } from '../../services/micPermission';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TrackPlayer, { Event, State } from 'react-native-track-player';
@@ -37,6 +41,7 @@ import {
   SkipBack,
   SkipForward,
   Sparkles,
+  Square,
   Volume2,
   X,
 } from 'lucide-react-native';
@@ -118,6 +123,66 @@ export const PodcastScreen: React.FC = () => {
 
   const [podcast, setPodcast] = useState<Podcast | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [fullTranscriptVisible, setFullTranscriptVisible] = useState(false);
+  const [retellRecording, setRetellRecording] = useState(false);
+  const [retellFilePath, setRetellFilePath] = useState<string | null>(null);
+  const [retellPlaying, setRetellPlaying] = useState(false);
+
+  const toggleRetellRecord = useCallback(async () => {
+    if (retellRecording) {
+      try {
+        const path = await Sound.stopRecorder();
+        setRetellRecording(false);
+        if (path) setRetellFilePath(path);
+      } catch {
+        setRetellRecording(false);
+      }
+      return;
+    }
+    const granted = await ensureMicPermission();
+    if (!granted) return;
+    await TrackPlayer.pause().catch(() => {});
+    await Sound.stopPlayer().catch(() => {});
+    setRetellPlaying(false);
+    const outPath = `${RNFS.DocumentDirectoryPath}/podcast_retell_${Date.now()}.m4a`;
+    try {
+      await Sound.startRecorder(
+        outPath,
+        { AudioChannels: 1, AudioSamplingRate: 16000, AudioEncodingBitRate: 32000 },
+        false
+      );
+      setRetellRecording(true);
+    } catch {
+      try {
+        await Sound.startRecorder(outPath, undefined, false);
+        setRetellRecording(true);
+      } catch {
+        setRetellRecording(false);
+      }
+    }
+  }, [retellRecording]);
+
+  const toggleRetellPlay = useCallback(async () => {
+    if (!retellFilePath) return;
+    if (retellPlaying) {
+      await Sound.stopPlayer().catch(() => {});
+      setRetellPlaying(false);
+      return;
+    }
+    await TrackPlayer.pause().catch(() => {});
+    try {
+      Sound.addPlayBackListener((e) => {
+        if (e.duration > 0 && e.currentPosition >= e.duration - 100) {
+          Sound.removePlayBackListener();
+          setRetellPlaying(false);
+        }
+      });
+      await Sound.startPlayer(retellFilePath);
+      setRetellPlaying(true);
+    } catch {
+      setRetellPlaying(false);
+    }
+  }, [retellFilePath, retellPlaying]);
   const [roleplay, setRoleplay] = useState<Roleplay | null>(null);
   const [addedWords, setAddedWords] = useState<Record<string, boolean>>({});
   const [addingAll, setAddingAll] = useState(false);
@@ -827,6 +892,19 @@ export const PodcastScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
             )}
+
+            {lines.length > 0 && (
+              <TouchableOpacity
+                style={[styles.pillBtn, rr]}
+                onPress={() => setFullTranscriptVisible(true)}
+                activeOpacity={0.8}
+              >
+                <FileText size={13} color={COLORS.primary} />
+                <Text style={styles.pillBtnText}>
+                  {rtl ? 'متن کامل (Transcript)' : 'Full Transcript'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           {/* ردیف پخش خودکار قسمت بعدی */}
@@ -1070,7 +1148,7 @@ export const PodcastScreen: React.FC = () => {
               </View>
               <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
                 <Text style={[styles.actionCardTitle, { color: '#D97706' }]}>
-                  {rtl ? 'تمرین دیکته و املای صوتی ✍️' : 'Audio Dictation Practice'}
+                  {rtl ? 'تمرین دیکته و املای صوتی' : 'Audio Dictation Practice'}
                 </Text>
                 <Text style={styles.actionCardSub}>
                   {rtl
@@ -1081,6 +1159,62 @@ export const PodcastScreen: React.FC = () => {
               <ChevronIcon size={18} color="#D97706" />
             </View>
           </TouchableOpacity>
+        )}
+
+        {/* کارت بازگویی شنیده‌ها (Retell What You Heard) برای تقویت Speaking */}
+        {lines.length > 0 && (
+          <View style={styles.retellCard}>
+            <View style={[styles.retellHeader, rr]}>
+              <View style={styles.retellIconWrap}>
+                <Mic size={18} color={COLORS.primary} />
+              </View>
+              <View style={[styles.flex1, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                <Text style={styles.retellTitle}>
+                  {rtl ? 'بازگویی شنیده‌ها (Retell)' : 'Retell What You Heard'}
+                </Text>
+                <Text style={styles.retellSub}>
+                  {rtl
+                    ? 'بعد از شنیدن اپیزود، خلاصه‌اش را در چند جمله به انگلیسی تعریف کن'
+                    : 'Summarize what you heard in 2–3 sentences in your own words'}
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.retellActions, rr]}>
+              <TouchableOpacity
+                style={[styles.retellRecordBtn, retellRecording && styles.retellRecordBtnActive]}
+                onPress={toggleRetellRecord}
+                activeOpacity={0.85}
+              >
+                {retellRecording ? (
+                  <Square size={15} color={COLORS.white} fill={COLORS.white} />
+                ) : (
+                  <Mic size={16} color={COLORS.white} />
+                )}
+                <Text style={styles.retellRecordText}>
+                  {retellRecording
+                    ? (rtl ? 'توقف ضبط' : 'Stop Recording')
+                    : (rtl ? 'شروع بازگویی' : 'Record Retell')}
+                </Text>
+              </TouchableOpacity>
+
+              {!!retellFilePath && !retellRecording && (
+                <TouchableOpacity
+                  style={styles.retellPlayBtn}
+                  onPress={toggleRetellPlay}
+                  activeOpacity={0.85}
+                >
+                  {retellPlaying ? (
+                    <Pause size={15} color={COLORS.primary} />
+                  ) : (
+                    <Play size={15} color={COLORS.primary} />
+                  )}
+                  <Text style={styles.retellPlayText}>
+                    {retellPlaying ? (rtl ? 'توقف' : 'Stop') : (rtl ? 'شنیدن صدای خودم' : 'Play My Voice')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
         )}
 
         {/* کارت واژگان کلیدی پادکست و همایندها */}
@@ -1281,6 +1415,56 @@ export const PodcastScreen: React.FC = () => {
           </View>
         </View>
       </View>
+
+      <Modal
+        visible={fullTranscriptVisible}
+        animationType="slide"
+        onRequestClose={() => setFullTranscriptVisible(false)}
+      >
+        <View
+          style={[
+            styles.transcriptModalWrap,
+            { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 },
+          ]}
+        >
+          <View style={[styles.transcriptModalHeader, rr]}>
+            <Text style={styles.transcriptModalTitle}>
+              {rtl ? 'متن کامل پادکست (Transcript)' : 'Full Transcript'}
+            </Text>
+            <TouchableOpacity
+              style={styles.transcriptModalClose}
+              onPress={() => setFullTranscriptVisible(false)}
+              activeOpacity={0.8}
+            >
+              <X size={18} color="#191C21" />
+            </TouchableOpacity>
+          </View>
+          <ScrollView contentContainerStyle={styles.transcriptModalBody} showsVerticalScrollIndicator={false}>
+            {lines.map((l, idx) => {
+              const isCurrent = idx === activeIdx;
+              return (
+                <TouchableOpacity
+                  key={l.id || idx}
+                  style={[styles.transcriptLineCard, isCurrent && styles.transcriptLineCardActive]}
+                  activeOpacity={0.85}
+                  onPress={() => {
+                    seekToLine(l.start_ms);
+                    setFullTranscriptVisible(false);
+                  }}
+                >
+                  {!!l.speaker && <Text style={styles.transcriptSpeaker}>{l.speaker}</Text>}
+                  <Text style={styles.transcriptEn}>{l.text}</Text>
+                  {!!l.translation_fa && (
+                    <Text style={[styles.transcriptFa, { textAlign: rtl ? 'right' : 'left' }]}>
+                      {l.translation_fa}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -1923,5 +2107,135 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
     color: COLORS.white,
+  },
+  retellCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#F0EBE3',
+    padding: 14,
+    marginBottom: 14,
+    gap: 10,
+  },
+  retellHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  retellIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFF3EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  retellTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    color: '#191C21',
+  },
+  retellSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12,
+    color: '#697082',
+    marginTop: 2,
+  },
+  retellActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  retellRecordBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  retellRecordBtnActive: {
+    backgroundColor: '#DC2626',
+  },
+  retellRecordText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: COLORS.white,
+  },
+  retellPlayBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFF3EE',
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+  },
+  retellPlayText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12.5,
+    color: COLORS.primary,
+  },
+  transcriptModalWrap: {
+    flex: 1,
+    backgroundColor: '#FDFBF7',
+  },
+  transcriptModalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#EFECE6',
+  },
+  transcriptModalTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 16,
+    color: '#191C21',
+  },
+  transcriptModalClose: {
+    padding: 8,
+    borderRadius: 12,
+    backgroundColor: '#EFECE6',
+  },
+  transcriptModalBody: {
+    padding: 18,
+    gap: 12,
+  },
+  transcriptLineCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 12,
+    gap: 4,
+  },
+  transcriptLineCardActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: '#FFFAF7',
+  },
+  transcriptSpeaker: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: COLORS.primary,
+    textAlign: 'left',
+  },
+  transcriptEn: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 14.5,
+    lineHeight: 22,
+    color: '#191C21',
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  transcriptFa: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12.5,
+    lineHeight: 20,
+    color: '#697082',
   },
 });
