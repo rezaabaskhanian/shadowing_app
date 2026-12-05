@@ -445,9 +445,13 @@ export const HomeScreen = () => {
   // فقط برچسب‌های سطح/زمان/مهارت از پاسخِ /v1/mission/today می‌آید. اگر
   // صحنه‌ی پیشنهادی هنوز در لیستِ محلی نباشد (تازه اضافه شده و کش نشده)
   // بی‌سروصدا به همان «ادامه داستان»ِ قدیمی برمی‌گردیم.
-  const missionScene = todaysMission
+  const rawMissionScene = todaysMission
     ? scenes.find((s) => s.id === todaysMission.scene_id) || null
     : null;
+  const missionScene =
+    rawMissionScene && (!myLevel || rawMissionScene.level === difficultyToLevel(myLevel.scene_level))
+      ? rawMissionScene
+      : null;
   const featuredScenario = missionScene || primaryScenario;
 
   // پیش‌نمایش خانه: فقط چند صحنه‌ی ناتمامِ سطح کاربر، نه کل مسیر — دیدن
@@ -918,7 +922,20 @@ export const HomeScreen = () => {
           myLevel={myLevel}
           onLevelChange={(level) => {
             setMyLevelState(level);
+            setTodaysMission(null);
             reloadScenes();
+            getTodaysMission()
+              .then((m) => setTodaysMission(m))
+              .catch(() => setTodaysMission(null));
+            getPaths()
+              .then((list) => setPaths(list))
+              .catch(() => {});
+            getGoalPlan()
+              .then((plan) => setGoalPlan(plan))
+              .catch(() => {});
+            getCoachBrief()
+              .then((res) => setCoachAdvice(res))
+              .catch(() => {});
           }}
         />
         <StreakInfoModal
