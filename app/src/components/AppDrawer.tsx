@@ -291,15 +291,15 @@ export const AppDrawer = ({
               activeOpacity={0.7}
               onPress={() => go('GoalMap', { openedAt: Date.now() })}
             >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                <MapIcon color={COLORS.primary} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <MapIcon color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('goalMapDrawer')}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('GoalPlan')}>
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.warningLight }]}>
-                <Flag color={COLORS.warning} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <Flag color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('goalPlanTitle')}</Text>
             </TouchableOpacity>
@@ -316,8 +316,8 @@ export const AppDrawer = ({
             </TouchableOpacity>
 
             <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('RoleplayList')}>
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                <Drama color={COLORS.primary} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <Drama color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('roleplayTitle')}</Text>
             </TouchableOpacity>
@@ -331,8 +331,8 @@ export const AppDrawer = ({
                   onOpenPlacementTest();
                 }}
               >
-                <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                  <Mic color={COLORS.primary} size={18} />
+                <View style={styles.neutralIconWrap}>
+                  <Mic color="#475569" size={18} />
                 </View>
                 <Text style={[styles.rowText, ta]}>{t('placementDrawerTitle')}</Text>
               </TouchableOpacity>
@@ -346,8 +346,8 @@ export const AppDrawer = ({
               activeOpacity={0.75}
               onPress={() => setLibraryExpanded((v) => !v)}
             >
-              <View style={[styles.rowIconWrap, { backgroundColor: '#FFF3EE' }]}>
-                <LayoutGrid color={COLORS.primary} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <LayoutGrid color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta, { fontFamily: FONT_FAMILY.bold }]}>
                 {rtl ? 'کتابخانه و ابزارهای بیشتر' : 'Library & More Tools'}
@@ -366,8 +366,8 @@ export const AppDrawer = ({
                   activeOpacity={0.7}
                   onPress={() => go('FourThousandWords')}
                 >
-                  <View style={[styles.rowIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                    <BookMarked color="#D97706" size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <BookMarked color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>
                     {rtl ? 'آموزش ۴۰۰۰ کلمه' : '4000 Essential Words'}
@@ -379,8 +379,8 @@ export const AppDrawer = ({
                   activeOpacity={0.7}
                   onPress={() => go('ActiveRecall', { openedAt: Date.now() })}
                 >
-                  <View style={[styles.rowIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                    <Zap color="#D97706" size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <Zap color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('activeRecallTitle')}</Text>
                 </TouchableOpacity>
@@ -390,8 +390,8 @@ export const AppDrawer = ({
                   activeOpacity={0.7}
                   onPress={() => go('CustomScene')}
                 >
-                  <View style={[styles.rowIconWrap, { backgroundColor: '#EDE9FE' }]}>
-                    <Sparkles color="#7C3AED" size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <Sparkles color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('customSceneDrawer')}</Text>
                 </TouchableOpacity>
@@ -401,8 +401,8 @@ export const AppDrawer = ({
                   activeOpacity={0.7}
                   onPress={() => go('LanguageHabit')}
                 >
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
-                    <Target color={COLORS.tertiary} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <Target color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('habitRealSituations')}</Text>
                 </TouchableOpacity>
@@ -413,8 +413,8 @@ export const AppDrawer = ({
                     activeOpacity={0.7}
                     onPress={() => go('CourseHome')}
                   >
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.successLight }]}>
-                      <Sprout color={COLORS.success} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <Sprout color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('courseTitle')}</Text>
                   </TouchableOpacity>
@@ -426,23 +426,23 @@ export const AppDrawer = ({
                     activeOpacity={0.7}
                     onPress={() => go('VideoClipList')}
                   >
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.errorLight }]}>
-                      <Clapperboard color={COLORS.error} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <Clapperboard color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('videoClipsTitle')}</Text>
                   </TouchableOpacity>
                 )}
 
                 <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('StoryList')}>
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                    <BookOpen color={COLORS.levelIntermediateBg} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <BookOpen color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('storyTitle')}</Text>
                 </TouchableOpacity>
 
                 <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SongList')}>
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.errorLight }]}>
-                    <Music color={COLORS.pink} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <Music color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('songTitle')}</Text>
                 </TouchableOpacity>
@@ -453,8 +453,8 @@ export const AppDrawer = ({
                     activeOpacity={0.7}
                     onPress={() => go('PodcastList')}
                   >
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                      <Headphones color={COLORS.primary} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <Headphones color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('podcastTitle')}</Text>
                   </TouchableOpacity>
@@ -462,8 +462,8 @@ export const AppDrawer = ({
 
                 {available.podcasts && (
                   <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('DictationList')}>
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.successLight }]}>
-                      <SpellCheck color={COLORS.success} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <SpellCheck color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('dictationTitle')}</Text>
                   </TouchableOpacity>
@@ -475,24 +475,24 @@ export const AppDrawer = ({
                     activeOpacity={0.7}
                     onPress={() => go('WritingList')}
                   >
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                      <PenLine color={COLORS.info} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <PenLine color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('writingTitle')}</Text>
                   </TouchableOpacity>
                 )}
 
                 <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('InterviewList')}>
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                    <Briefcase color={COLORS.primary} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <Briefcase color="#475569" size={18} />
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('interviewTitle')}</Text>
                 </TouchableOpacity>
 
                 {available.specialty && (
                   <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SpecialtyHub')}>
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                      <BookMarked color={COLORS.levelAdvancedBg} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <BookMarked color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('specialtyTitle')}</Text>
                   </TouchableOpacity>
@@ -504,8 +504,8 @@ export const AppDrawer = ({
                     activeOpacity={0.7}
                     onPress={() => go('TopicList')}
                   >
-                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
-                      <Mic color={COLORS.secondary} size={18} />
+                    <View style={styles.neutralIconWrap}>
+                      <Mic color="#475569" size={18} />
                     </View>
                     <Text style={[styles.rowText, ta]}>{t('topicSpeakingTitle')}</Text>
                   </TouchableOpacity>
@@ -521,8 +521,8 @@ export const AppDrawer = ({
               activeOpacity={0.75}
               onPress={() => setRemindersExpanded((v) => !v)}
             >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
-                <Bell color={COLORS.secondary} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <Bell color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>
                 {rtl ? 'تنظیمات یادآوری و اعلان‌ها' : 'Reminders & Notifications'}
@@ -537,8 +537,8 @@ export const AppDrawer = ({
             {remindersExpanded && (
               <>
                 <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
-                    <Bell color={COLORS.secondary} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <Bell color="#475569" size={18} />
                   </View>
                   <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
                     <Text style={[styles.rowText, ta]}>{t('streakReminderTitle')}</Text>
@@ -552,8 +552,8 @@ export const AppDrawer = ({
                 </View>
 
                 <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                    <BookOpen color={COLORS.info} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <BookOpen color="#475569" size={18} />
                   </View>
                   <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
                     <Text style={[styles.rowText, ta]}>{t('vocabReminderTitle')}</Text>
@@ -567,8 +567,8 @@ export const AppDrawer = ({
                 </View>
 
                 <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
-                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
-                    <TrendingUp color={COLORS.tertiary} size={18} />
+                  <View style={styles.neutralIconWrap}>
+                    <TrendingUp color="#475569" size={18} />
                   </View>
                   <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
                     <Text style={[styles.rowText, ta]}>{t('weeklyDigestTitle')}</Text>
@@ -586,8 +586,8 @@ export const AppDrawer = ({
             <Text style={[styles.groupTitle, ta]}>{t('drawerGroupSupport')}</Text>
 
             <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SubmitScene')}>
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                <PlusCircle color={COLORS.primary} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <PlusCircle color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('submitSceneTitle')}</Text>
             </TouchableOpacity>
@@ -597,8 +597,8 @@ export const AppDrawer = ({
               activeOpacity={0.7}
               onPress={() => go('TopicSuggestion')}
             >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.warningLight }]}>
-                <Lightbulb color={COLORS.warning} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <Lightbulb color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('habitSuggestTopic')}</Text>
             </TouchableOpacity>
@@ -608,8 +608,8 @@ export const AppDrawer = ({
               activeOpacity={0.7}
               onPress={() => go('ContactUs')}
             >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                <Mail color={COLORS.info} size={18} />
+              <View style={styles.neutralIconWrap}>
+                <Mail color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('habitContactUs')}</Text>
             </TouchableOpacity>
@@ -857,6 +857,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rowText: { color: COLORS.text, fontFamily: FONT_FAMILY.semiBold, fontSize: 14 },
   rowIconWrap: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  neutralIconWrap: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F5F2EC', alignItems: 'center', justifyContent: 'center' },
   streakReminderRow: {
     flexDirection: 'row',
     alignItems: 'center',

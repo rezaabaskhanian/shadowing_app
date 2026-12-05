@@ -964,7 +964,7 @@ export const HomeScreen = () => {
           }}
           ctaText={
             totalXP === 0 && todaySessions === 0
-              ? (rtl ? 'شروع اولین تمرین (زیر ۱ دقیقه) 🎙️' : 'Start First Practice (<1 min) 🎙️')
+              ? (rtl ? 'شروع اولین تمرین (زیر ۱ دقیقه)' : 'Start First Practice (<1 min)')
               : (rtl ? 'ادامه تمرین روزانه' : 'Continue Daily Practice')
           }
           heroImageUri={featuredScenario?.imageUri}

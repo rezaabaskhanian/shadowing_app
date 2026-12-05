@@ -772,12 +772,12 @@ export const AIConversationScreen: React.FC = () => {
           <Text style={styles.recordHint}>
             {recordPhase === 'recording'
               ? handsFree
-                ? 'در حال شنیدن... بعد از مکث خودکار ارسال می‌شود'
+                ? 'حرف بزن، می‌شنوم...'
                 : t('placementStopRecordBtn')
               : recordPhase === 'sending'
               ? t('aiConversationSending')
               : handsFree
-              ? 'حالت مکالمه زنده فعال است — بعد از صحبتِ AI خودکار گوش می‌دهد'
+              ? 'آماده‌ی شنیدن — نوبت شماست'
               : t('aiConversationRecordHint')}
           </Text>
           {recordPhase === 'recording' ? (

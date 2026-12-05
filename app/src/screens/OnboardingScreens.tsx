@@ -164,7 +164,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
         {onTryDemo && (
           <TouchableOpacity style={styles.demoLinkBtn} onPress={onTryDemo} activeOpacity={0.8}>
             <Text style={styles.demoLinkText}>
-              {rtl ? '🎙️ اول بدون ثبت‌نام ۱ دقیقه امتحان کن' : '🎙️ Try 1-min demo without signup'}
+              {rtl ? 'اول بدون ثبت‌نام ۱ دقیقه امتحان کن' : 'Try 1-min demo without signup'}
             </Text>
           </TouchableOpacity>
         )}

@@ -327,7 +327,7 @@ export const SceneJumpInCard: React.FC<SceneJumpInCardProps> = ({
     <View style={styles.card}>
       <View style={styles.headerRow}>
         <View style={styles.titleWrap}>
-          <Text style={styles.title}>🎭 مشارکت زنده در صحنه</Text>
+          <Text style={styles.title}>مشارکت زنده در صحنه</Text>
           <TouchableOpacity
             style={[styles.livePill, handsFree && styles.livePillActive]}
             onPress={() => setHandsFree((v) => !v)}
@@ -501,16 +501,16 @@ export const SceneJumpInCard: React.FC<SceneJumpInCardProps> = ({
       {!loading && (
         <Text style={styles.statusHint}>
           {isEnded
-            ? 'این بخش از مکالمه تمام شد — می‌توانید به درس برگردید'
+            ? 'این بخش تمام شد — می‌توانید به درس برگردید'
             : recordPhase === 'recording'
             ? handsFree
-              ? 'در حال شنیدن... بعد از مکث خودکار ارسال می‌شود'
+              ? 'حرف بزن، می‌شنوم...'
               : 'در حال ضبط... برای ارسال بزنید'
             : recordPhase === 'sending'
-            ? 'در حال بررسی و پاسخ شخصیت...'
+            ? 'در حال پاسخ...'
             : handsFree
-            ? 'حالت زنده روشن است — بعد از صحبت شخصیت خودکار گوش می‌دهد'
-            : 'میکروفون را بزنید یا جمله خودتان را بنویسید'}
+            ? 'آماده‌ی شنیدن — نوبت شماست'
+            : 'برای صحبت میکروفون را بزنید یا بنویسید'}
         </Text>
       )}
     </View>

@@ -170,7 +170,7 @@ const QuickGrammarDrill: React.FC<{
     <View style={styles.drillCard}>
       <View style={[styles.drillHeader, rtl && styles.rowReverse]}>
         <Text style={styles.drillTitle}>
-          {rtl ? '⚡ تمرین ۱۵ ثانیه‌ای گرامر (انتخاب کن و بلند بگو)' : '⚡ 15s Active Grammar Drill'}
+          {rtl ? 'تمرین ۱۵ ثانیه‌ای گرامر (انتخاب کن و بلند بگو)' : '15s Active Grammar Drill'}
         </Text>
         <Text style={styles.drillCounter}>
           {step + 1}/{quizzes.length}
@@ -219,7 +219,7 @@ const QuickGrammarDrill: React.FC<{
       {isCorrect && (
         <View style={[styles.drillFeedbackRow, rtl && styles.rowReverse]}>
           <Text style={styles.drillFeedbackText}>
-            {rtl ? 'آفرین! حالا جمله کامل را با صدای بلند تکرار کن 🎙️' : 'Nice! Now say the full sentence out loud 🎙️'}
+            {rtl ? 'آفرین! حالا جمله کامل را با صدای بلند تکرار کن' : 'Nice! Now say the full sentence out loud'}
           </Text>
           {step + 1 < quizzes.length && (
             <TouchableOpacity
@@ -741,8 +741,8 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
                 <Film size={19} color={COLORS.primary} />
                 <Text style={styles.videoCtaText}>
                   {rtl
-                    ? `🎬 شروع با ویدیوی زنده (${linkedVideoClip.duration_seconds || 20} ثانیه)`
-                    : `🎬 Practice with Live Video (${linkedVideoClip.duration_seconds || 20}s)`}
+                    ? `شروع با ویدیوی زنده (${linkedVideoClip.duration_seconds || 20} ثانیه)`
+                    : `Practice with Live Video (${linkedVideoClip.duration_seconds || 20}s)`}
                 </Text>
               </TouchableOpacity>
             )}

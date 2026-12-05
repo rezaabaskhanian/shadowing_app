@@ -147,7 +147,7 @@ export const GuestDemoScreen: React.FC<GuestDemoScreenProps> = ({
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.sceneHeroCard}>
-          <Text style={styles.sceneTag}>☕ سناریوی کافه • سطح کاربردی</Text>
+          <Text style={styles.sceneTag}>سناریوی کافه • سطح کاربردی</Text>
           <Text style={styles.sceneTitle}>At the Coffee Shop</Text>
           <Text style={styles.sceneDesc}>
             اول جمله را بشنو، بعد مثل باریستا یا مشتری تکرارش کن و صدات را بشنو!
@@ -211,7 +211,7 @@ export const GuestDemoScreen: React.FC<GuestDemoScreenProps> = ({
             <View style={styles.resultBox}>
               <View style={styles.resultHeader}>
                 <CheckCircle2 size={18} color="#2F8A5B" />
-                <Text style={styles.resultTitle}>عالی! صدات ضبط شد 🎉</Text>
+                <Text style={styles.resultTitle}>عالی! صدات ضبط شد</Text>
               </View>
               <Text style={styles.resultSub}>
                 برای گرفتن نمره تلفظ هوش مصنوعی، ۵۰+ صحنه‌ی تصویری و مکالمه زنده با شخصیت‌ها، رایگان ثبت‌نام کن:

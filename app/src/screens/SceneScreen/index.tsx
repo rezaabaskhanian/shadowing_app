@@ -1584,7 +1584,7 @@ export const SceneScreen = () => {
                 setJumpInOpen(true);
               }}
             >
-              <Text style={styles.jumpInBtnText}>🎭 ورود به صحنه و مشارکت زنده</Text>
+              <Text style={styles.jumpInBtnText}>ورود به صحنه و مشارکت زنده</Text>
             </TouchableOpacity>
           )}
 
