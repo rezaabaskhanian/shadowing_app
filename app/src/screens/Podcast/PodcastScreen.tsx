@@ -1102,7 +1102,7 @@ export const PodcastScreen: React.FC = () => {
               >
                 <BookmarkPlus size={14} color="#FFFFFF" />
                 <Text style={styles.addAllLeitnerText}>
-                  {addingAll ? (rtl ? 'در حال ثبت...' : 'Adding...') : (rtl ? '📥 افزودن همه به لایتنر' : 'Add all to Leitner')}
+                  {addingAll ? (rtl ? 'در حال ثبت...' : 'Adding...') : (rtl ? 'افزودن همه به لایتنر' : 'Add all to Leitner')}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -1628,13 +1628,15 @@ const styles = StyleSheet.create({
   },
   vocabTitleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   vocabTitleInner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   vocabTitle: {
     fontFamily: FONT_FAMILY.bold,

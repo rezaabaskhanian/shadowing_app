@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
   statusChipDone: { backgroundColor: COLORS.successLight },
   statusChipText: { color: COLORS.text, fontFamily: FONT_FAMILY.semiBold, fontSize: 11 },
   statusChipTextDone: { color: COLORS.success },
-  actions: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   actionBtn: {
     flex: 1,
     flexDirection: 'row',
