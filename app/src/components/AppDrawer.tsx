@@ -15,8 +15,10 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   Bell,
   BookOpen,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Clapperboard,
   BookMarked,
   Briefcase,
@@ -26,6 +28,7 @@ import {
   GraduationCap,
   Headphones,
   HelpCircle,
+  LayoutGrid,
   Lightbulb,
   LogOut,
   Mail,
@@ -108,6 +111,8 @@ export const AppDrawer = ({
   const toast = useToast();
   const [savingLevel, setSavingLevel] = useState(false);
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
+  const [libraryExpanded, setLibraryExpanded] = useState(false);
+  const [remindersExpanded, setRemindersExpanded] = useState(false);
 
   // انتخاب سطح بالاتر از نتیجه‌ی تست مجاز است (محدودیت سطح آموزشی است نه
   // پولی)، فقط یک هشدار کوتاه می‌دهیم.
@@ -271,308 +276,336 @@ export const AppDrawer = ({
 
             <View style={styles.dividerLine} />
 
-            {/* سه گروه با تیتر کوچک: یادگیری روزانه، تمرین بیشتر، پشتیبانی. */}
+            {/* مسیر اصلی یادگیری (فقط گزینه‌های کلیدی و روزانه) */}
             <Text style={[styles.groupTitle, ta]}>{t('drawerGroupLearn')}</Text>
 
-          {/* هر ردیف رنگ اختصاصی خودش را دارد — هم برای تشخیص سریع‌تر، هم تا
-              وقتی از این ردیف وارد صفحه‌اش می‌شوی، همون رنگ آنجا هم ادامه پیدا
-              کند (زبانه سبز → صفحه‌ی عادت زبانی هم لهجه‌ی سبز دارد، و…). */}
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('FourThousandWords')}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: '#FEF3C7' }]}>
-              <BookMarked color="#D97706" size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>
-              {rtl ? 'آموزش ۴۰۰۰ کلمه' : '4000 Essential Words'}
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('ActiveRecall', { openedAt: Date.now() })}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: '#FEF3C7' }]}>
-              <Zap color="#D97706" size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('activeRecallTitle')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('CustomScene')}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: '#EDE9FE' }]}>
-              <Sparkles color="#7C3AED" size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('customSceneDrawer')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('LanguageHabit')}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
-              <Target color={COLORS.tertiary} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('habitRealSituations')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('GoalMap', { openedAt: Date.now() })}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-              <MapIcon color={COLORS.primary} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('goalMapDrawer')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('GoalPlan')}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.warningLight }]}>
-              <Flag color={COLORS.warning} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('goalPlanTitle')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={handleOpenConversation}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-              <MessageCircle color={COLORS.primary} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('drawerConversationTitle')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('RoleplayList')}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-              <Drama color={COLORS.primary} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('roleplayTitle')}</Text>
-          </TouchableOpacity>
-
-          {onOpenPlacementTest && (
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
               activeOpacity={0.7}
-              onPress={() => {
-                onClose();
-                onOpenPlacementTest();
-              }}
+              onPress={() => go('GoalMap', { openedAt: Date.now() })}
             >
               <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                <Mic color={COLORS.primary} size={18} />
+                <MapIcon color={COLORS.primary} size={18} />
               </View>
-              <Text style={[styles.rowText, ta]}>{t('placementDrawerTitle')}</Text>
+              <Text style={[styles.rowText, ta]}>{t('goalMapDrawer')}</Text>
             </TouchableOpacity>
-          )}
 
+            <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('GoalPlan')}>
+              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.warningLight }]}>
+                <Flag color={COLORS.warning} size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>{t('goalPlanTitle')}</Text>
+            </TouchableOpacity>
 
-          {available.course && (
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
               activeOpacity={0.7}
-              onPress={() => go('CourseHome')}
-            >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.successLight }]}>
-                <Sprout color={COLORS.success} size={18} />
-              </View>
-              <Text style={[styles.rowText, ta]}>{t('courseTitle')}</Text>
-            </TouchableOpacity>
-          )}
-
-          <Text style={[styles.groupTitle, ta]}>{t('drawerGroupPractice')}</Text>
-
-          {available.videoClips && (
-            <TouchableOpacity
-              style={[styles.row, rtl && styles.rowReverse]}
-              activeOpacity={0.7}
-              onPress={() => go('VideoClipList')}
-            >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.errorLight }]}>
-                <Clapperboard color={COLORS.error} size={18} />
-              </View>
-              <Text style={[styles.rowText, ta]}>{t('videoClipsTitle')}</Text>
-            </TouchableOpacity>
-          )}
-
-          <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('StoryList')}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-              <BookOpen color={COLORS.levelIntermediateBg} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('storyTitle')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SongList')}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.errorLight }]}>
-              <Music color={COLORS.pink} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('songTitle')}</Text>
-          </TouchableOpacity>
-
-          {available.podcasts && (
-            <TouchableOpacity
-              style={[styles.row, rtl && styles.rowReverse]}
-              activeOpacity={0.7}
-              onPress={() => go('PodcastList')}
+              onPress={handleOpenConversation}
             >
               <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-                <Headphones color={COLORS.primary} size={18} />
+                <MessageCircle color={COLORS.primary} size={18} />
               </View>
-              <Text style={[styles.rowText, ta]}>{t('podcastTitle')}</Text>
+              <Text style={[styles.rowText, ta]}>{t('drawerConversationTitle')}</Text>
             </TouchableOpacity>
-          )}
 
-          {available.podcasts && (
-            <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('DictationList')}>
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.successLight }]}>
-                <SpellCheck color={COLORS.success} size={18} />
+            <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('RoleplayList')}>
+              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
+                <Drama color={COLORS.primary} size={18} />
               </View>
-              <Text style={[styles.rowText, ta]}>{t('dictationTitle')}</Text>
+              <Text style={[styles.rowText, ta]}>{t('roleplayTitle')}</Text>
             </TouchableOpacity>
-          )}
 
-          {available.writing && (
+            {onOpenPlacementTest && (
+              <TouchableOpacity
+                style={[styles.row, rtl && styles.rowReverse]}
+                activeOpacity={0.7}
+                onPress={() => {
+                  onClose();
+                  onOpenPlacementTest();
+                }}
+              >
+                <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
+                  <Mic color={COLORS.primary} size={18} />
+                </View>
+                <Text style={[styles.rowText, ta]}>{t('placementDrawerTitle')}</Text>
+              </TouchableOpacity>
+            )}
+
+            <View style={styles.dividerLine} />
+
+            {/* آکاردئون کتابخانه و تمرین‌های بیشتر — پیش‌فرض بسته تا دراور خلوت و تمیز بماند */}
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
-              activeOpacity={0.7}
-              onPress={() => go('WritingList')}
+              activeOpacity={0.75}
+              onPress={() => setLibraryExpanded((v) => !v)}
             >
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                <PenLine color={COLORS.info} size={18} />
+              <View style={[styles.rowIconWrap, { backgroundColor: '#FFF3EE' }]}>
+                <LayoutGrid color={COLORS.primary} size={18} />
               </View>
-              <Text style={[styles.rowText, ta]}>{t('writingTitle')}</Text>
+              <Text style={[styles.rowText, ta, { fontFamily: FONT_FAMILY.bold }]}>
+                {rtl ? 'کتابخانه و ابزارهای بیشتر' : 'Library & More Tools'}
+              </Text>
+              {libraryExpanded ? (
+                <ChevronUp color={COLORS.muted} size={18} />
+              ) : (
+                <ChevronDown color={COLORS.muted} size={18} />
+              )}
             </TouchableOpacity>
-          )}
 
-          <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('InterviewList')}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-              <Briefcase color={COLORS.primary} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('interviewTitle')}</Text>
-          </TouchableOpacity>
+            {libraryExpanded && (
+              <>
+                <TouchableOpacity
+                  style={[styles.row, rtl && styles.rowReverse]}
+                  activeOpacity={0.7}
+                  onPress={() => go('FourThousandWords')}
+                >
+                  <View style={[styles.rowIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                    <BookMarked color="#D97706" size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>
+                    {rtl ? 'آموزش ۴۰۰۰ کلمه' : '4000 Essential Words'}
+                  </Text>
+                </TouchableOpacity>
 
-          {available.specialty && (
-            <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SpecialtyHub')}>
-              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-                <BookMarked color={COLORS.levelAdvancedBg} size={18} />
-              </View>
-              <Text style={[styles.rowText, ta]}>{t('specialtyTitle')}</Text>
-            </TouchableOpacity>
-          )}
+                <TouchableOpacity
+                  style={[styles.row, rtl && styles.rowReverse]}
+                  activeOpacity={0.7}
+                  onPress={() => go('ActiveRecall', { openedAt: Date.now() })}
+                >
+                  <View style={[styles.rowIconWrap, { backgroundColor: '#FEF3C7' }]}>
+                    <Zap color="#D97706" size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>{t('activeRecallTitle')}</Text>
+                </TouchableOpacity>
 
-          {available.topicSpeaking && (
+                <TouchableOpacity
+                  style={[styles.row, rtl && styles.rowReverse]}
+                  activeOpacity={0.7}
+                  onPress={() => go('CustomScene')}
+                >
+                  <View style={[styles.rowIconWrap, { backgroundColor: '#EDE9FE' }]}>
+                    <Sparkles color="#7C3AED" size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>{t('customSceneDrawer')}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.row, rtl && styles.rowReverse]}
+                  activeOpacity={0.7}
+                  onPress={() => go('LanguageHabit')}
+                >
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
+                    <Target color={COLORS.tertiary} size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>{t('habitRealSituations')}</Text>
+                </TouchableOpacity>
+
+                {available.course && (
+                  <TouchableOpacity
+                    style={[styles.row, rtl && styles.rowReverse]}
+                    activeOpacity={0.7}
+                    onPress={() => go('CourseHome')}
+                  >
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.successLight }]}>
+                      <Sprout color={COLORS.success} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('courseTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {available.videoClips && (
+                  <TouchableOpacity
+                    style={[styles.row, rtl && styles.rowReverse]}
+                    activeOpacity={0.7}
+                    onPress={() => go('VideoClipList')}
+                  >
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.errorLight }]}>
+                      <Clapperboard color={COLORS.error} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('videoClipsTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('StoryList')}>
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
+                    <BookOpen color={COLORS.levelIntermediateBg} size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>{t('storyTitle')}</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SongList')}>
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.errorLight }]}>
+                    <Music color={COLORS.pink} size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>{t('songTitle')}</Text>
+                </TouchableOpacity>
+
+                {available.podcasts && (
+                  <TouchableOpacity
+                    style={[styles.row, rtl && styles.rowReverse]}
+                    activeOpacity={0.7}
+                    onPress={() => go('PodcastList')}
+                  >
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
+                      <Headphones color={COLORS.primary} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('podcastTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {available.podcasts && (
+                  <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('DictationList')}>
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.successLight }]}>
+                      <SpellCheck color={COLORS.success} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('dictationTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {available.writing && (
+                  <TouchableOpacity
+                    style={[styles.row, rtl && styles.rowReverse]}
+                    activeOpacity={0.7}
+                    onPress={() => go('WritingList')}
+                  >
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
+                      <PenLine color={COLORS.info} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('writingTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('InterviewList')}>
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
+                    <Briefcase color={COLORS.primary} size={18} />
+                  </View>
+                  <Text style={[styles.rowText, ta]}>{t('interviewTitle')}</Text>
+                </TouchableOpacity>
+
+                {available.specialty && (
+                  <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SpecialtyHub')}>
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
+                      <BookMarked color={COLORS.levelAdvancedBg} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('specialtyTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {available.topicSpeaking && (
+                  <TouchableOpacity
+                    style={[styles.row, rtl && styles.rowReverse]}
+                    activeOpacity={0.7}
+                    onPress={() => go('TopicList')}
+                  >
+                    <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
+                      <Mic color={COLORS.secondary} size={18} />
+                    </View>
+                    <Text style={[styles.rowText, ta]}>{t('topicSpeakingTitle')}</Text>
+                  </TouchableOpacity>
+                )}
+              </>
+            )}
+
+            <View style={styles.dividerLine} />
+
+            {/* آکاردئون یادآوری‌ها و اعلان‌ها */}
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
-              activeOpacity={0.7}
-              onPress={() => go('TopicList')}
+              activeOpacity={0.75}
+              onPress={() => setRemindersExpanded((v) => !v)}
             >
               <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
-                <Mic color={COLORS.secondary} size={18} />
+                <Bell color={COLORS.secondary} size={18} />
               </View>
-              <Text style={[styles.rowText, ta]}>{t('topicSpeakingTitle')}</Text>
+              <Text style={[styles.rowText, ta]}>
+                {rtl ? 'تنظیمات یادآوری و اعلان‌ها' : 'Reminders & Notifications'}
+              </Text>
+              {remindersExpanded ? (
+                <ChevronUp color={COLORS.muted} size={18} />
+              ) : (
+                <ChevronDown color={COLORS.muted} size={18} />
+              )}
             </TouchableOpacity>
-          )}
 
-          <Text style={[styles.groupTitle, ta]}>{t('drawerGroupSupport')}</Text>
+            {remindersExpanded && (
+              <>
+                <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
+                    <Bell color={COLORS.secondary} size={18} />
+                  </View>
+                  <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
+                    <Text style={[styles.rowText, ta]}>{t('streakReminderTitle')}</Text>
+                    <Text style={[styles.streakReminderSub, ta]}>{t('streakReminderSub')}</Text>
+                  </View>
+                  <Switch
+                    value={streakReminderEnabled}
+                    onValueChange={setStreakReminderEnabled}
+                    trackColor={{ true: COLORS.primary }}
+                  />
+                </View>
 
-          {/* پیشنهاد یک صحنه قبلاً بنر بالای لیست صحنه‌ها بود و جلوی شروع تمرین را می‌گرفت. */}
-          <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SubmitScene')}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
-              <PlusCircle color={COLORS.primary} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('submitSceneTitle')}</Text>
-          </TouchableOpacity>
+                <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
+                    <BookOpen color={COLORS.info} size={18} />
+                  </View>
+                  <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
+                    <Text style={[styles.rowText, ta]}>{t('vocabReminderTitle')}</Text>
+                    <Text style={[styles.streakReminderSub, ta]}>{t('vocabReminderSub')}</Text>
+                  </View>
+                  <Switch
+                    value={vocabReminderEnabled}
+                    onValueChange={setVocabReminderEnabled}
+                    trackColor={{ true: COLORS.primary }}
+                  />
+                </View>
 
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('TopicSuggestion')}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.warningLight }]}>
-              <Lightbulb color={COLORS.warning} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('habitSuggestTopic')}</Text>
-          </TouchableOpacity>
+                <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
+                  <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
+                    <TrendingUp color={COLORS.tertiary} size={18} />
+                  </View>
+                  <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
+                    <Text style={[styles.rowText, ta]}>{t('weeklyDigestTitle')}</Text>
+                    <Text style={[styles.streakReminderSub, ta]}>{t('weeklyDigestSub')}</Text>
+                  </View>
+                  <Switch
+                    value={weeklyDigestEnabled}
+                    onValueChange={setWeeklyDigestEnabled}
+                    trackColor={{ true: COLORS.primary }}
+                  />
+                </View>
+              </>
+            )}
 
-          {/* پیشنهادات/انتقادات قبلاً ردیف جدا داشت؛ چون هر دو یک راه ارتباط
-              با تیم‌اند، حالا زیر همین «ارتباط با ما» یکی شدند. */}
-          <TouchableOpacity
-            style={[styles.row, rtl && styles.rowReverse]}
-            activeOpacity={0.7}
-            onPress={() => go('ContactUs')}
-          >
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-              <Mail color={COLORS.info} size={18} />
-            </View>
-            <Text style={[styles.rowText, ta]}>{t('habitContactUs')}</Text>
-          </TouchableOpacity>
+            <Text style={[styles.groupTitle, ta]}>{t('drawerGroupSupport')}</Text>
 
+            <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('SubmitScene')}>
+              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
+                <PlusCircle color={COLORS.primary} size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>{t('submitSceneTitle')}</Text>
+            </TouchableOpacity>
 
-          <View style={styles.dividerLine} />
+            <TouchableOpacity
+              style={[styles.row, rtl && styles.rowReverse]}
+              activeOpacity={0.7}
+              onPress={() => go('TopicSuggestion')}
+            >
+              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.warningLight }]}>
+                <Lightbulb color={COLORS.warning} size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>{t('habitSuggestTopic')}</Text>
+            </TouchableOpacity>
 
-          {/* رضایت صریح کاربر برای پوش یادآوری استریک — پیش‌فرض خاموش. طلایی
-              چون هم‌رنگ شعله‌ی استریکه، نه چون CTA اصلیه. */}
-          <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.secondaryLight }]}>
-              <Bell color={COLORS.secondary} size={18} />
-            </View>
-            <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
-              <Text style={[styles.rowText, ta]}>{t('streakReminderTitle')}</Text>
-              <Text style={[styles.streakReminderSub, ta]}>{t('streakReminderSub')}</Text>
-            </View>
-            <Switch
-              value={streakReminderEnabled}
-              onValueChange={setStreakReminderEnabled}
-              trackColor={{ true: COLORS.primary }}
-            />
-          </View>
-
-          <View style={styles.dividerLine} />
-
-          {/* رضایت صریح کاربر برای پوش یادآوری کلمه‌های سررسیده‌ی لایتنر —
-              پیش‌فرض خاموش، عیناً هم‌الگوی یادآوری استریک بالا. */}
-          <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
-              <BookOpen color={COLORS.info} size={18} />
-            </View>
-            <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
-              <Text style={[styles.rowText, ta]}>{t('vocabReminderTitle')}</Text>
-              <Text style={[styles.streakReminderSub, ta]}>{t('vocabReminderSub')}</Text>
-            </View>
-            <Switch
-              value={vocabReminderEnabled}
-              onValueChange={setVocabReminderEnabled}
-              trackColor={{ true: COLORS.primary }}
-            />
-          </View>
-
-          <View style={styles.dividerLine} />
-
-          {/* رضایت صریح کاربر برای پوش گزارش هفتگیِ پیشرفت گفتاری — پیش‌فرض
-              خاموش، عیناً هم‌الگوی یادآوری استریک/واژگان بالا. */}
-          <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
-            <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
-              <TrendingUp color={COLORS.tertiary} size={18} />
-            </View>
-            <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
-              <Text style={[styles.rowText, ta]}>{t('weeklyDigestTitle')}</Text>
-              <Text style={[styles.streakReminderSub, ta]}>{t('weeklyDigestSub')}</Text>
-            </View>
-            <Switch
-              value={weeklyDigestEnabled}
-              onValueChange={setWeeklyDigestEnabled}
-              trackColor={{ true: COLORS.primary }}
-            />
-          </View>
+            <TouchableOpacity
+              style={[styles.row, rtl && styles.rowReverse]}
+              activeOpacity={0.7}
+              onPress={() => go('ContactUs')}
+            >
+              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.infoLight }]}>
+                <Mail color={COLORS.info} size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>{t('habitContactUs')}</Text>
+            </TouchableOpacity>
 
           <View style={styles.dividerLine} />
 

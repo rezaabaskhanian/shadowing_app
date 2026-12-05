@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator,
   ImageBackground,
+  NativeModules,
   Share,
   ScrollView,
   StyleSheet,
@@ -9,6 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+
+const { SystemTts } = NativeModules;
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Film, Flame, HelpCircle, Lightbulb, Lock, MapPin, MessageCircle, Pause, Play, Share2, Sparkles, Volume2, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -87,6 +90,153 @@ function splitMixedExplanation(text: string): Array<{ kind: 'fa' | 'en'; value: 
 
   return parts.length > 0 ? parts : [{ kind: 'fa', value: text }];
 }
+
+const COMMON_GRAMMAR_DISTRACTORS = [
+  'because',
+  'so',
+  'but',
+  'could',
+  'would',
+  'may',
+  'should',
+  'have',
+  'has',
+  'are',
+  'is',
+  'did',
+  'will',
+];
+
+function buildGrammarQuizItem(sentence: string, topic?: string) {
+  const words = sentence.trim().split(/\s+/);
+  if (words.length < 3) return null;
+
+  const topicLower = (topic || '').toLowerCase();
+  let targetIdx = words.findIndex((w) => {
+    const clean = w.replace(/[^a-zA-Z']/g, '').toLowerCase();
+    return clean.length >= 2 && topicLower.includes(clean);
+  });
+  if (targetIdx < 0) {
+    targetIdx = 1;
+    let bestLen = 0;
+    words.forEach((w, idx) => {
+      const clean = w.replace(/[^a-zA-Z']/g, '');
+      if (clean.length > bestLen) {
+        bestLen = clean.length;
+        targetIdx = idx;
+      }
+    });
+  }
+
+  const rawTarget = words[targetIdx];
+  const cleanTarget = rawTarget.replace(/[^a-zA-Z']/g, '');
+  if (!cleanTarget) return null;
+
+  const masked = words.map((w, idx) => (idx === targetIdx ? '______' : w)).join(' ');
+  const distractors = COMMON_GRAMMAR_DISTRACTORS.filter(
+    (d) => d.toLowerCase() !== cleanTarget.toLowerCase()
+  ).slice(0, 2);
+
+  // جابه‌جایی قطعی گزینه‌ها بر اساس طول جمله تا ترتیب همیشه یکسان نباشد
+  const options = [cleanTarget, ...distractors];
+  const shift = sentence.length % options.length;
+  const ordered = [...options.slice(shift), ...options.slice(0, shift)];
+
+  return { masked, answer: cleanTarget, options: ordered, full: sentence };
+}
+
+const QuickGrammarDrill: React.FC<{
+  examples: { text: string; translation?: string }[];
+  topic?: string;
+  rtl: boolean;
+}> = ({ examples, topic, rtl }) => {
+  const quizzes = React.useMemo(
+    () =>
+      examples
+        .slice(0, 2)
+        .map((ex) => buildGrammarQuizItem(ex.text, topic))
+        .filter(Boolean) as Array<{ masked: string; answer: string; options: string[]; full: string }>,
+    [examples, topic]
+  );
+
+  const [step, setStep] = React.useState(0);
+  const [picked, setPicked] = React.useState<string | null>(null);
+
+  if (quizzes.length === 0) return null;
+  const current = quizzes[Math.min(step, quizzes.length - 1)];
+  const isCorrect = picked !== null && picked.toLowerCase() === current.answer.toLowerCase();
+
+  return (
+    <View style={styles.drillCard}>
+      <View style={[styles.drillHeader, rtl && styles.rowReverse]}>
+        <Text style={styles.drillTitle}>
+          {rtl ? '⚡ تمرین ۱۵ ثانیه‌ای گرامر (انتخاب کن و بلند بگو)' : '⚡ 15s Active Grammar Drill'}
+        </Text>
+        <Text style={styles.drillCounter}>
+          {step + 1}/{quizzes.length}
+        </Text>
+      </View>
+
+      <Text style={styles.drillSentence}>
+        {isCorrect ? current.full : current.masked}
+      </Text>
+
+      <View style={styles.drillOptionsRow}>
+        {current.options.map((opt) => {
+          const selected = picked === opt;
+          const right = selected && opt.toLowerCase() === current.answer.toLowerCase();
+          const wrong = selected && !right;
+          return (
+            <TouchableOpacity
+              key={opt}
+              activeOpacity={0.8}
+              style={[
+                styles.drillChip,
+                right && styles.drillChipRight,
+                wrong && styles.drillChipWrong,
+              ]}
+              onPress={() => {
+                setPicked(opt);
+                if (opt.toLowerCase() === current.answer.toLowerCase() && SystemTts?.speak) {
+                  SystemTts.speak(current.full).catch(() => {});
+                }
+              }}
+            >
+              <Text
+                style={[
+                  styles.drillChipText,
+                  right && styles.drillChipTextRight,
+                  wrong && styles.drillChipTextWrong,
+                ]}
+              >
+                {opt}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {isCorrect && (
+        <View style={[styles.drillFeedbackRow, rtl && styles.rowReverse]}>
+          <Text style={styles.drillFeedbackText}>
+            {rtl ? 'آفرین! حالا جمله کامل را با صدای بلند تکرار کن 🎙️' : 'Nice! Now say the full sentence out loud 🎙️'}
+          </Text>
+          {step + 1 < quizzes.length && (
+            <TouchableOpacity
+              style={styles.drillNextBtn}
+              onPress={() => {
+                setStep((s) => s + 1);
+                setPicked(null);
+              }}
+            >
+              <Text style={styles.drillNextText}>{rtl ? 'بعدی' : 'Next'}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+    </View>
+  );
+};
 
 export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
   scenario,
@@ -359,6 +509,11 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
                         )}
                       </View>
                     ))}
+                    <QuickGrammarDrill
+                      examples={grammarNote.examples}
+                      topic={grammarNote.topic}
+                      rtl={rtl}
+                    />
                   </View>
                 )}
               </View>
@@ -762,6 +917,93 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 20,
     color: '#697082',
+  },
+  drillCard: {
+    marginTop: 4,
+    backgroundColor: '#FFF9F5',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#F6CDBE',
+    padding: 12,
+    gap: 10,
+  },
+  drillHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  drillTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#E8572F',
+  },
+  drillCounter: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 11,
+    color: '#8E95A5',
+  },
+  drillSentence: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 14,
+    lineHeight: 22,
+    color: '#191C21',
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  drillOptionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  drillChip: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E5DFD3',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  drillChipRight: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#10B981',
+  },
+  drillChipWrong: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#EF4444',
+  },
+  drillChipText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 13,
+    color: '#191C21',
+  },
+  drillChipTextRight: {
+    color: '#047857',
+  },
+  drillChipTextWrong: {
+    color: '#B91C1C',
+  },
+  drillFeedbackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  drillFeedbackText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 11.5,
+    color: '#047857',
+  },
+  drillNextBtn: {
+    backgroundColor: '#FF6422',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  drillNextText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#FFFFFF',
   },
   wordGroup: {
     gap: 8,
