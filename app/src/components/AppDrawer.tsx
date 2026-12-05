@@ -223,13 +223,20 @@ export const AppDrawer = ({
                 <Text style={styles.userName} numberOfLines={1}>
                   {user?.nickname || ''}
                 </Text>
-                {speakingLevel && (
-                  <View style={styles.levelChip}>
-                    <Text style={styles.levelChipText}>
-                      {t('placementLevelBadge').replace('{level}', speakingLevel)}
-                    </Text>
-                  </View>
-                )}
+                {(() => {
+                  const activeLevelLabel = myLevel?.scene_level
+                    ? t(SCENE_LEVELS.find((l) => l.id === myLevel.scene_level)?.labelKey || 'levelBeginner')
+                    : myLevel
+                    ? t('myLevelAll')
+                    : speakingLevel;
+                  return activeLevelLabel ? (
+                    <View style={styles.levelChip}>
+                      <Text style={styles.levelChipText}>
+                        {t('placementLevelBadge').replace('{level}', activeLevelLabel)}
+                      </Text>
+                    </View>
+                  ) : null;
+                })()}
               </View>
             </View>
 
