@@ -109,7 +109,8 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
         // همیشه با وضعیت سرور همگام می‌شویم: اگر یادآوری خاموش است، لیست خالی
         // فرستاده می‌شود تا trigger‌های باقی‌مانده از قبل هم لغو شوند.
         NativeNotificationService.scheduleDailyReminders(
-          settings.daily_reminder_enabled ? times : []
+          settings.daily_reminder_enabled ? times : [],
+          settings.learning_goal
         );
       } catch (err) {
         console.warn('[NotificationContext] failed to load notification settings:', err);
@@ -137,10 +138,10 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
   const setStudyReminderEnabled = useCallback(
     (val: boolean) => {
       setStudyReminderEnabledState(val);
-      NativeNotificationService.scheduleDailyReminders(val ? studyReminderTimes : []);
+      NativeNotificationService.scheduleDailyReminders(val ? studyReminderTimes : [], learningGoal);
       persist({ daily_reminder_enabled: val });
     },
-    [studyReminderTimes, persist]
+    [studyReminderTimes, learningGoal, persist]
   );
 
   /**
@@ -155,12 +156,12 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const next = [...studyReminderTimes, time].sort();
       setStudyReminderTimesState(next);
       if (studyReminderEnabled) {
-        NativeNotificationService.scheduleDailyReminders(next);
+        NativeNotificationService.scheduleDailyReminders(next, learningGoal);
       }
       persist({ daily_reminder_times: next });
       return true;
     },
-    [studyReminderTimes, studyReminderEnabled, persist]
+    [studyReminderTimes, studyReminderEnabled, learningGoal, persist]
   );
 
   const removeStudyReminderTime = useCallback(
@@ -168,11 +169,11 @@ export const NotificationProvider: React.FC<{ children: React.ReactNode }> = ({ 
       const next = studyReminderTimes.filter((t) => t !== time);
       setStudyReminderTimesState(next);
       if (studyReminderEnabled) {
-        NativeNotificationService.scheduleDailyReminders(next);
+        NativeNotificationService.scheduleDailyReminders(next, learningGoal);
       }
       persist({ daily_reminder_times: next });
     },
-    [studyReminderTimes, studyReminderEnabled, persist]
+    [studyReminderTimes, studyReminderEnabled, learningGoal, persist]
   );
 
   const setContentNotificationEnabled = useCallback(

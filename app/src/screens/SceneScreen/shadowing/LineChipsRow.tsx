@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity } from 'react-native';
-import { Lock } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -21,14 +21,10 @@ const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸�
 export const LineChipsRow: React.FC<{
   lineCount: number;
   recordedLines: number[];
+  passedLines?: number[];
   activeLineIndex: number;
   onSelectLine: (index: number) => void;
-  /**
-   * فقط در مرحله‌ی مقایسه true است: از اولین جمله‌ی ضبط‌نشده به بعد، حتی
-   * جمله‌های ضبط‌شده‌ی جداافتاده (مثلاً ۵ وقتی ۴ ضبط نشده) قفل نشان داده
-   * می‌شوند — چون انتخابشان هم مسدود است (رجوع کن به `selectLine` در
-   * SceneScreen).
-   */
+  /** دیگر قفل اجباری نداریم؛ برای سازگاری نگه داشته شده */
   sequentialLockEnabled?: boolean;
   /** رنگ اختصاصیِ مرحله‌ی فعلی (Record نارنجی، Compare سبز و ...) برای چیپِ انتخاب‌شده. */
   accentColor?: string;
@@ -39,23 +35,15 @@ export const LineChipsRow: React.FC<{
 }> = ({
   lineCount,
   recordedLines,
+  passedLines = [],
   activeLineIndex,
   onSelectLine,
-  sequentialLockEnabled,
   accentColor = COLORS.primary,
   rtl = false,
 }) => {
   const scrollRef = useRef<ScrollView>(null);
   const [viewW, setViewW] = useState(0);
   const contentW = lineCount * CHIP_PITCH - CHIP_GAP + 4;
-
-  let firstUnrecorded = lineCount;
-  for (let i = 0; i < lineCount; i++) {
-    if (!recordedLines.includes(i)) {
-      firstUnrecorded = i;
-      break;
-    }
-  }
 
   useEffect(() => {
     // چیپِ فعال را وسطِ نوار نگه می‌داریم تا با جلورفتنِ جمله‌ها (دستی یا با
@@ -78,27 +66,28 @@ export const LineChipsRow: React.FC<{
       contentContainerStyle={[styles.rowContent, rtl && styles.rowContentRtl]}
     >
       {(rtl ? [...indexes].reverse() : indexes).map((idx) => {
+        const passed = passedLines.includes(idx);
         const recorded = recordedLines.includes(idx);
         const active = idx === activeLineIndex;
-        const locked = !!sequentialLockEnabled && idx >= firstUnrecorded;
         return (
           <TouchableOpacity
             key={idx}
             style={[
               styles.chip,
-              recorded ? styles.chipRecorded : null,
+              recorded && !passed ? styles.chipRecorded : null,
+              passed ? styles.chipPassed : null,
               active ? [styles.chipActiveBase, { borderColor: accentColor, backgroundColor: COLORS.white }] : null,
-              locked ? styles.chipLocked : null,
             ]}
             onPress={() => onSelectLine(idx)}
           >
-            {locked ? (
-              <Lock size={13} color={COLORS.muted} />
+            {passed && !active ? (
+              <Check size={14} color="#16A34A" strokeWidth={2.6} />
             ) : (
               <Text
                 style={[
                   styles.chipText,
                   recorded ? styles.chipTextRecorded : null,
+                  passed ? styles.chipTextPassed : null,
                   active ? { color: accentColor } : null,
                 ]}
               >
@@ -140,12 +129,12 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.tertiaryLight,
     borderColor: COLORS.tertiary,
   },
+  chipPassed: {
+    backgroundColor: '#DCFCE7',
+    borderColor: '#16A34A',
+  },
   chipActiveBase: {
     borderWidth: 2,
-  },
-  chipLocked: {
-    backgroundColor: COLORS.white,
-    borderColor: '#E6E2DA',
   },
   chipText: {
     color: COLORS.muted,
@@ -154,5 +143,8 @@ const styles = StyleSheet.create({
   },
   chipTextRecorded: {
     color: COLORS.tertiary,
+  },
+  chipTextPassed: {
+    color: '#166534',
   },
 });

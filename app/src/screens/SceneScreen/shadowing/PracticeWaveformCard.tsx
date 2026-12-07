@@ -49,6 +49,9 @@ export const PracticeWaveformCard: React.FC<{
   onStartRecord?: () => void;
   onStopRecord?: () => void;
   onReplayCurrent?: () => void;
+  onListenAndRecord?: () => void;
+  onNextLine?: () => void;
+  hasNextLine?: boolean;
   flowMode?: PracticeFlowMode;
 }> = ({
   activeStepIndex,
@@ -73,6 +76,9 @@ export const PracticeWaveformCard: React.FC<{
   onStartRecord,
   onStopRecord,
   onReplayCurrent,
+  onListenAndRecord,
+  onNextLine,
+  hasNextLine = false,
   flowMode = 'smart_flow',
 }) => (
   <View
@@ -327,6 +333,17 @@ export const PracticeWaveformCard: React.FC<{
               <Text style={styles.smartListenText}>شنیدن صدای من</Text>
             </TouchableOpacity>
           )}
+          {hasNextLine && onNextLine && (
+            <TouchableOpacity
+              style={[styles.smartListenBtn, { backgroundColor: COLORS.primaryLight, borderColor: COLORS.primary }]}
+              onPress={onNextLine}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.smartListenText, { color: COLORS.primary }]}>
+                {rtl ? 'جمله بعدی ⏭️' : 'Next Line ⏭️'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     ) : activeStepIndex === 3 ? (
@@ -363,6 +380,18 @@ export const PracticeWaveformCard: React.FC<{
             />
           ))}
         </View>
+        {activeStepIndex === 2 && onListenAndRecord && actionCommand !== 'start_record' && (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.readyPrimaryBtn, { width: '100%', paddingVertical: 11, marginTop: 10, backgroundColor: COLORS.primary }]}
+            onPress={onListenAndRecord}
+          >
+            <Volume2 size={16} color="#FFF" />
+            <Text style={styles.readyPrimaryBtnText}>
+              {rtl ? '🎧 بشنو و بلافاصله ضبط کن' : '🎧 Listen & Record'}
+            </Text>
+          </TouchableOpacity>
+        )}
         {activeStepIndex === 0 && (onStartRecord || onStopRecord) && (
           <TouchableOpacity
             activeOpacity={0.85}

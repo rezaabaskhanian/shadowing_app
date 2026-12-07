@@ -21,6 +21,7 @@ import (
 type repository interface {
 	ListActivities(ctx context.Context) ([]posthabit.Activity, error)
 	GetActivity(ctx context.Context, id uuid.UUID) (posthabit.Activity, error)
+	UpdateActivityMedia(ctx context.Context, id uuid.UUID, imageURL, videoURL string) (posthabit.Activity, error)
 	RandomActivity(ctx context.Context) (posthabit.Activity, error)
 	CreateMission(ctx context.Context, userID, hotspotID, activityID uuid.UUID, missionType string) (mission.Mission, error)
 	GetMission(ctx context.Context, id uuid.UUID) (mission.Mission, error)
@@ -62,9 +63,22 @@ func (s Service) ListActivities(ctx context.Context) ([]dto.Activity, error) {
 	return out, nil
 }
 
+func (s Service) UpdateActivityMedia(ctx context.Context, id, imageURL, videoURL string) (dto.Activity, error) {
+	const op = "habit.UpdateActivityMedia"
+	uid, err := uuid.Parse(id)
+	if err != nil {
+		return dto.Activity{}, richerror.New(op).WithErr(err).WithMessage("شناسه موقعیت نامعتبر است")
+	}
+	a, err := s.repo.UpdateActivityMedia(ctx, uid, imageURL, videoURL)
+	if err != nil {
+		return dto.Activity{}, richerror.New(op).WithErr(err)
+	}
+	return toActivityDTO(a), nil
+}
+
 func toActivityDTO(a posthabit.Activity) dto.Activity {
 	return dto.Activity{
-		ID: a.ID.String(), Code: a.Code, NameEN: a.NameEN, NameFA: a.NameFA, Icon: a.Icon,
+		ID: a.ID.String(), Code: a.Code, NameEN: a.NameEN, NameFA: a.NameFA, Icon: a.Icon, ImageURL: a.ImageURL, VideoURL: a.VideoURL,
 	}
 }
 

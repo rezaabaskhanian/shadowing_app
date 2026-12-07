@@ -6,6 +6,8 @@ export interface HabitActivity {
   name_en: string;
   name_fa: string;
   icon: string;
+  image_url?: string;
+  video_url?: string;
 }
 
 export interface HabitDialogueLine {

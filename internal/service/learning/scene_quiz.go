@@ -2,7 +2,9 @@ package learningservice
 
 import (
 	"context"
+	"fmt"
 	"math/rand"
+	"strings"
 
 	"shadowing-backend/internal/pkg/richerror"
 	"shadowing-backend/internal/service/learning/dto"
@@ -14,8 +16,7 @@ import (
 // حداکثر ۳ گزینه‌ی غلط). اگر صحنه/دیتابیس محتوای کافی برای این تعداد گزینه
 // نداشته باشد، سوال با گزینه‌های کمتر ساخته می‌شود، نه اینکه کلا حذف شود.
 const (
-	maxQuizQuestions = 5
-	maxQuizOptions   = 4
+	maxQuizOptions = 4
 )
 
 // GenerateSceneQuiz چند سوال چهارگزینه‌ی درک شنیداری از روی دیالوگ‌های
@@ -35,19 +36,32 @@ func (s Service) GenerateSceneQuiz(ctx context.Context, sceneID string) ([]dto.Q
 		dialogueID  string
 		original    string
 		translation string
+		prompt      string
 	}
 
+	englishMode := isB1OrHigher(string(scene.Difficulty))
 	var candidates []candidate
 	for _, h := range scene.Hotspots {
+		prevOriginal := ""
 		for _, d := range h.Dialogues {
 			if d.OriginalText == "" || d.Translation == "" {
 				continue
+			}
+			promptText := d.Translation
+			if englishMode {
+				if prevOriginal != "" {
+					promptText = fmt.Sprintf("What is the best reply to:\n\"%s\"", prevOriginal)
+				} else {
+					promptText = fmt.Sprintf("How would you start this conversation?\nHint: %s", maskSentenceHint(d.OriginalText))
+				}
 			}
 			candidates = append(candidates, candidate{
 				dialogueID:  string(d.ID),
 				original:    d.OriginalText,
 				translation: d.Translation,
+				prompt:      promptText,
 			})
+			prevOriginal = d.OriginalText
 		}
 	}
 
@@ -55,21 +69,16 @@ func (s Service) GenerateSceneQuiz(ctx context.Context, sceneID string) ([]dto.Q
 		return []dto.QuizQuestion{}, nil
 	}
 
-	rand.Shuffle(len(candidates), func(i, j int) { candidates[i], candidates[j] = candidates[j], candidates[i] })
-	if len(candidates) > maxQuizQuestions {
-		candidates = candidates[:maxQuizQuestions]
-	}
-
-	// یک استخر مشترک از گزینه‌های غلط برای کل کوئیز کافی است — نیازی به
-	// یک کوئری جدا برای هر سوال نیست.
-	pool, err := s.repo.RandomDialogueTexts(ctx, sceneID, string(scene.Difficulty), maxQuizQuestions*8)
+	// کل دیالوگ‌های صحنه به ترتیب در سوال و جواب می‌آیند تا کاربر کل مکالمه را مرور کند
+	poolLimit := len(candidates)*(maxQuizOptions-1) + 12
+	pool, err := s.repo.RandomDialogueTexts(ctx, sceneID, string(scene.Difficulty), poolLimit)
 	if err != nil {
 		return nil, richerror.New(op).WithErr(err)
 	}
 	// اگر هم‌سطح‌ها کم بودند (مثلاً فقط چند صحنه در این سطح هست)، از هر سطحی
 	// تکمیل می‌کنیم تا سوال‌ها گزینه‌ی کافی داشته باشند.
 	if len(pool) < len(candidates)*(maxQuizOptions-1) {
-		more, err := s.repo.RandomDialogueTexts(ctx, sceneID, "", maxQuizQuestions*8)
+		more, err := s.repo.RandomDialogueTexts(ctx, sceneID, "", poolLimit)
 		if err != nil {
 			return nil, richerror.New(op).WithErr(err)
 		}
@@ -101,12 +110,29 @@ func (s Service) GenerateSceneQuiz(ctx context.Context, sceneID string) ([]dto.Q
 
 		questions = append(questions, dto.QuizQuestion{
 			DialogueID: c.dialogueID,
-			Prompt:     c.translation,
+			Prompt:     c.prompt,
 			Options:    options,
 		})
 	}
 
 	return questions, nil
+}
+
+func isB1OrHigher(diff string) bool {
+	switch strings.ToLower(strings.TrimSpace(diff)) {
+	case "intermediate", "advanced", "proficient":
+		return true
+	default:
+		return false
+	}
+}
+
+func maskSentenceHint(text string) string {
+	words := strings.Fields(text)
+	if len(words) <= 2 {
+		return "..."
+	}
+	return fmt.Sprintf("%s ... %s", words[0], words[len(words)-1])
 }
 
 // CheckSceneQuizAnswers پاسخ‌های ارسالی را با متن واقعیِ دیالوگ‌ها مقایسه

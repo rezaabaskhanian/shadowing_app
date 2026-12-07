@@ -36,6 +36,7 @@ interface SceneIntroScreenProps {
   onEnterScene: () => void;
   onOpenGuide?: () => void;
   onOpenWarmUp?: () => void;
+  onOpenLanguageLab?: () => void;
   /** وضعیت دانلود صدای جمله‌ها؛ تا finished نشده دکمه‌ی ورود منتظر می‌ماند. */
   audioPrep: { done: number; total: number; failed: number; finished: boolean };
   onRetryAudio: () => void;
@@ -249,6 +250,7 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
   onEnterScene,
   onOpenGuide,
   onOpenWarmUp,
+  onOpenLanguageLab,
   audioPrep,
   onRetryAudio,
   loadFailed,
@@ -638,6 +640,31 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
             style={rtl ? { transform: [{ rotate: '180deg' }] } : undefined}
           />
         </TouchableOpacity>
+
+        {!!onOpenLanguageLab && !isLocked && (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.warmUpBanner, row, { borderColor: '#C7D2FE', backgroundColor: '#EEF2FF' }]}
+            onPress={onOpenLanguageLab}
+          >
+            <View style={[styles.warmUpIconCircle, { backgroundColor: '#E0E7FF' }]}>
+              <Sparkles size={18} color="#4F46E5" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.warmUpTitle, tr, { color: '#1E1B4B' }]}>
+                {t('labSceneBannerTitle')}
+              </Text>
+              <Text style={[styles.warmUpText, tr]}>
+                {t('labSceneBannerSub')}
+              </Text>
+            </View>
+            <ChevronLeft
+              size={16}
+              color="#9CA3AF"
+              style={rtl ? { transform: [{ rotate: '180deg' }] } : undefined}
+            />
+          </TouchableOpacity>
+        )}
 
         {/* Dialogue Preview */}
         <Text style={[styles.conversationsLabel, tr]}>{t('dialoguePreview')}</Text>

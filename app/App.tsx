@@ -21,6 +21,7 @@ import { Toast } from './src/components/Toast';
 import { OnboardingScreens } from './src/screens/OnboardingScreens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { track, trackAppOpen, trackScreen } from './src/services/analytics';
+import { NativeNotificationService } from './src/services/NativeNotificationService';
 import { stopAllAudio } from './src/services/audio/trackPlayerSetup';
 
 type OnboardingGateStatus = 'checking' | 'show' | 'hide';
@@ -71,6 +72,15 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
     }
   };
 
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    return NativeNotificationService.subscribeNotificationTaps((screen) => {
+      if (navigationRef.isReady()) {
+        navigationRef.navigate(screen as never);
+      }
+    });
+  }, [isAuthenticated]);
+
   if (showSplash || isRestoring || onboardingStatus === 'checking') {
     return (
       <>
@@ -85,7 +95,10 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
       <>
         <StatusBar barStyle="dark-content" />
         <OnboardingScreens
-          onDone={completeOnboarding}
+          onDone={() => {
+            setOpenDemoOnAuth(true);
+            completeOnboarding();
+          }}
           onTryDemo={() => {
             setOpenDemoOnAuth(true);
             completeOnboarding();

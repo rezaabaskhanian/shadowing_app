@@ -416,6 +416,25 @@ export const GoalPlanScreen: React.FC = () => {
                 <Play size={16} color={COLORS.white} fill={COLORS.white} />
                 <Text style={cine.startBtnText}>{t('goalPlanStartToday')}</Text>
               </View>
+              {!!today.scene_id && (
+                <TouchableOpacity
+                  style={{
+                    marginTop: 8,
+                    paddingVertical: 9,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: '#DDD6FE',
+                    backgroundColor: '#F5F3FF',
+                    alignItems: 'center',
+                  }}
+                  activeOpacity={0.85}
+                  onPress={() => navigation.navigate('LanguageLab', { scenarioId: today.scene_id })}
+                >
+                  <Text style={{ fontFamily: FONT_FAMILY.bold, fontSize: 12, color: '#6D28D9' }}>
+                    {rtl ? '✨ تمرین هرم جمله در آزمایشگاه زبان' : '✨ Drill in Language Lab'}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
           </TouchableOpacity>
         ) : (

@@ -48,6 +48,121 @@ export { HomeScreen } from './Home';
 
 type CategoryFilter = ScenarioCategory | 'all';
 type LevelFilter = string | 'all';
+type CollectionId =
+  | 'cafe'
+  | 'migration'
+  | 'hotel'
+  | 'study'
+  | 'travel'
+  | 'shopping'
+  | 'work'
+  | 'health'
+  | 'restaurant'
+  | 'social';
+type CollectionFilter = CollectionId | 'all';
+
+const LEVEL_SORT_ORDER: Record<string, number> = {
+  starter: 0,
+  beginner: 1,
+  intermediate: 2,
+  advanced: 3,
+  proficient: 4,
+};
+
+interface ThematicCollectionDef {
+  id: CollectionId;
+  emoji: string;
+  labelKey:
+    | 'collectionCafe'
+    | 'collectionMigration'
+    | 'collectionHotel'
+    | 'collectionStudy'
+    | 'collectionTravel'
+    | 'collectionShopping'
+    | 'collectionWork'
+    | 'collectionHealth'
+    | 'collectionRestaurant'
+    | 'collectionSocial';
+  keywords: string[];
+  categories?: string[];
+  excludeKeywords?: string[];
+}
+
+const THEMATIC_COLLECTIONS: ThematicCollectionDef[] = [
+  {
+    id: 'cafe',
+    emoji: '☕',
+    labelKey: 'collectionCafe',
+    keywords: ['cafe', 'coffee', 'tea or coffee'],
+  },
+  {
+    id: 'migration',
+    emoji: '✈️',
+    labelKey: 'collectionMigration',
+    categories: ['migration'],
+    keywords: ['migration', 'apartment', 'immigration', 'landlord', 'city office', 'bank account'],
+  },
+  {
+    id: 'hotel',
+    emoji: '🏨',
+    labelKey: 'collectionHotel',
+    keywords: ['hotel', 'concierge', 'check-out'],
+  },
+  {
+    id: 'study',
+    emoji: '🎓',
+    labelKey: 'collectionStudy',
+    categories: ['education'],
+    keywords: ['study', 'university', 'campus', 'library', 'professor', 'seminar', 'ielts', 'lecture', 'teacher'],
+  },
+  {
+    id: 'travel',
+    emoji: '🌍',
+    labelKey: 'collectionTravel',
+    categories: ['travel'],
+    keywords: ['airport', 'flight', 'tour', 'museum', 'taxi', 'train', 'beach', 'bus stop', 'directions'],
+    excludeKeywords: ['hotel', 'concierge', 'check-out'],
+  },
+  {
+    id: 'shopping',
+    emoji: '🛍️',
+    labelKey: 'collectionShopping',
+    keywords: ['shopping', 'supermarket', 'market', 'clothes', 'mall', 'warranty', 'bargaining'],
+  },
+  {
+    id: 'work',
+    emoji: '💼',
+    labelKey: 'collectionWork',
+    categories: ['career'],
+    keywords: ['meeting', 'interview', 'office', 'salary', 'work', 'colleague', 'feedback', 'job'],
+  },
+  {
+    id: 'health',
+    emoji: '🏥',
+    labelKey: 'collectionHealth',
+    keywords: ['clinic', 'doctor', 'pharmacy', 'hospital', 'dentist', 'hurt', 'ill', 'medicine'],
+  },
+  {
+    id: 'restaurant',
+    emoji: '🍽️',
+    labelKey: 'collectionRestaurant',
+    keywords: ['restaurant', 'dinner', 'lunch', 'pizza', 'kitchen', 'cooking'],
+  },
+  {
+    id: 'social',
+    emoji: '🎭',
+    labelKey: 'collectionSocial',
+    categories: ['social'],
+    keywords: ['theatre', 'film', 'gallery', 'festival', 'birthday', 'party', 'friend'],
+  },
+];
+
+const matchesCollection = (scenario: { title: string; category?: string }, def: ThematicCollectionDef): boolean => {
+  const titleLower = scenario.title.toLowerCase();
+  if (def.excludeKeywords?.some((k) => titleLower.includes(k))) return false;
+  if (def.categories?.includes(categoryKey(scenario.category))) return true;
+  return def.keywords.some((k) => titleLower.includes(k));
+};
 
 // دسته‌بندی‌های قدیمی متن آزاد بودند؛ «Shop» و «shop » باید یک دسته حساب شوند.
 const categoryKey = (c?: string) => (c || '').trim().toLowerCase();
@@ -97,6 +212,7 @@ export const ScenesScreen = () => {
   const rtl = language === 'fa';
   const [activeCategory, setActiveCategory] = React.useState<CategoryFilter>('all');
   const [activeLevel, setActiveLevel] = React.useState<LevelFilter>('all');
+  const [activeCollection, setActiveCollection] = React.useState<CollectionFilter>('all');
   const [searchQuery, setSearchQuery] = React.useState('');
 
   // هر بار که این تب باز می‌شود، لیستی که کهنه (بیش از staleTime) شده دوباره
@@ -111,7 +227,8 @@ export const ScenesScreen = () => {
           setSearchQuery('');
           return true;
         }
-        if (activeCategory !== 'all' || activeLevel !== 'all') {
+        if (activeCollection !== 'all' || activeCategory !== 'all' || activeLevel !== 'all') {
+          setActiveCollection('all');
           setActiveCategory('all');
           setActiveLevel('all');
           return true;
@@ -122,7 +239,7 @@ export const ScenesScreen = () => {
 
       const subscription = BackHandler.addEventListener('hardwareBackPress', onBackPress);
       return () => subscription.remove();
-    }, [queryClient, searchQuery, activeCategory, activeLevel, navigation])
+    }, [queryClient, searchQuery, activeCollection, activeCategory, activeLevel, navigation])
   );
 
   // رسیدن از جای دیگر اپ (مثلاً زدن روی دسته‌ی کارت خانه) با دسته‌ی از پیش
@@ -131,6 +248,7 @@ export const ScenesScreen = () => {
   React.useEffect(() => {
     if (paramCategory) {
       setActiveCategory(categoryKey(paramCategory));
+      setActiveCollection('all');
       setActiveLevel('all');
       setSearchQuery('');
       // پارامتر مصرف شد؛ پاکش می‌کنیم تا زدن دوباره‌ی همان دسته هم اثر کند.
@@ -173,15 +291,32 @@ export const ScenesScreen = () => {
     ];
   }, [regularScenes, t]);
 
-  const filteredScenes = regularScenes.filter((scenario) => {
-    if (activeCategory !== 'all' && categoryKey(scenario.category) !== activeCategory) return false;
-    if (activeLevel !== 'all' && scenario.level !== activeLevel) return false;
-    const q = searchQuery.trim().toLowerCase();
-    if (q && !scenario.title.toLowerCase().includes(q) && !(scenario.description || '').toLowerCase().includes(q)) {
-      return false;
-    }
-    return true;
-  });
+  const collectionsWithCounts = React.useMemo(() => {
+    return THEMATIC_COLLECTIONS.map((def) => ({
+      ...def,
+      count: regularScenes.filter((s) => matchesCollection(s, def)).length,
+    })).filter((c) => c.count > 0);
+  }, [regularScenes]);
+
+  const filteredScenes = React.useMemo(() => {
+    const activeDef = activeCollection === 'all' ? undefined : THEMATIC_COLLECTIONS.find((c) => c.id === activeCollection);
+    const list = regularScenes.filter((scenario) => {
+      if (activeDef && !matchesCollection(scenario, activeDef)) return false;
+      if (activeCategory !== 'all' && categoryKey(scenario.category) !== activeCategory) return false;
+      if (activeLevel !== 'all' && scenario.level !== activeLevel) return false;
+      const q = searchQuery.trim().toLowerCase();
+      if (q && !scenario.title.toLowerCase().includes(q) && !(scenario.description || '').toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+    if (!activeDef) return list;
+    return [...list].sort(
+      (a, b) =>
+        (LEVEL_SORT_ORDER[(a.level || '').toLowerCase()] ?? 99) -
+        (LEVEL_SORT_ORDER[(b.level || '').toLowerCase()] ?? 99)
+    );
+  }, [regularScenes, activeCollection, activeCategory, activeLevel, searchQuery]);
 
   return (
     // FlatList به‌جای ScrollView: با صدها صحنه، ساختن همه‌ی کارت‌ها (هر کدام با عکس) در یک
@@ -229,6 +364,43 @@ export const ScenesScreen = () => {
               </TouchableOpacity>
             )}
           </View>
+
+          {!loading && collectionsWithCounts.length > 0 && (
+            <View style={styles.collectionsSection}>
+              <Text style={[styles.collectionsHeading, !rtl && styles.textLeft]}>
+                {t('thematicCollectionsTitle')}
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={[styles.collectionsRow, rtl && styles.rowReverse, styles.filterGrow]}
+              >
+                {collectionsWithCounts.map((col) => {
+                  const on = activeCollection === col.id;
+                  return (
+                    <TouchableOpacity
+                      key={col.id}
+                      style={[styles.collectionCard, on && styles.collectionCardActive]}
+                      onPress={() => {
+                        setActiveCollection(on ? 'all' : col.id);
+                        setActiveCategory('all');
+                      }}
+                    >
+                      <Text style={styles.collectionEmoji}>{col.emoji}</Text>
+                      <View style={rtl ? styles.collectionTextRtl : undefined}>
+                        <Text style={[styles.collectionTitle, on && styles.collectionTitleActive]}>
+                          {t(col.labelKey)}
+                        </Text>
+                        <Text style={[styles.collectionCount, on && styles.collectionCountActive]}>
+                          {t('collectionCount').replace('{count}', String(col.count))}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
 
           {/* دو ردیف فیلتر: بالا سطح، زیرش موضوع؛ هر ردیف «همه» دارد و فقط یک انتخاب. */}
           {!loading && levels.length > 2 && (
@@ -1063,6 +1235,58 @@ const styles = StyleSheet.create({
   categoryChipActive: { backgroundColor: '#FFF0E8', borderColor: COLORS.primary },
   categoryChipText: { color: COLORS.textSecondary, fontFamily: FONT_FAMILY.semiBold, fontSize: 13 },
   categoryChipTextActive: { color: COLORS.primary },
+  collectionsSection: {
+    marginBottom: 14,
+  },
+  collectionsHeading: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 15,
+    textAlign: 'right',
+    marginBottom: 8,
+  },
+  collectionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  collectionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: CARD_BORDER,
+  },
+  collectionCardActive: {
+    backgroundColor: '#FFF0E8',
+    borderColor: COLORS.primary,
+  },
+  collectionEmoji: {
+    fontSize: 20,
+  },
+  collectionTextRtl: {
+    alignItems: 'flex-end',
+  },
+  collectionTitle: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 13,
+  },
+  collectionTitleActive: {
+    color: COLORS.primary,
+  },
+  collectionCount: {
+    color: COLORS.textSecondary,
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  collectionCountActive: {
+    color: COLORS.primary,
+  },
   emptyCategoryText: {
     color: COLORS.textSecondary,
     fontFamily: FONT_FAMILY.regular,

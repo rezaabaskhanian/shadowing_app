@@ -15,6 +15,7 @@ import { useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   Bell,
   BookOpen,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -113,6 +114,8 @@ export const AppDrawer = ({
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   const [libraryExpanded, setLibraryExpanded] = useState(false);
   const [remindersExpanded, setRemindersExpanded] = useState(false);
+  const [levelExpanded, setLevelExpanded] = useState(false);
+  const [goalExpanded, setGoalExpanded] = useState(false);
 
   // انتخاب سطح بالاتر از نتیجه‌ی تست مجاز است (محدودیت سطح آموزشی است نه
   // پولی)، فقط یک هشدار کوتاه می‌دهیم.
@@ -291,19 +294,70 @@ export const AppDrawer = ({
               activeOpacity={0.7}
               onPress={() => go('GoalMap', { openedAt: Date.now() })}
             >
-              <View style={styles.neutralIconWrap}>
-                <MapIcon color="#475569" size={18} />
+              <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
+                <MapIcon color={COLORS.primary} size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('goalMapDrawer')}</Text>
             </TouchableOpacity>
 
+            <TouchableOpacity
+              style={[styles.row, rtl && styles.rowReverse]}
+              activeOpacity={0.7}
+              onPress={() => go('LanguageLab')}
+            >
+              <View style={styles.neutralIconWrap}>
+                <Sparkles color="#475569" size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>{t('languageLabDrawer')}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.row, rtl && styles.rowReverse]}
+              activeOpacity={0.7}
+              onPress={() => go('ActiveRecall', { openedAt: Date.now() })}
+            >
+              <View style={styles.neutralIconWrap}>
+                <Zap color="#475569" size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>{t('activeRecallTitle')}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.row, rtl && styles.rowReverse]}
+              activeOpacity={0.7}
+              onPress={() => go('FourThousandWords')}
+            >
+              <View style={styles.neutralIconWrap}>
+                <BookMarked color="#475569" size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>
+                {rtl ? 'آموزش ۴۰۰۰ کلمه' : '4000 Essential Words'}
+              </Text>
+            </TouchableOpacity>
+
+            {available.podcasts && (
+              <TouchableOpacity
+                style={[styles.row, rtl && styles.rowReverse]}
+                activeOpacity={0.7}
+                onPress={() => go('PodcastList')}
+              >
+                <View style={styles.neutralIconWrap}>
+                  <Headphones color="#475569" size={18} />
+                </View>
+                <Text style={[styles.rowText, ta]}>{t('podcastTitle')}</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* ادغام‌شده در مسیر هدف (GoalMap)
             <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('GoalPlan')}>
               <View style={styles.neutralIconWrap}>
                 <Flag color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('goalPlanTitle')}</Text>
             </TouchableOpacity>
+            */}
 
+            {/* موقتاً غیرفعال شده: صحبت با AI
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
               activeOpacity={0.7}
@@ -314,13 +368,16 @@ export const AppDrawer = ({
               </View>
               <Text style={[styles.rowText, ta]}>{t('drawerConversationTitle')}</Text>
             </TouchableOpacity>
+            */}
 
+            {/* موقتاً غیرفعال شده برای خلوت‌شدن دراور
             <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('RoleplayList')}>
               <View style={styles.neutralIconWrap}>
                 <Drama color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('roleplayTitle')}</Text>
             </TouchableOpacity>
+            */}
 
             {onOpenPlacementTest && (
               <TouchableOpacity
@@ -361,30 +418,8 @@ export const AppDrawer = ({
 
             {libraryExpanded && (
               <>
-                <TouchableOpacity
-                  style={[styles.row, rtl && styles.rowReverse]}
-                  activeOpacity={0.7}
-                  onPress={() => go('FourThousandWords')}
-                >
-                  <View style={styles.neutralIconWrap}>
-                    <BookMarked color="#475569" size={18} />
-                  </View>
-                  <Text style={[styles.rowText, ta]}>
-                    {rtl ? 'آموزش ۴۰۰۰ کلمه' : '4000 Essential Words'}
-                  </Text>
-                </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[styles.row, rtl && styles.rowReverse]}
-                  activeOpacity={0.7}
-                  onPress={() => go('ActiveRecall', { openedAt: Date.now() })}
-                >
-                  <View style={styles.neutralIconWrap}>
-                    <Zap color="#475569" size={18} />
-                  </View>
-                  <Text style={[styles.rowText, ta]}>{t('activeRecallTitle')}</Text>
-                </TouchableOpacity>
-
+                {/* موقتاً غیرفعال شده برای تمرکز روی ابزارهای اصلی
                 <TouchableOpacity
                   style={[styles.row, rtl && styles.rowReverse]}
                   activeOpacity={0.7}
@@ -395,6 +430,7 @@ export const AppDrawer = ({
                   </View>
                   <Text style={[styles.rowText, ta]}>{t('customSceneDrawer')}</Text>
                 </TouchableOpacity>
+                */}
 
                 <TouchableOpacity
                   style={[styles.row, rtl && styles.rowReverse]}
@@ -447,19 +483,7 @@ export const AppDrawer = ({
                   <Text style={[styles.rowText, ta]}>{t('songTitle')}</Text>
                 </TouchableOpacity>
 
-                {available.podcasts && (
-                  <TouchableOpacity
-                    style={[styles.row, rtl && styles.rowReverse]}
-                    activeOpacity={0.7}
-                    onPress={() => go('PodcastList')}
-                  >
-                    <View style={styles.neutralIconWrap}>
-                      <Headphones color="#475569" size={18} />
-                    </View>
-                    <Text style={[styles.rowText, ta]}>{t('podcastTitle')}</Text>
-                  </TouchableOpacity>
-                )}
-
+                {/* داخل خود بخش پادکست در دسترس است
                 {available.podcasts && (
                   <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('DictationList')}>
                     <View style={styles.neutralIconWrap}>
@@ -468,7 +492,9 @@ export const AppDrawer = ({
                     <Text style={[styles.rowText, ta]}>{t('dictationTitle')}</Text>
                   </TouchableOpacity>
                 )}
+                */}
 
+                {/* موقتاً غیرفعال شده: نوشتن داستان کوتاه
                 {available.writing && (
                   <TouchableOpacity
                     style={[styles.row, rtl && styles.rowReverse]}
@@ -481,7 +507,9 @@ export const AppDrawer = ({
                     <Text style={[styles.rowText, ta]}>{t('writingTitle')}</Text>
                   </TouchableOpacity>
                 )}
+                */}
 
+                {/* موقتاً غیرفعال شده برای خلوت‌شدن دراور
                 <TouchableOpacity style={[styles.row, rtl && styles.rowReverse]} activeOpacity={0.7} onPress={() => go('InterviewList')}>
                   <View style={styles.neutralIconWrap}>
                     <Briefcase color="#475569" size={18} />
@@ -510,12 +538,13 @@ export const AppDrawer = ({
                     <Text style={[styles.rowText, ta]}>{t('topicSpeakingTitle')}</Text>
                   </TouchableOpacity>
                 )}
+                */}
               </>
             )}
 
             <View style={styles.dividerLine} />
 
-            {/* آکاردئون یادآوری‌ها و اعلان‌ها */}
+            {/* تنظیمات یادآوری در تب تنظیمات قرار دارد — از دراور مخفی شد
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
               activeOpacity={0.75}
@@ -582,6 +611,7 @@ export const AppDrawer = ({
                 </View>
               </>
             )}
+            */}
 
             <Text style={[styles.groupTitle, ta]}>{t('drawerGroupSupport')}</Text>
 
@@ -592,6 +622,7 @@ export const AppDrawer = ({
               <Text style={[styles.rowText, ta]}>{t('submitSceneTitle')}</Text>
             </TouchableOpacity>
 
+            {/* ادغام‌شده در بخش پیشنهاد صحنه بالا
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
               activeOpacity={0.7}
@@ -602,6 +633,7 @@ export const AppDrawer = ({
               </View>
               <Text style={[styles.rowText, ta]}>{t('habitSuggestTopic')}</Text>
             </TouchableOpacity>
+            */}
 
             <TouchableOpacity
               style={[styles.row, rtl && styles.rowReverse]}
@@ -616,96 +648,147 @@ export const AppDrawer = ({
 
           <View style={styles.dividerLine} />
 
-          {/* سطح من: کاربر می‌تواند نتیجه‌ی تست تعیین سطح را دستی عوض کند (تست
-              ممکن است اشتباه کند). سطح تعیین می‌کند کدام صحنه‌ها دیده شوند. */}
+          {/* سطح من: ردیف جمع‌وجور با قابلیت بازشدن برای تغییر دستی */}
           {myLevel && (
             <View style={styles.goalRow}>
-              <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
+              <TouchableOpacity
+                style={[styles.streakReminderRow, rtl && styles.rowReverse]}
+                activeOpacity={0.75}
+                onPress={() => setLevelExpanded((v) => !v)}
+              >
                 <View style={[styles.rowIconWrap, { backgroundColor: COLORS.primaryLight }]}>
                   <GraduationCap color={COLORS.primary} size={18} />
                 </View>
                 <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
                   <Text style={[styles.rowText, ta]}>{t('myLevelTitle')}</Text>
                   <Text style={[styles.streakReminderSub, ta]}>
-                    {myLevel.source === 'manual'
-                      ? t('myLevelSourceManual')
-                      : myLevel.source === 'test'
-                      ? t('myLevelSourceTest')
-                      : t('myLevelSourceDefault')}
-                    {myLevel.source === 'manual' && myLevel.test_scene_level
-                      ? ` · ${t('myLevelTestResult').replace(
-                          '{level}',
-                          t(SCENE_LEVELS.find((l) => l.id === myLevel.test_scene_level)!.labelKey)
-                        )}`
-                      : ''}
+                    {myLevel.scene_level
+                      ? t(SCENE_LEVELS.find((l) => l.id === myLevel.scene_level)?.labelKey || 'levelBeginner')
+                      : t('myLevelAll')}
                   </Text>
                 </View>
-              </View>
-              <View style={[styles.goalPillGroup, rtl && styles.rowReverse]}>
-                {SCENE_LEVELS.map((opt) => (
-                  <TouchableOpacity
-                    key={opt.id}
-                    style={[styles.goalPill, myLevel.scene_level === opt.id && styles.goalPillActive]}
-                    activeOpacity={0.7}
-                    disabled={savingLevel}
-                    onPress={() => changeLevel(opt.id)}
-                  >
-                    <Text
-                      style={[styles.goalPillText, myLevel.scene_level === opt.id && styles.goalPillTextActive]}
-                    >
-                      {t(opt.labelKey)}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-              {myLevel.source === 'manual' && myLevel.test_scene_level ? (
-                <TouchableOpacity disabled={savingLevel} onPress={() => changeLevel('')} hitSlop={8}>
-                  <Text style={[styles.levelResetLink, ta]}>{t('myLevelResetToTest')}</Text>
-                </TouchableOpacity>
-              ) : null}
+                {levelExpanded ? (
+                  <ChevronUp color={COLORS.muted} size={18} />
+                ) : (
+                  <ChevronDown color={COLORS.muted} size={18} />
+                )}
+              </TouchableOpacity>
+              {levelExpanded && (
+                <>
+                  <View style={[styles.choiceGrid, rtl && styles.rowReverse]}>
+                    {SCENE_LEVELS.map((opt) => {
+                      const active = myLevel.scene_level === opt.id;
+                      return (
+                        <TouchableOpacity
+                          key={opt.id}
+                          style={[
+                            styles.choiceTile,
+                            rtl && styles.rowReverse,
+                            active && styles.choiceTileLevelActive,
+                          ]}
+                          activeOpacity={0.75}
+                          disabled={savingLevel}
+                          onPress={() => changeLevel(opt.id)}
+                        >
+                          <Text
+                            style={[
+                              styles.choiceTileText,
+                              ta,
+                              active && styles.choiceTileTextLevelActive,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {t(opt.labelKey)}
+                          </Text>
+                          {active && <Check color={COLORS.primary} size={14} />}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                  {myLevel.source === 'manual' && myLevel.test_scene_level ? (
+                    <TouchableOpacity disabled={savingLevel} onPress={() => changeLevel('')} hitSlop={8}>
+                      <Text style={[styles.levelResetLink, ta]}>{t('myLevelResetToTest')}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </>
+              )}
             </View>
           )}
 
           <View style={styles.dividerLine} />
 
-          {/* هدف یادگیری اختیاری — فقط برای اولویت‌دهیِ نرم به انتخاب صحنه در
-              Today's Mission، نه فیلتر. توگل نیست چون تک‌انتخابی از چند
-              گزینه‌ی ثابت است، عیناً هم‌الگوی contentSource در تنظیمات نوتیف. */}
+          {/* هدف یادگیری اختیاری — ردیف جمع‌وجور با قابلیت بازشدن */}
           <View style={styles.goalRow}>
-            <View style={[styles.streakReminderRow, rtl && styles.rowReverse]}>
+            <TouchableOpacity
+              style={[styles.streakReminderRow, rtl && styles.rowReverse]}
+              activeOpacity={0.75}
+              onPress={() => setGoalExpanded((v) => !v)}
+            >
               <View style={[styles.rowIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
                 <Compass color={COLORS.tertiary} size={18} />
               </View>
               <View style={[styles.flex1, rtl ? styles.alignEnd : styles.alignStart]}>
                 <Text style={[styles.rowText, ta]}>{t('learningGoalTitle')}</Text>
-                <Text style={[styles.streakReminderSub, ta]}>{t('learningGoalSub')}</Text>
+                <Text style={[styles.streakReminderSub, ta]}>
+                  {learningGoal === 'Migration'
+                    ? t('learningGoalMigration')
+                    : learningGoal === 'Travel'
+                    ? t('learningGoalTravel')
+                    : learningGoal === 'Work'
+                    ? t('learningGoalWork')
+                    : learningGoal === 'Daily Life'
+                    ? t('learningGoalDailyLife')
+                    : learningGoal === 'Study'
+                    ? t('learningGoalStudy')
+                    : t('learningGoalNone')}
+                </Text>
               </View>
-            </View>
-            <View style={[styles.goalPillGroup, rtl && styles.rowReverse]}>
-              {(
-                [
-                  { id: '', label: t('learningGoalNone') },
-                  { id: 'Migration', label: t('learningGoalMigration') },
-                  { id: 'Travel', label: t('learningGoalTravel') },
-                  { id: 'Work', label: t('learningGoalWork') },
-                  { id: 'Daily Life', label: t('learningGoalDailyLife') },
-                  { id: 'Study', label: t('learningGoalStudy') },
-                ] as { id: LearningGoal; label: string }[]
-              ).map((opt) => (
-                <TouchableOpacity
-                  key={opt.id}
-                  style={[styles.goalPill, learningGoal === opt.id && styles.goalPillActive]}
-                  activeOpacity={0.7}
-                  onPress={() => setLearningGoal(opt.id)}
-                >
-                  <Text
-                    style={[styles.goalPillText, learningGoal === opt.id && styles.goalPillTextActive]}
-                  >
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </View>
+              {goalExpanded ? (
+                <ChevronUp color={COLORS.muted} size={18} />
+              ) : (
+                <ChevronDown color={COLORS.muted} size={18} />
+              )}
+            </TouchableOpacity>
+            {goalExpanded && (
+              <View style={[styles.choiceGrid, rtl && styles.rowReverse]}>
+                {(
+                  [
+                    { id: '', label: t('learningGoalNone') },
+                    { id: 'Migration', label: t('learningGoalMigration') },
+                    { id: 'Travel', label: t('learningGoalTravel') },
+                    { id: 'Work', label: t('learningGoalWork') },
+                    { id: 'Daily Life', label: t('learningGoalDailyLife') },
+                    { id: 'Study', label: t('learningGoalStudy') },
+                  ] as { id: LearningGoal; label: string }[]
+                ).map((opt) => {
+                  const active = learningGoal === opt.id;
+                  return (
+                    <TouchableOpacity
+                      key={opt.id}
+                      style={[
+                        styles.choiceTile,
+                        rtl && styles.rowReverse,
+                        active && styles.choiceTileGoalActive,
+                      ]}
+                      activeOpacity={0.75}
+                      onPress={() => setLearningGoal(opt.id)}
+                    >
+                      <Text
+                        style={[
+                          styles.choiceTileText,
+                          ta,
+                          active && styles.choiceTileTextGoalActive,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {opt.label}
+                      </Text>
+                      {active && <Check color={COLORS.tertiary} size={14} />}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
           </View>
 
           <View style={styles.dividerLine} />
@@ -875,26 +958,50 @@ const styles = StyleSheet.create({
   },
   levelResetLink: {
     color: COLORS.primary,
-    fontSize: 13,
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
     marginTop: 10,
   },
-  goalPillGroup: {
+  choiceGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'space-between',
     gap: 8,
     marginTop: 8,
   },
-  goalPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: BORDER_RADIUS.full, borderWidth: 1, borderColor: '#E6E3DC', backgroundColor: COLORS.white },
-  goalPillActive: {
+  choiceTile: {
+    width: '48%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+    paddingHorizontal: 11,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#EAE6DF',
+    backgroundColor: '#FAF9F6',
+  },
+  choiceTileLevelActive: {
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryLight,
+  },
+  choiceTileGoalActive: {
     borderColor: COLORS.tertiary,
     backgroundColor: COLORS.tertiaryLight,
   },
-  goalPillText: {
+  choiceTileText: {
+    flex: 1,
     color: COLORS.textSecondary,
     fontFamily: FONT_FAMILY.medium,
-    fontSize: 12,
+    fontSize: 12.5,
   },
-  goalPillTextActive: {
+  choiceTileTextLevelActive: {
+    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.semiBold,
+  },
+  choiceTileTextGoalActive: {
     color: COLORS.tertiary,
+    fontFamily: FONT_FAMILY.semiBold,
   },
 });

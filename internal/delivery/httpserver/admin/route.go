@@ -130,4 +130,8 @@ func (h Handler) SetAdminRoutes(e *echo.Echo) {
 	g.POST("/landing-faqs", h.CreateLandingFAQ)
 	g.PUT("/landing-faqs/:id", h.UpdateLandingFAQ)
 	g.DELETE("/landing-faqs/:id", h.DeleteLandingFAQ)
+
+	// موقعیت‌های واقعی (عادت زبانی): لیست + آپلود عکس و ویدیوی آموزشی ۲۰ ثانیه‌ای
+	g.GET("/habit-activities", h.ListHabitActivities)
+	g.PUT("/habit-activities/:id", h.UpdateHabitActivityMedia)
 }

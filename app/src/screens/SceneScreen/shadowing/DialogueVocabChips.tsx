@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Check, Layers, Plus } from 'lucide-react-native';
+import { BookOpen, Check, Layers, Plus } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { useVocab } from '../../../data/VocabContext';
 import type { WordEntry } from '../../../data/scenarios';
+import { WordDictionaryModal } from '../../../components/WordDictionaryModal';
 
 /**
  * لغت‌های همین جمله (که از API می‌آیند) را زیر جمله نشان می‌دهد: هر چیپ شامل
@@ -23,6 +24,7 @@ export const DialogueVocabChips: React.FC<{
 }> = ({ words, onOpenLeitner, accentColor, accentLightColor, rtl = false, t }) => {
   const row = rtl && styles.rowReverse;
   const { has, add, remove, box } = useVocab();
+  const [lookupWord, setLookupWord] = useState<string | null>(null);
 
   if (!words || words.length === 0) return null;
 
@@ -37,6 +39,7 @@ export const DialogueVocabChips: React.FC<{
               activeOpacity={0.8}
               style={[styles.vocabChip, row, added ? styles.vocabChipAdded : null]}
               onPress={() => (added ? remove(w.word) : add(w))}
+              onLongPress={() => setLookupWord(w.word)}
             >
               {added ? (
                 <Check size={13} color={COLORS.tertiary} />
@@ -47,10 +50,24 @@ export const DialogueVocabChips: React.FC<{
                 {w.word}
               </Text>
               <Text style={styles.vocabChipMeaning}>{w.meaning}</Text>
+              <TouchableOpacity
+                hitSlop={6}
+                onPress={() => setLookupWord(w.word)}
+                style={{ paddingHorizontal: 2 }}
+              >
+                <BookOpen size={13} color={COLORS.textSecondary} />
+              </TouchableOpacity>
             </TouchableOpacity>
           );
         })}
       </View>
+
+      <WordDictionaryModal
+        word={lookupWord}
+        defaultShowPersian={false}
+        rtl={rtl}
+        onClose={() => setLookupWord(null)}
+      />
 
       {/* میان‌بر به جعبه‌ی لایتنر (جایگزین لینکی که در WordsSheet بود) */}
       <TouchableOpacity style={[styles.leitnerBoxLink, row, { backgroundColor: accentLightColor }]} onPress={onOpenLeitner}>

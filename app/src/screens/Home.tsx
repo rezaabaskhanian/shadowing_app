@@ -47,6 +47,9 @@ import { type BentoItem } from '../components/BentoGrid';
 import { HomeGroup, type HomeGroupTab } from '../components/HomeGroup';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { HomeHeroBanner } from '../components/home/HomeHeroBanner';
+import { HomeWeeklyReportCard } from '../components/home/HomeWeeklyReportCard';
+import { HomeTodaySpeakingFlowCard } from '../components/home/HomeTodaySpeakingFlowCard';
+import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { HomeContinueCard } from '../components/home/HomeContinueCard';
 import { HomeQuickAccess } from '../components/home/HomeQuickAccess';
 import { HomeRecommendedShelf, type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
@@ -65,7 +68,7 @@ import { XpInfoModal } from '../components/XpInfoModal';
 import { useScenes } from '../data/ScenesContext';
 import { useLanguage } from '../data/i18n';
 import { useAuth } from '../data/AuthContext';
-import { getUserStreak, getUserSummary, getWeeklyActivity, getSkillsBreakdown } from '../api/progress';
+import { getUserStreak, getUserSummary, getWeeklyActivity, getSkillsBreakdown, getProgressTrend } from '../api/progress';
 import {
   getAssessmentTest,
   getAssessmentTestV2,
@@ -166,6 +169,8 @@ export const HomeScreen = () => {
   const [todayMinutes, setTodayMinutes] = React.useState(0);
   const [fluency, setFluency] = React.useState(0);
   const [totalXP, setTotalXP] = React.useState(0);
+  const [weeklyStats, setWeeklyStats] = React.useState({ minutes: 0, sessions: 0, activeDays: 0, growthPct: 0 });
+  const [dailyFlow, setDailyFlow] = React.useState<DailyFlowState>({ shadowing: false, lab: false, recall: false });
   const [levelName, setLevelName] = React.useState('');
   const [xpInfoVisible, setXpInfoVisible] = React.useState(false);
   const [coachAdvice, setCoachAdvice] = React.useState<CoachAdvice | null>(null);
@@ -401,12 +406,30 @@ export const HomeScreen = () => {
           setLevelName(s.level_name);
         })
         .catch(() => {});
+      getDailyFlowState()
+        .then((f) => active && setDailyFlow(f))
+        .catch(() => {});
       getWeeklyActivity()
         .then((days) => {
           if (!active) return;
           const today = days.find((d) => d.date === todayISODate());
           setTodaySessions(today?.sessions ?? 0);
           setTodayMinutes(today?.minutes ?? 0);
+          const mins = days.reduce((sum, d) => sum + (d.minutes || 0), 0);
+          const sess = days.reduce((sum, d) => sum + (d.sessions || 0), 0);
+          const activeDays = days.filter((d) => (d.sessions || 0) > 0 || (d.minutes || 0) > 0).length;
+          setWeeklyStats((prev) => ({ ...prev, minutes: mins, sessions: sess, activeDays }));
+        })
+        .catch(() => {});
+      getProgressTrend()
+        .then((weeks) => {
+          if (!active) return;
+          const withData = weeks.filter((w) => w.sessions > 0);
+          const growth =
+            withData.length >= 2
+              ? Math.round(withData[withData.length - 1].speaking - withData[withData.length - 2].speaking)
+              : 0;
+          setWeeklyStats((prev) => ({ ...prev, growthPct: growth }));
         })
         .catch(() => {});
       getSkillsBreakdown()
@@ -954,7 +977,9 @@ export const HomeScreen = () => {
         {/* 2. Hero Section: یک مسیر اصلی واضح در بالای صفحه */}
         <HomeHeroBanner
           onContinue={() => {
-            if (homePath?.started) {
+            if (totalXP === 0 && todaySessions === 0 && featuredScenario) {
+              openScene(featuredScenario);
+            } else if (homePath?.started) {
               navigation.navigate('PathHome', { level: homePath.level });
             } else if (featuredScenario) {
               openScene(featuredScenario);
@@ -981,7 +1006,7 @@ export const HomeScreen = () => {
             onPress={() => openScene(featuredScenario)}
             statusLabel={
               totalXP === 0 && todaySessions === 0
-                ? (rtl ? 'پیشنهاد اول برای شروع سریع' : 'Quick Start Scenario')
+                ? (rtl ? '🎙️ اولین ضبط ۱ دقیقه‌ای تو' : '🎙️ Your 1st 1-Min Recording')
                 : (rtl ? 'صحنه بعدی شما' : 'Up Next')
             }
             rtl={rtl}
@@ -1000,6 +1025,42 @@ export const HomeScreen = () => {
           }}
           rtl={rtl}
         />
+
+        <HomeTodaySpeakingFlowCard
+          flow={{
+            shadowing: dailyFlow.shadowing || todaySessions > 0,
+            lab: dailyFlow.lab,
+            recall: dailyFlow.recall,
+          }}
+          sceneTitle={featuredScenario?.title}
+          onStartShadowing={() => {
+            if (featuredScenario) {
+              openScene(featuredScenario);
+            } else {
+              navigation.navigate('CurriculumMap');
+            }
+          }}
+          onStartLab={() => {
+            navigation.navigate(
+              'LanguageLab',
+              featuredScenario?.id ? { scenarioId: featuredScenario.id } : undefined
+            );
+          }}
+          onStartRecall={() => navigation.navigate('ActiveRecall', { openedAt: Date.now() })}
+          rtl={rtl}
+        />
+
+        {(weeklyStats.sessions > 0 || totalXP > 0) && (
+          <HomeWeeklyReportCard
+            minutes={weeklyStats.minutes}
+            sessions={weeklyStats.sessions}
+            activeDays={weeklyStats.activeDays}
+            fluency={fluency}
+            growthPct={weeklyStats.growthPct}
+            onPress={() => navigation.navigate('Progress')}
+            rtl={rtl}
+          />
+        )}
 
         {/* مربی هوشمند مسیر (Personal AI Coach Harness) */}
         <HomeCoachCard

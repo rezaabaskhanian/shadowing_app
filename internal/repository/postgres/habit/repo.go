@@ -20,11 +20,13 @@ func New(conn *pgxpool.Pool) DB {
 }
 
 type Activity struct {
-	ID     uuid.UUID
-	Code   string
-	NameEN string
-	NameFA string
-	Icon   string
+	ID       uuid.UUID
+	Code     string
+	NameEN   string
+	NameFA   string
+	Icon     string
+	ImageURL string
+	VideoURL string
 }
 
 // DialogueLine - یک خط از دیالوگ‌های یک هات‌اسپات، فقط چیزی که برای مقایسه‌ی
@@ -60,7 +62,7 @@ func (r DB) ListActivities(ctx context.Context) ([]Activity, error) {
 	const op = "posthabit.ListActivities"
 
 	rows, err := r.conn.Query(ctx, `
-		SELECT id, code, name_en, name_fa, coalesce(icon, '')
+		SELECT id, code, name_en, name_fa, coalesce(icon, ''), coalesce(image_url, ''), coalesce(video_url, '')
 		FROM habit_activities WHERE is_active = true ORDER BY name_en
 	`)
 	if err != nil {
@@ -71,7 +73,7 @@ func (r DB) ListActivities(ctx context.Context) ([]Activity, error) {
 	var list []Activity
 	for rows.Next() {
 		var a Activity
-		if err := rows.Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon); err != nil {
+		if err := rows.Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon, &a.ImageURL, &a.VideoURL); err != nil {
 			return nil, richerror.New(op).WithErr(err)
 		}
 		list = append(list, a)
@@ -342,10 +344,26 @@ func (r DB) GetActivity(ctx context.Context, id uuid.UUID) (Activity, error) {
 
 	var a Activity
 	err := r.conn.QueryRow(ctx, `
-		SELECT id, code, name_en, name_fa, coalesce(icon, '') FROM habit_activities WHERE id = $1
-	`, id).Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon)
+		SELECT id, code, name_en, name_fa, coalesce(icon, ''), coalesce(image_url, ''), coalesce(video_url, '') FROM habit_activities WHERE id = $1
+	`, id).Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon, &a.ImageURL, &a.VideoURL)
 	if err != nil {
 		return Activity{}, richerror.New(op).WithErr(err).WithMessage("فعالیت پیدا نشد")
+	}
+	return a, nil
+}
+
+func (r DB) UpdateActivityMedia(ctx context.Context, id uuid.UUID, imageURL, videoURL string) (Activity, error) {
+	const op = "posthabit.UpdateActivityMedia"
+
+	var a Activity
+	err := r.conn.QueryRow(ctx, `
+		UPDATE habit_activities
+		SET image_url = $2, video_url = $3
+		WHERE id = $1
+		RETURNING id, code, name_en, name_fa, coalesce(icon, ''), coalesce(image_url, ''), coalesce(video_url, '')
+	`, id, imageURL, videoURL).Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon, &a.ImageURL, &a.VideoURL)
+	if err != nil {
+		return Activity{}, richerror.New(op).WithErr(err).WithMessage("به‌روزرسانی رسانه موقعیت واقعی ناموفق بود")
 	}
 	return a, nil
 }
@@ -357,10 +375,10 @@ func (r DB) RandomActivity(ctx context.Context) (Activity, error) {
 
 	var a Activity
 	err := r.conn.QueryRow(ctx, `
-		SELECT id, code, name_en, name_fa, coalesce(icon, '')
+		SELECT id, code, name_en, name_fa, coalesce(icon, ''), coalesce(image_url, ''), coalesce(video_url, '')
 		FROM habit_activities WHERE is_active = true
 		ORDER BY random() LIMIT 1
-	`).Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon)
+	`).Scan(&a.ID, &a.Code, &a.NameEN, &a.NameFA, &a.Icon, &a.ImageURL, &a.VideoURL)
 	if err != nil {
 		return Activity{}, richerror.New(op).WithErr(err).WithMessage("فعالیتی برای پیشنهاد وجود ندارد")
 	}

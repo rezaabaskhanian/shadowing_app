@@ -44,6 +44,8 @@ interface ShadowingPracticePanelProps {
 
   /** اندیس جمله‌هایی که کاربر ضبطشان کرده. */
   recordedLines: number[];
+  /** اندیس جمله‌هایی که نمره خوب (۷۰٪+) گرفته‌اند. */
+  passedLines?: number[];
   /** آیا جمله‌ی جاری ضبط دارد (برای فعال/غیرفعال کردن دکمه‌های پخش). */
   hasRecordingForCurrentLine: boolean;
   /** پخش ضبط جمله‌ی جاری. */
@@ -99,6 +101,9 @@ interface ShadowingPracticePanelProps {
   onStartRecord?: () => void;
   onStopRecord?: () => void;
   onReplayCurrent?: () => void;
+  onListenAndRecord?: () => void;
+  onNextLine?: () => void;
+  hasNextLine?: boolean;
   onOpenGuide?: () => void;
   onOpenSettings?: () => void;
 }
@@ -139,6 +144,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   evalError,
   onScoreCurrentLine,
   recordedLines,
+  passedLines = [],
   hasRecordingForCurrentLine,
   onPlayMyRecording,
   onPlayRecordingOfLine,
@@ -171,6 +177,9 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   onStartRecord,
   onStopRecord,
   onReplayCurrent,
+  onListenAndRecord,
+  onNextLine,
+  hasNextLine = false,
   onOpenGuide,
   onOpenSettings,
 }) => {
@@ -194,9 +203,10 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         <LineChipsRow
           lineCount={dialogueLines.length}
           recordedLines={recordedLines}
+          passedLines={passedLines}
           activeLineIndex={activeLineIndex}
           onSelectLine={onSelectLine}
-          sequentialLockEnabled={activeStepIndex === 3}
+          sequentialLockEnabled={false}
           accentColor={accentColor}
           accentLightColor={accentLightColor}
           rtl={rtl}
@@ -256,6 +266,9 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         onStartRecord={onStartRecord}
         onStopRecord={onStopRecord}
         onReplayCurrent={onReplayCurrent}
+        onListenAndRecord={onListenAndRecord}
+        onNextLine={onNextLine}
+        hasNextLine={hasNextLine}
         flowMode={flowMode}
       />
 

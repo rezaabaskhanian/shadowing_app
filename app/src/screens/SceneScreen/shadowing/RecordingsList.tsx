@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Pause, Play } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Pause, Play } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -40,13 +40,21 @@ export const RecordingsList: React.FC<{
   t,
 }) => {
   const recordedCount = recordedLines.length;
+  const [expanded, setExpanded] = useState(false);
 
   return (
     <View style={styles.recListCard}>
       <View style={[styles.recListHeader, rtl && styles.rowReverse]}>
-        <Text style={styles.recListTitle}>
-          {t('myLinesTitle')} ({recordedCount}/{lines.length})
-        </Text>
+        <TouchableOpacity
+          style={[{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, flex: 1 }]}
+          onPress={() => setExpanded((v) => !v)}
+          activeOpacity={0.75}
+        >
+          {expanded ? <ChevronUp size={16} color={COLORS.textSecondary} /> : <ChevronDown size={16} color={COLORS.textSecondary} />}
+          <Text style={styles.recListTitle}>
+            {t('myLinesTitle')} ({recordedCount}/{lines.length})
+          </Text>
+        </TouchableOpacity>
         <TouchableOpacity
           style={[
             styles.recPlayAllBtn,
@@ -67,7 +75,7 @@ export const RecordingsList: React.FC<{
         </TouchableOpacity>
       </View>
 
-      {lines.map((line, idx) => {
+      {expanded && lines.map((line, idx) => {
         const recorded = recordedLines.includes(idx);
         const active = idx === activeLineIndex;
         return (

@@ -87,6 +87,30 @@ export const QuizScreen = () => {
     }
   };
 
+  const finishEarly = async () => {
+    if (submitting) return;
+    const allAnswers = pickedThisStep && current
+      ? { ...answers, [current.dialogue_id]: pickedThisStep }
+      : answers;
+    const payload: QuizAnswer[] = Object.entries(allAnswers).map(([dialogue_id, selected_text]) => ({
+      dialogue_id,
+      selected_text,
+    }));
+    if (payload.length === 0) {
+      navigation.goBack();
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const r = await submitSceneQuiz(scenarioId, payload);
+      setResult(r);
+    } catch {
+      setResult({ correct: 0, total: payload.length });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const restart = () => {
     setResult(null);
     setAnswers({});
@@ -190,6 +214,22 @@ export const QuizScreen = () => {
   return (
     <View style={styles.screen}>
       <View style={[styles.topRow, !rtl && styles.rowReverse]}>
+        <TouchableOpacity
+          style={styles.exitPill}
+          onPress={finishEarly}
+          disabled={submitting}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.exitPillText}>
+            {Object.keys(answers).length > 0 || pickedThisStep
+              ? rtl
+                ? 'پایان و نتیجه'
+                : 'Finish'
+              : rtl
+              ? 'خروج'
+              : 'Exit'}
+          </Text>
+        </TouchableOpacity>
         <View style={styles.stepPill}>
           <Text style={styles.stepPillText}>
             {num(step + 1)} / {num(questions.length)}
@@ -205,8 +245,19 @@ export const QuizScreen = () => {
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.kicker, rtl && styles.textRight]}>{t('quizPromptKicker')}</Text>
-        <Text style={[styles.prompt, rtl && styles.textRight]}>{current.prompt}</Text>
+        {(() => {
+          const isEnglishPrompt = !/[\u0600-\u06FF]/.test(current.prompt || '');
+          return (
+            <>
+              <Text style={[styles.kicker, rtl && !isEnglishPrompt && styles.textRight, isEnglishPrompt && { textAlign: 'left', writingDirection: 'ltr' }]}>
+                {isEnglishPrompt ? 'Choose the natural English response:' : t('quizPromptKicker')}
+              </Text>
+              <Text style={[styles.prompt, rtl && !isEnglishPrompt && styles.textRight, isEnglishPrompt && { textAlign: 'left', writingDirection: 'ltr' }]}>
+                {current.prompt}
+              </Text>
+            </>
+          );
+        })()}
 
         {current.options.map((opt) => {
           const isPicked = pickedThisStep === opt;
@@ -296,6 +347,15 @@ const styles = StyleSheet.create({
     borderColor: '#F0EBE3',
   },
   stepPillText: { color: '#716B62', fontFamily: FONT_FAMILY.semiBold, fontSize: 13 },
+  exitPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: '#FFF4EE',
+    borderWidth: 1,
+    borderColor: '#FAD8C7',
+  },
+  exitPillText: { color: COLORS.primary, fontFamily: FONT_FAMILY.bold, fontSize: 12 },
   backButton: {
     width: 42,
     height: 42,

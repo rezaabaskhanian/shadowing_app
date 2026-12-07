@@ -31,6 +31,7 @@ import LearningPathsPanel from "./LearningPathsPanel";
 import InterviewEspPanel from "./InterviewEspPanel";
 import TelegramChannelPanel from "./TelegramChannelPanel";
 import InstagramPanel from "./InstagramPanel";
+import HabitActivitiesPanel from "./HabitActivitiesPanel";
 import type { SceneSubmission, TopicSuggestion } from "@/lib/types";
 
 type Tab =
@@ -60,7 +61,8 @@ type Tab =
   | "idioms"
   | "paths"
   | "resources"
-  | "interviewEsp";
+  | "interviewEsp"
+  | "habitActivities";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -245,6 +247,12 @@ export default function DashboardPage() {
             🎬 تمرین با ویدیو
           </button>
           <button
+            className={`sidebar-link ${tab === "habitActivities" ? "active" : ""}`}
+            onClick={() => setTab("habitActivities")}
+          >
+            🎥 موقعیت‌های واقعی (۲۰ث)
+          </button>
+          <button
             className={`sidebar-link ${tab === "writing" ? "active" : ""}`}
             onClick={() => setTab("writing")}
           >
@@ -370,6 +378,7 @@ export default function DashboardPage() {
         {tab === "paths" && <LearningPathsPanel notify={notify} />}
         {tab === "resources" && <ResourcesPanel notify={notify} />}
         {tab === "interviewEsp" && <InterviewEspPanel notify={notify} />}
+        {tab === "habitActivities" && <HabitActivitiesPanel notify={notify} />}
       </main>
 
       {toast && <div className={`toast show ${toast.type}`}>{toast.msg}</div>}

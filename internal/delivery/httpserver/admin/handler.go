@@ -9,6 +9,7 @@ import (
 	assessmentservice "shadowing-backend/internal/service/assessment"
 	authservice "shadowing-backend/internal/service/auth"
 	feedbackservice "shadowing-backend/internal/service/feedback"
+	habitservice "shadowing-backend/internal/service/habit"
 	landingservice "shadowing-backend/internal/service/landing"
 	learningservice "shadowing-backend/internal/service/learning"
 	notificationservice "shadowing-backend/internal/service/notification"
@@ -60,6 +61,13 @@ type Handler struct {
 	instagramPostSvc *instagrampost.Service
 	// cinematicReelSvc تولید ریلز ویدیویی سینمایی هوش مصنوعی
 	cinematicReelSvc *cinematicreel.Service
+	// habitSvc مدیریت رسانه موقعیت‌های واقعی (عادت زبانی)
+	habitSvc *habitservice.Service
+}
+
+func (h Handler) WithHabit(svc *habitservice.Service) Handler {
+	h.habitSvc = svc
+	return h
 }
 
 func (h Handler) WithTelegramChannel(svc *telegramchannel.Service) Handler {

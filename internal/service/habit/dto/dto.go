@@ -2,11 +2,13 @@ package dto
 
 // Activity - یک فعالیت روزمره (برای دراپ‌داون انتخاب فعالیت در اپ).
 type Activity struct {
-	ID     string `json:"id"`
-	Code   string `json:"code"`
-	NameEN string `json:"name_en"`
-	NameFA string `json:"name_fa"`
-	Icon   string `json:"icon"`
+	ID       string `json:"id"`
+	Code     string `json:"code"`
+	NameEN   string `json:"name_en"`
+	NameFA   string `json:"name_fa"`
+	Icon     string `json:"icon"`
+	ImageURL string `json:"image_url,omitempty"`
+	VideoURL string `json:"video_url,omitempty"`
 }
 
 // DialogueLineDTO - یک خط از دیالوگ هدف ماموریت.

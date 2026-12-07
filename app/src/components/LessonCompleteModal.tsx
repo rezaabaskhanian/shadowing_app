@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ChevronRight, Flame, Headphones, House, ListChecks, MessageCircle, Mic, PartyPopper, RotateCcw, Zap } from 'lucide-react-native';
+import { ChevronRight, Crown, Flame, Headphones, House, ListChecks, MessageCircle, Mic, PartyPopper, RotateCcw, Zap } from 'lucide-react-native';
 
 import { COLORS } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
+import { getSubscriptionStatus } from '../api/billing';
 
 interface LessonCompleteModalProps {
   visible: boolean;
@@ -17,6 +18,9 @@ interface LessonCompleteModalProps {
   onBackHome: () => void;
   /** اگر برای این صحنه پادکست هست، گزینه‌ی «پادکست همین صحنه» اول لیست می‌آید. */
   onListenPodcast?: () => void;
+  onOpenPaywall?: () => void;
+  onNextLesson?: () => void;
+  nextSceneTitle?: string;
 }
 
 /**
@@ -35,13 +39,20 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
   onPracticeAgain,
   onBackHome,
   onListenPodcast,
+  onOpenPaywall,
+  onNextLesson,
+  nextSceneTitle,
 }) => {
   const { t, language } = useLanguage();
   const rtl = language === 'fa';
   const [challengeDay, setChallengeDay] = useState<number | null>(null);
+  const [isSubscribed, setIsSubscribed] = useState(false);
 
   useEffect(() => {
     if (visible) {
+      getSubscriptionStatus()
+        .then((s) => setIsSubscribed(!!s?.active))
+        .catch(() => {});
       AsyncStorage.getItem('@shadowing_28day_challenge_v1')
         .then((raw) => {
           if (raw) {
@@ -57,21 +68,13 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
   }, [visible]);
 
   const options: { key: string; Icon: typeof ListChecks; label: string; highlight?: boolean; onPress: () => void }[] = [
-    {
-      key: 'ai',
-      Icon: MessageCircle,
-      label: rtl ? 'حالا بدون متن نقش‌آفرینی کن (پیشنهاد ویژه)' : 'Roleplay This Scene Without Text',
-      highlight: true,
-      onPress: onStartAiConversation,
-    },
     ...(onStartActiveRecall
-      ? [{ key: 'recall', Icon: Zap, label: t('activeRecallTitle') || 'مرور فعال (۵ ثانیه‌ای)', onPress: onStartActiveRecall }]
+      ? [{ key: 'recall', Icon: Zap, label: t('activeRecallTitle') || 'مرور فعال (۵ ثانیه‌ای)', highlight: true, onPress: onStartActiveRecall }]
       : []),
     ...(onListenPodcast
       ? [{ key: 'podcast', Icon: Headphones, label: t('listenScenePodcast'), onPress: onListenPodcast }]
       : []),
     { key: 'quiz', Icon: ListChecks, label: t('startQuiz'), onPress: onStartQuiz },
-    { key: 'free', Icon: Mic, label: t('startFreeSpeech'), onPress: onStartFreeSpeech },
     { key: 'again', Icon: RotateCcw, label: t('shadowAgain'), onPress: onPracticeAgain },
   ];
 
@@ -114,10 +117,47 @@ export const LessonCompleteModal: React.FC<LessonCompleteModalProps> = ({
             ))}
           </View>
 
-          <TouchableOpacity style={styles.homeBtn} onPress={onBackHome} activeOpacity={0.7}>
-            <House size={15} color={COLORS.textSecondary} />
-            <Text style={styles.homeBtnText}>{t('backToHome')}</Text>
-          </TouchableOpacity>
+          {onOpenPaywall && !isSubscribed && (
+            <TouchableOpacity style={styles.paywallBanner} onPress={onOpenPaywall} activeOpacity={0.85}>
+              <View style={styles.paywallIconWrap}>
+                <Crown size={18} color="#B45309" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.paywallTitle, rtl && { textAlign: 'right' }]}>
+                  {rtl
+                    ? 'باز کردن همه صحنه‌ها، پادکست‌ها و آزمایشگاه زبان'
+                    : 'Unlock All Scenes, Podcasts & Language Lab'}
+                </Text>
+                <Text style={[styles.paywallSub, rtl && { textAlign: 'right' }]}>
+                  {rtl ? 'دسترسی نامحدود با اشتراک ویژه' : 'Unlimited access with Premium'}
+                </Text>
+              </View>
+              <ChevronRight color="#B45309" size={18} />
+            </TouchableOpacity>
+          )}
+
+          <View style={styles.footerActionsWrap}>
+            {onNextLesson && (
+              <TouchableOpacity style={styles.nextLessonBtn} onPress={onNextLesson} activeOpacity={0.85}>
+                <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+                  <Text style={styles.nextLessonBtnText}>
+                    {rtl ? 'درس بعدی ⏭️' : 'Next Lesson ⏭️'}
+                  </Text>
+                  {!!nextSceneTitle && (
+                    <Text style={styles.nextLessonSub} numberOfLines={1}>
+                      {nextSceneTitle}
+                    </Text>
+                  )}
+                </View>
+                <ChevronRight color={COLORS.white} size={18} />
+              </TouchableOpacity>
+            )}
+
+            <TouchableOpacity style={styles.homeActionBtn} onPress={onBackHome} activeOpacity={0.8}>
+              <House size={16} color={COLORS.text} />
+              <Text style={styles.homeActionBtnText}>{t('backToHome')}</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     </Modal>
@@ -194,17 +234,49 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.medium,
     fontSize: 14,
   },
-  homeBtn: {
+  footerActionsWrap: {
+    width: '100%',
+    marginTop: 14,
+    gap: 8,
+  },
+  nextLessonBtn: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 16,
-    paddingVertical: 8,
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
-  homeBtnText: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 13,
+  nextLessonBtnText: {
+    color: COLORS.white,
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+  },
+  nextLessonSub: {
+    color: 'rgba(255,255,255,0.88)',
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  homeActionBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    backgroundColor: '#F5F2EC',
+    borderRadius: 14,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderColor: '#E6E2DA',
+  },
+  homeActionBtnText: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 13.5,
   },
   challengeBadge: {
     flexDirection: 'row',
@@ -223,5 +295,37 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
     color: '#92400E',
+  },
+  paywallBanner: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    marginTop: 12,
+  },
+  paywallIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paywallTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: '#92400E',
+  },
+  paywallSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11,
+    color: '#B45309',
+    marginTop: 1,
   },
 });

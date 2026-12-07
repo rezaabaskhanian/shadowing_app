@@ -20,7 +20,7 @@ import { useToast } from '../../data/ToastContext';
 import { usePracticeSettings } from '../../data/PracticeSettingsContext';
 import { saveRecording, listRecordings } from '../../services/RecordingsService';
 import { evaluateRecording, type EvaluationResult } from '../../api/shadowing';
-import { SceneLockedError, isSceneLockedError } from '../../api/scenes';
+import { SceneLockedError, isSceneLockedError, is4000WordsItem } from '../../api/scenes';
 import { getUserStreak, recordDialogueProgress } from '../../api/progress';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../data/AuthContext';
@@ -423,10 +423,11 @@ export const SceneScreen = () => {
     const real = Object.values(evaluations).filter((e) => !e.is_estimated);
     if (real.length === 0) {
       return {
-        score: SESSION_SCORE,
-        pronunciation: SESSION_PRONUNCIATION,
-        fluency: SESSION_FLUENCY,
-        rhythm: SESSION_RHYTHM,
+        hasEvaluations: false,
+        score: 0,
+        pronunciation: 0,
+        fluency: 0,
+        rhythm: 0,
       };
     }
 
@@ -435,6 +436,7 @@ export const SceneScreen = () => {
 
     const fluency = avg((e) => e.fluency_score);
     return {
+      hasEvaluations: true,
       score: avg((e) => e.overall_score),
       pronunciation: avg((e) => e.pronunciation_score),
       fluency,
@@ -452,6 +454,8 @@ export const SceneScreen = () => {
   const returnParams = route.params?.returnParams;
   const resetToHome = useCallback(() => {
     // ریست حالت‌های داخلی صحنه و توقف صدا
+    setShowResult(false);
+    setLessonCompleteVisible(false);
     setInScene(false);
     setShowAllDialogues(false);
     try {
@@ -554,6 +558,16 @@ export const SceneScreen = () => {
     dispatch({ type: 'STOP_RECORD' });
   }, []);
 
+  const autoRecordAfterPlayRef = useRef(false);
+  const wasPlayingRef = useRef(false);
+  useEffect(() => {
+    if (wasPlayingRef.current && !playing && autoRecordAfterPlayRef.current) {
+      autoRecordAfterPlayRef.current = false;
+      startCountdownAndRecord(2);
+    }
+    wasPlayingRef.current = playing;
+  }, [playing, startCountdownAndRecord]);
+
   // محافظ هوشمند حداکثر زمان ضبط (۱۵ ثانیه) تا در صورت فراموشی کاربر، ضبط بی‌پایان نماند
   useEffect(() => {
     if (actionCommand === 'start_record') {
@@ -578,13 +592,6 @@ export const SceneScreen = () => {
         SystemTts.stop().catch(() => {});
       }
 
-      // در مرحله‌ی مقایسه، جمله‌ای که پشتِ اولین جمله‌ی ضبط‌نشده است قابل‌شنیدن
-      // نیست — نه صدای مرجع، نه صدای خودت.
-      if (activeStepIndex === 3 && idx >= firstUnrecordedLineIndex) {
-        toast.warning(t('sequentialRecordingRequiredMessage'), { title: t('recordingRequiredTitle') });
-       
-        return;
-      }
       if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
       if (!dialogueItems[idx]) return;
       // نوار «ذخیره شد» مال جمله‌ی قبلی است؛ با عوض‌شدن جمله باید برود.
@@ -592,8 +599,13 @@ export const SceneScreen = () => {
       setSavedFileName(null);
       dispatch({ type: 'PLAY_LINE', index: idx, items: dialogueItems });
     },
-    [dialogueItems, activeStepIndex, firstUnrecordedLineIndex, toast, t]
+    [dialogueItems]
   );
+
+  const handleListenAndRecord = useCallback(() => {
+    autoRecordAfterPlayRef.current = true;
+    playDialogueAt(activeIndex);
+  }, [playDialogueAt, activeIndex]);
 
   const handleCloseGuide = useCallback(() => {
     setGuideModalVisible(false);
@@ -1002,10 +1014,6 @@ export const SceneScreen = () => {
   const selectLine = useCallback(
     (lineIndex: number) => {
       if (lineIndex < 0 || lineIndex >= dialogueItems.length) return;
-      if (activeStepIndex === 3 && lineIndex >= firstUnrecordedLineIndex) {
-        toast.warning(t('sequentialRecordingRequiredMessage'), { title: t('recordingRequiredTitle') });
-        return;
-      }
       // در مرحله ۲ (روش ۴ مرحله‌ای ضبط) یا مرحله ۱ (سایه‌زنی هوشمند)، با رفتن روی هر شماره، جمله ابتدا پخش می‌شود
       if (activeStepIndex === 2 || (flowMode === 'smart_flow' && activeStepIndex === 1)) {
         if (countdownTimerRef.current) clearInterval(countdownTimerRef.current);
@@ -1016,7 +1024,7 @@ export const SceneScreen = () => {
         dispatch({ type: 'SELECT_LINE', index: lineIndex, items: dialogueItems });
       }
     },
-    [dialogueItems, activeStepIndex, flowMode, firstUnrecordedLineIndex, toast, t, playDialogueAt]
+    [dialogueItems, activeStepIndex, flowMode, playDialogueAt]
   );
 
   /**
@@ -1082,31 +1090,20 @@ export const SceneScreen = () => {
   const handleFinishLesson = useCallback(() => {
     const total = gradableIndexes.length;
     if (total > 0 && comparedCount === total) {
-      // تیکِ صحنه از پیشرفتی می‌آید که با هر نمره ثبت شده؛ کش را بی‌اعتبار
-      // می‌کنیم تا کاربر همان لحظه ببیندش، نه دفعه‌ی بعد.
       queryClient.invalidateQueries({ queryKey: sceneKeys.all });
       track('scene_completed', scenarioId ? String(scenarioId) : undefined);
-      // ثبت خودکار روز جاری در چالش ۲۸ روزه شادوئینگ (فعال‌سازی هوشمند تیک سبز)
       markTodayChallengeCompleted().catch(() => {});
-      setLessonCompleteVisible(true);
-      return;
+    } else if (comparedCount > 0) {
+      // پیشرفت واقعی همان تعداد جمله روی سرور ذخیره شده؛ کش را تازه می‌کنیم تا در خانه دیده شود
+      queryClient.invalidateQueries({ queryKey: sceneKeys.all });
+      toast.info(
+        language === 'fa'
+          ? `پیشرفت شما ذخیره شد (${comparedCount} از ${total} جمله) — بقیه را بعداً ادامه بده`
+          : `Progress saved (${comparedCount}/${total} lines) — continue the rest anytime`
+      );
     }
-
-    toast.warning(`${t('lessonIncompleteMessage')} (${comparedCount}/${total})`, {
-      title: t('lessonIncompleteTitle'),
-    });
-    setShowResult(false);
-
-    const firstUndone = gradableIndexes.find((idx) => !evaluations[idx]);
-    if (firstUndone === undefined) return;
-    // forceIndex یعنی این پرشِ عمدی بر حافظه‌ی مرحله اولویت دارد.
-    dispatch({
-      type: 'CHANGE_STEP',
-      step: recordings[firstUndone] ? 3 : 2,
-      items: dialogueItems,
-      forceIndex: firstUndone,
-    });
-  }, [dialogueItems, gradableIndexes, comparedCount, evaluations, recordings, queryClient, toast, t, scenarioId]);
+    setLessonCompleteVisible(true);
+  }, [gradableIndexes, comparedCount, queryClient, toast, language, scenarioId]);
 
   const toggleRevealText = useCallback(() => {
     setTextRevealed((prev) => !prev);
@@ -1129,6 +1126,12 @@ export const SceneScreen = () => {
    */
   useEffect(() => {
     dispatch({ type: 'RESET_SCENE' });
+    setShowResult(false);
+    setLessonCompleteVisible(false);
+    setInScene(false);
+    setShowAllDialogues(false);
+    setCompletedSteps([]);
+    setShadowPromptState('idle');
     setRecordings({});
     setEvaluations({});
     setTextRevealed(false);
@@ -1294,6 +1297,15 @@ export const SceneScreen = () => {
           onEnterScene={handleEnterScene}
           onOpenGuide={handleOpenGuide}
           onOpenWarmUp={() => setWarmUpVisible(true)}
+          onOpenLanguageLab={
+            (scenario || metaScenario)?.id
+              ? () =>
+                  navigation.navigate('LanguageLab', {
+                    scenarioId: (scenario || metaScenario)!.id,
+                    openedAt: Date.now(),
+                  })
+              : undefined
+          }
           audioPrep={audioPrep}
           onRetryAudio={() => setAudioPrepRun((n) => n + 1)}
           loadFailed={loadFailed}
@@ -1337,6 +1349,7 @@ export const SceneScreen = () => {
           pronunciation={sessionScores.pronunciation}
           fluency={sessionScores.fluency}
           rhythm={sessionScores.rhythm}
+          hasRecordings={sessionScores.hasEvaluations}
           lines={sessionResultLines}
           onPracticeAgain={restartLesson}
           onFinishLesson={handleFinishLesson}
@@ -1379,6 +1392,27 @@ export const SceneScreen = () => {
             setLessonCompleteVisible(false);
             resetToHome();
           }}
+          onOpenPaywall={() => {
+            setLessonCompleteVisible(false);
+            navigation.navigate('Paywall');
+          }}
+          {...(() => {
+            const available = scenes.filter((s) => !is4000WordsItem(s) && !s.isLocked && s.id !== scenarioId);
+            const curIdx = scenes.findIndex((s) => s.id === scenarioId);
+            const afterCur = curIdx >= 0 ? scenes.slice(curIdx + 1).find((s) => !is4000WordsItem(s) && !s.isLocked) : undefined;
+            const nextSc = afterCur || available.find((s) => (s.progress || 0) < 100) || available[0];
+            return nextSc
+              ? {
+                  nextSceneTitle: nextSc.title,
+                  onNextLesson: () => {
+                    setLessonCompleteVisible(false);
+                    setShowResult(false);
+                    setInScene(false);
+                    navigation.navigate('Shadowing', { scenarioId: nextSc.id, returnTo });
+                  },
+                }
+              : {};
+          })()}
         />
       </>
     );
@@ -1652,6 +1686,9 @@ export const SceneScreen = () => {
               onScoreCurrentLine={scoreCurrentLine}
               // ---- ضبط‌ها ----
               recordedLines={recordedLineNumbers}
+              passedLines={Object.entries(evaluations)
+                .filter(([, ev]) => ev && !ev.is_estimated && ev.overall_score >= 70)
+                .map(([idx]) => Number(idx))}
               hasRecordingForCurrentLine={!!recordings[activeIndex]}
               onPlayMyRecording={() => playRecordingOfLine(activeIndex)}
               onPlayRecordingOfLine={playRecordingOfLine}
@@ -1682,6 +1719,9 @@ export const SceneScreen = () => {
               onStartRecord={() => dispatch({ type: 'START_RECORD', withReference: false })}
               onStopRecord={handleStopRecord}
               onReplayCurrent={handleReplayCurrent}
+              onListenAndRecord={handleListenAndRecord}
+              onNextLine={() => selectLine(activeIndex + 1)}
+              hasNextLine={activeIndex + 1 < dialogueItems.length}
               onOpenGuide={handleOpenGuide}
               onOpenSettings={() => setSettingsModalVisible(true)}
             />

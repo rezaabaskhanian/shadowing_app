@@ -4,6 +4,7 @@ import {
   FlatList,
   Image,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,6 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  Check,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -21,6 +23,7 @@ import {
   Play,
   RotateCcw,
   Sparkles,
+  Trash2,
   X,
 } from 'lucide-react-native';
 
@@ -33,6 +36,12 @@ import { getMyLevel } from '../../api/assessment';
 import { getSubscriptionStatus } from '../../api/billing';
 import { useAuth } from '../../data/AuthContext';
 import { is4000WordsItem } from '../../api/scenes';
+import {
+  getListenedPodcastIds,
+  getPodcastCacheSizeMB,
+  listCachedPodcastIds,
+  removeCachedPodcast,
+} from '../../services/audio/podcastCache';
 
 const LEVEL_META: Record<string, { labelKey: string; color: string; bg: string }> = {
   starter: { labelKey: 'levelStarter', color: '#059669', bg: '#ECFDF5' },
@@ -67,8 +76,13 @@ export const PodcastListScreen: React.FC = () => {
   const [seriesList, setSeriesList] = useState<PodcastSeries[] | null>(null);
   const [error, setError] = useState(false);
 
-  // درسی / منتخب؛ از پارامترهای ورودی مسیر یا پیش‌فرض «همه»
-  const [kind, setKind] = useState<'all' | 'lesson' | 'featured'>(route.params?.kind ?? 'all');
+  // درسی / منتخب / نشنیده‌ها / شنیده‌شده / آفلاین
+  const [kind, setKind] = useState<'all' | 'lesson' | 'featured' | 'unlistened' | 'listened' | 'offline'>(
+    route.params?.kind ?? 'all'
+  );
+  const [cachedIds, setCachedIds] = useState<Set<string>>(new Set());
+  const [cacheSizeMB, setCacheSizeMB] = useState(0);
+  const [listenedIds, setListenedIds] = useState<Set<string>>(new Set());
   React.useEffect(() => {
     if (route.params?.kind) setKind(route.params.kind);
   }, [route.params?.kind]);
@@ -90,7 +104,13 @@ export const PodcastListScreen: React.FC = () => {
     ['starter', 'beginner', 'intermediate', 'advanced', 'proficient'].indexOf(l);
 
   const podcasts = (
-    scoped && kind !== 'all'
+    scoped && kind === 'offline'
+      ? scoped.filter((p) => cachedIds.has(p.id))
+      : scoped && kind === 'unlistened'
+      ? scoped.filter((p) => !listenedIds.has(p.id))
+      : scoped && kind === 'listened'
+      ? scoped.filter((p) => listenedIds.has(p.id))
+      : scoped && kind !== 'all'
       ? scoped.filter((p) => (p.kind === 'featured' ? 'featured' : 'lesson') === kind)
       : scoped
   )
@@ -138,6 +158,13 @@ export const PodcastListScreen: React.FC = () => {
     getPodcastSeriesList()
       .then((list) => setSeriesList(list || []))
       .catch(() => setSeriesList([]));
+    Promise.all([listCachedPodcastIds(), getPodcastCacheSizeMB(), getListenedPodcastIds()])
+      .then(([ids, mb, listened]) => {
+        setCachedIds(ids);
+        setCacheSizeMB(mb);
+        setListenedIds(listened);
+      })
+      .catch(() => {});
   }, [user?.role]);
 
   useFocusEffect(load);
@@ -196,6 +223,13 @@ export const PodcastListScreen: React.FC = () => {
                   <Lock size={12} color={COLORS.white} />
                   <Text style={styles.lockedBadgeText}>
                     {rtl ? 'اشتراک ویژه' : 'Premium'}
+                  </Text>
+                </View>
+              ) : listenedIds.has(p.id) ? (
+                <View style={styles.listenedBadge}>
+                  <Check size={11} color={COLORS.white} strokeWidth={2.8} />
+                  <Text style={styles.listenedBadgeText}>
+                    {rtl ? 'شنیده شد' : 'Listened'}
                   </Text>
                 </View>
               ) : hasProgress ? (
@@ -402,28 +436,71 @@ export const PodcastListScreen: React.FC = () => {
         <View style={styles.headerSpacer} />
       </View>
 
-      {/* تب‌های فیلتر با استایل پیل‌های گرم */}
-      {hasFeatured && (
-        <View style={[styles.tabs, rtl && styles.rowReverse]}>
-          {(
-            [
-              ['all', 'podcastFilterAll'],
-              ['lesson', 'podcastFilterLessons'],
-              ['featured', 'podcastFilterFeatured'],
-            ] as const
-          ).map(([id, key]) => {
-            const isActive = kind === id;
-            return (
-              <TouchableOpacity
-                key={id}
-                style={[styles.tab, isActive && styles.tabActive]}
-                onPress={() => setKind(id)}
-                activeOpacity={0.8}
-              >
-                <Text style={[styles.tabText, isActive && styles.tabTextActive]}>{t(key)}</Text>
-              </TouchableOpacity>
-            );
-          })}
+      {/* تب‌های فیلتر با اسکرول افقی */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0, marginBottom: SPACING.l }}
+        contentContainerStyle={[styles.tabs, rtl && styles.rowReverse]}
+      >
+        {(
+          [
+            ['all', t('podcastFilterAll')],
+            ['unlistened', rtl ? `نشنیده‌ها (${(scoped?.length || 0) - (scoped?.filter((p) => listenedIds.has(p.id)).length || 0)})` : 'Unplayed'],
+            ['listened', rtl ? `شنیده‌شده (${scoped?.filter((p) => listenedIds.has(p.id)).length || 0})` : `Listened (${listenedIds.size})`],
+            ...(hasFeatured
+              ? [
+                  ['lesson', t('podcastFilterLessons')] as const,
+                  ['featured', t('podcastFilterFeatured')] as const,
+                ]
+              : []),
+            ...(cachedIds.size > 0
+              ? [
+                  [
+                    'offline',
+                    rtl
+                      ? `آفلاین (${cachedIds.size}${cacheSizeMB > 0 ? ` · ${cacheSizeMB}MB` : ''})`
+                      : `Offline (${cachedIds.size})`,
+                  ] as const,
+                ]
+              : []),
+          ] as readonly ['all' | 'lesson' | 'featured' | 'unlistened' | 'listened' | 'offline', string][]
+        ).map(([id, label]) => {
+          const isActive = kind === id;
+          return (
+            <TouchableOpacity
+              key={id}
+              style={[styles.tab, isActive && styles.tabActive]}
+              onPress={() => setKind(id)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.tabText, isActive && styles.tabTextActive]} numberOfLines={1}>
+                {label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+      {kind === 'offline' && cachedIds.size > 0 && podcasts && podcasts.length > 0 && (
+        <View style={{ paddingHorizontal: 18, marginBottom: 8, flexDirection: rtl ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Text style={{ fontFamily: FONT_FAMILY.regular, fontSize: 11.5, color: COLORS.textSecondary }}>
+            {rtl ? 'قابل پخش در مترو و بدون اینترنت' : 'Ready for offline playback'}
+          </Text>
+          <TouchableOpacity
+            onPress={async () => {
+              for (const id of cachedIds) {
+                await removeCachedPodcast(id);
+              }
+              setCachedIds(new Set());
+              setCacheSizeMB(0);
+            }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+          >
+            <Trash2 size={13} color="#DC2626" />
+            <Text style={{ fontFamily: FONT_FAMILY.semiBold, fontSize: 11.5, color: '#DC2626' }}>
+              {rtl ? 'پاک‌کردن همه' : 'Clear all'}
+            </Text>
+          </TouchableOpacity>
         </View>
       )}
 
@@ -530,8 +607,21 @@ const styles = StyleSheet.create({
   tabs: {
     flexDirection: 'row',
     gap: SPACING.s,
-    marginBottom: SPACING.l,
-    justifyContent: 'center',
+    paddingHorizontal: 18,
+  },
+  listenedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#16A34A',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  listenedBadgeText: {
+    color: COLORS.white,
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 10.5,
   },
   tab: {
     paddingHorizontal: 18,

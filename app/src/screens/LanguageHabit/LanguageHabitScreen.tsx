@@ -2,19 +2,23 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   BackHandler,
+  Image,
+  Modal,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import Video from 'react-native-video';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { ChevronLeft, ChevronRight, Clock, Flame, Info, MessageSquare, Star, Zap } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Clock, Flame, Info, MessageSquare, Play, Star, X, Zap } from 'lucide-react-native';
 import { GradientFill } from '../../components/GradientFill';
 
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
+import { absUrl } from '../../api/config';
 import { HabitActivityIcon } from '../../components/HabitActivityIcon';
 import {
   getHabitHistory,
@@ -41,6 +45,7 @@ export const LanguageHabitScreen = () => {
   const [countdown, setCountdown] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const [doneToday, setDoneToday] = useState(false);
+  const [guideVideoOpen, setGuideVideoOpen] = useState(false);
 
   const handleBack = useCallback(() => {
     if (navigation.canGoBack()) {
@@ -194,6 +199,35 @@ export const LanguageHabitScreen = () => {
                   </View>
                 </View>
 
+                {!!mission.activity?.video_url && (
+                  <TouchableOpacity
+                    style={styles.guideVideoCard}
+                    activeOpacity={0.85}
+                    onPress={() => setGuideVideoOpen(true)}
+                  >
+                    {mission.activity.image_url ? (
+                      <Image source={{ uri: absUrl(mission.activity.image_url) }} style={styles.guideThumb} />
+                    ) : (
+                      <View style={styles.guideThumbFallback}>
+                        <Play color="#FFFFFF" size={18} fill="#FFFFFF" />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, alignItems: language === 'fa' ? 'flex-end' : 'flex-start' }}>
+                      <Text style={styles.guideTitle}>
+                        {language === 'fa' ? '🎬 آموزش ۲۰ ثانیه‌ای این موقعیت' : '🎬 20s Situation Guide'}
+                      </Text>
+                      <Text style={styles.guideSub}>
+                        {language === 'fa'
+                          ? 'ببین چطور هنگام انجام این کار، ناخودآگاه انگلیسی تمرین کنی'
+                          : 'See how to practice naturally while doing this'}
+                      </Text>
+                    </View>
+                    <View style={styles.guidePlayPill}>
+                      <Play color={COLORS.primary} size={14} fill={COLORS.primary} />
+                    </View>
+                  </TouchableOpacity>
+                )}
+
                 <View style={styles.stepsBox}>
                   <View style={styles.stepsHead}>
                     <Text style={styles.stepsTitle}>{t('habitHowItWorksTitle')}</Text>
@@ -278,6 +312,33 @@ export const LanguageHabitScreen = () => {
               </View>
             ) : null}
           </>
+        )}
+        {!!mission?.activity?.video_url && (
+          <Modal
+            visible={guideVideoOpen}
+            transparent
+            animationType="fade"
+            onRequestClose={() => setGuideVideoOpen(false)}
+          >
+            <View style={styles.videoBackdrop}>
+              <View style={styles.videoCard}>
+                <View style={styles.videoHeader}>
+                  <TouchableOpacity onPress={() => setGuideVideoOpen(false)} style={styles.videoCloseBtn}>
+                    <X color="#1A1D26" size={18} />
+                  </TouchableOpacity>
+                  <Text style={styles.videoModalTitle} numberOfLines={1}>
+                    {activityName(mission.activity)}
+                  </Text>
+                </View>
+                <Video
+                  source={{ uri: absUrl(mission.activity.video_url) }}
+                  style={styles.videoPlayer}
+                  controls
+                  resizeMode="contain"
+                />
+              </View>
+            </View>
+          </Modal>
         )}
       </ScrollView>
     </View>
@@ -414,6 +475,62 @@ const styles = StyleSheet.create({
   stepText: { flex: 1, alignItems: 'flex-end', gap: 3 },
   stepTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 12, color: '#1A1D26' },
   stepDesc: { fontFamily: FONT_FAMILY.regular, fontSize: 11, lineHeight: 18, color: '#716B62', textAlign: 'right' },
+  guideVideoCard: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFF7F2',
+    borderRadius: 16,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#FAD8C7',
+  },
+  guideThumb: { width: 52, height: 52, borderRadius: 12, backgroundColor: '#EAE4DA' },
+  guideThumbFallback: {
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guideTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5, color: '#1A1D26' },
+  guideSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11, color: '#716B62', marginTop: 2, textAlign: 'right' },
+  guidePlayPill: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 18,
+  },
+  videoCard: {
+    width: '100%',
+    maxWidth: 420,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    overflow: 'hidden',
+    padding: 12,
+    gap: 10,
+  },
+  videoHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  videoCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoModalTitle: { flex: 1, fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#1A1D26', textAlign: 'right' },
+  videoPlayer: { width: '100%', height: 240, borderRadius: 12, backgroundColor: '#000' },
   startBtn: {
     height: 54,
     borderRadius: 20,

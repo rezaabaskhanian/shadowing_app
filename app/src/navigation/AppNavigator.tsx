@@ -49,6 +49,7 @@ import { HelpFaqScreen } from '../screens/HelpFaq/HelpFaqScreen';
 import { CurriculumMapScreen } from '../screens/CurriculumMap/CurriculumMapScreen';
 import { QuizScreen } from '../screens/Quiz/QuizScreen';
 import { ActiveRecallScreen } from '../screens/ActiveRecall/ActiveRecallScreen';
+import { LanguageLabScreen } from '../screens/LanguageLab/LanguageLabScreen';
 import { CustomSceneScreen } from '../screens/CustomScene/CustomSceneScreen';
 import { PaywallScreen } from '../screens/Paywall/PaywallScreen';
 import { TokenTopupScreen } from '../screens/TokenTopup/TokenTopupScreen';
@@ -124,6 +125,7 @@ const FreshPodcastMyVersion = freshPerOpen(PodcastMyVersionScreen);
 const FreshPodcastDictation = freshPerOpen(PodcastDictationScreen);
 const FreshGoalMap = freshPerOpen(GoalMapScreen);
 const FreshActiveRecall = freshPerOpen(ActiveRecallScreen);
+const FreshLanguageLab = freshPerOpen(LanguageLabScreen);
 const FreshCustomScene = freshPerOpen(CustomSceneScreen);
 const FreshFourThousandWords = freshPerOpen(FourThousandWordsScreen);
 
@@ -132,6 +134,7 @@ const HIDDEN_TAB_BAR_ROUTES = [
   'FourThousandWords',
   'CustomScene',
   'ActiveRecall',
+  'LanguageLab',
   'Shadowing',
   'SubmitScene',
   'MySubmissions',
@@ -479,6 +482,13 @@ export const AppNavigator = () => {
       <Tab.Screen
         name="ActiveRecall"
         component={FreshActiveRecall}
+        options={{
+          tabBarButton: () => null,
+        }}
+      />
+      <Tab.Screen
+        name="LanguageLab"
+        component={FreshLanguageLab}
         options={{
           tabBarButton: () => null,
         }}

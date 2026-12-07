@@ -61,11 +61,13 @@ import { getSubscriptionStatus } from '../../api/billing';
 import { useAuth } from '../../data/AuthContext';
 import { is4000WordsItem } from '../../api/scenes';
 import { ensureTrackPlayerSetup } from '../../services/audio/trackPlayerSetup';
+import { markPodcastListened, resolvePodcastAudioUrl } from '../../services/audio/podcastCache';
 import { announceNextPodcast, playPodcastCueSound } from '../../services/audio/podcastCue';
 import { track } from '../../services/analytics';
 import { formatDuration } from './PodcastListScreen';
 import { KaraokeText } from '../../components/KaraokeText';
 import { Slideshow, slideStarts } from '../../components/Slideshow';
+import { WordDictionaryModal } from '../../components/WordDictionaryModal';
 
 const RATES = [0.5, 0.75, 1, 1.25];
 const FREE_PODCASTS_COUNT = 4;
@@ -116,14 +118,15 @@ export const PodcastScreen: React.FC = () => {
   currentIdRef.current = currentId;
 
   const [playlist, setPlaylist] = useState<Podcast[]>([]);
-  const [autoplay, setAutoplay] = useState(false);
-  const autoplayRef = useRef(false);
+  const [autoplay, setAutoplay] = useState(true);
+  const autoplayRef = useRef(true);
   autoplayRef.current = autoplay;
   const isTransitioningRef = useRef(false);
 
   const [podcast, setPodcast] = useState<Podcast | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [fullTranscriptVisible, setFullTranscriptVisible] = useState(false);
+  const [lookupWord, setLookupWord] = useState<{ word: string; sentence: string } | null>(null);
   const [retellRecording, setRetellRecording] = useState(false);
   const [retellFilePath, setRetellFilePath] = useState<string | null>(null);
   const [retellPlaying, setRetellPlaying] = useState(false);
@@ -272,24 +275,21 @@ export const PodcastScreen: React.FC = () => {
   });
 
   const buildQueueTracks = useCallback(
-    (
+    async (
       startPodcast: Podcast,
       currentPlaylist: Podcast[],
-      isAutoPlay: boolean,
+      _isAutoPlay: boolean,
       subscribed: boolean
     ) => {
       if (!startPodcast.audio_url) return [];
+      const resolvedUrl = await resolvePodcastAudioUrl(startPodcast.id, absUrl(startPodcast.audio_url));
       const currentTrack = {
         id: getPodcastTrackId(startPodcast.id),
-        url: absUrl(startPodcast.audio_url),
+        url: resolvedUrl,
         title: startPodcast.title,
         artist: startPodcast.series_title || 'LingoFlow',
         artwork: startPodcast.cover_url ? absUrl(startPodcast.cover_url) : undefined,
       };
-
-      if (!isAutoPlay) {
-        return [currentTrack];
-      }
 
       const currentIdx = currentPlaylist.findIndex((item) => item.id === startPodcast.id);
       const startIdx = currentIdx >= 0 ? currentIdx + 1 : 0;
@@ -301,9 +301,10 @@ export const PodcastScreen: React.FC = () => {
           break; // قفل بودن اپیزودهای فراتر از سقف رایگان برای کاربران غیر VIP
         }
         if (ep.audio_url && ep.id !== startPodcast.id) {
+          const epUrl = await resolvePodcastAudioUrl(ep.id, absUrl(ep.audio_url));
           queue.push({
             id: getPodcastTrackId(ep.id),
-            url: absUrl(ep.audio_url),
+            url: epUrl,
             title: ep.title,
             artist: ep.series_title || 'LingoFlow',
             artwork: ep.cover_url ? absUrl(ep.cover_url) : undefined,
@@ -393,7 +394,7 @@ export const PodcastScreen: React.FC = () => {
         await TrackPlayer.reset();
 
         // صف نیتیو در ExoPlayer قرار می‌گیرد تا حتی با خاموش بودن صفحه، انتقال به اپیزود بعدی بدون نیاز به JS انجام شود
-        const tracks = buildQueueTracks(
+        const tracks = await buildQueueTracks(
           p,
           resolvedPlaylist,
           autoplayRef.current,
@@ -464,7 +465,7 @@ export const PodcastScreen: React.FC = () => {
 
   useEffect(() => {
     AsyncStorage.getItem('@podcast_autoplay_next').then((val) => {
-      const enabled = val === 'true';
+      const enabled = val !== 'false';
       setAutoplay(enabled);
       autoplayRef.current = enabled;
     });
@@ -555,6 +556,7 @@ export const PodcastScreen: React.FC = () => {
         if (currId) {
           if (d.position >= podcastDurationRef.current - 4) {
             AsyncStorage.removeItem(`@podcast_pos_${currId}`).catch(() => {});
+            markPodcastListened(currId).catch(() => {});
             setResumeMs(null);
           } else if (d.position >= 3) {
             AsyncStorage.setItem(`@podcast_pos_${currId}`, String(ms)).catch(() => {});
@@ -583,6 +585,7 @@ export const PodcastScreen: React.FC = () => {
         const currId = currentIdRef.current;
         if (currId) {
           AsyncStorage.removeItem(`@podcast_pos_${currId}`).catch(() => {});
+          markPodcastListened(currId).catch(() => {});
         }
         setResumeMs(null);
       }
@@ -594,12 +597,9 @@ export const PodcastScreen: React.FC = () => {
       const currId = currentIdRef.current;
       if (currId) {
         AsyncStorage.removeItem(`@podcast_pos_${currId}`).catch(() => {});
+        markPodcastListened(currId).catch(() => {});
       }
       setResumeMs(null);
-    });
-
-    const nextRemoteSub = TrackPlayer.addEventListener(Event.RemoteNext, () => {
-      playNextEpisode();
     });
 
     return () => {
@@ -607,9 +607,8 @@ export const PodcastScreen: React.FC = () => {
       activeTrackSub.remove();
       stateSub.remove();
       endedSub.remove();
-      nextRemoteSub.remove();
     };
-  }, [positionSV, playingSV, playNextEpisode, handleActivePodcastChanged]);
+  }, [positionSV, playingSV, handleActivePodcastChanged]);
 
   // هماهنگ‌سازی ترک فعال هنگام روشن شدن مجدد صفحه و بازگشت به اپ
   useEffect(() => {
@@ -751,6 +750,24 @@ export const PodcastScreen: React.FC = () => {
     }
     repeatRef.current = { on: true, start: line.start_ms, end: line.end_ms + 150 };
     setRepeatLine(true);
+  };
+
+  const toggleLoopForLine = async (line: { start_ms: number; end_ms: number }) => {
+    const isSame =
+      repeatLine &&
+      repeatRef.current.on &&
+      repeatRef.current.start === line.start_ms;
+    if (isSame) {
+      repeatRef.current = { on: false, start: 0, end: 0 };
+      setRepeatLine(false);
+      return;
+    }
+    repeatRef.current = { on: true, start: line.start_ms, end: line.end_ms + 150 };
+    setRepeatLine(true);
+    positionSV.value = line.start_ms;
+    setPositionMs(line.start_ms);
+    await TrackPlayer.seekTo(line.start_ms / 1000).catch(() => {});
+    await TrackPlayer.play().catch(() => {});
   };
 
   const seekToFraction = async (x: number) => {
@@ -1011,6 +1028,28 @@ export const PodcastScreen: React.FC = () => {
                   >
                     {l.speaker}
                   </Text>
+                  <TouchableOpacity
+                    style={[
+                      styles.lineLoopBtn,
+                      repeatLine && repeatRef.current.start === l.start_ms && styles.lineLoopBtnActive,
+                    ]}
+                    onPress={() => toggleLoopForLine(l)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    activeOpacity={0.75}
+                  >
+                    <Repeat1
+                      size={13}
+                      color={repeatLine && repeatRef.current.start === l.start_ms ? COLORS.white : COLORS.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.lineLoopText,
+                        repeatLine && repeatRef.current.start === l.start_ms && { color: COLORS.white },
+                      ]}
+                    >
+                      {rtl ? 'تکرار' : 'Loop'}
+                    </Text>
+                  </TouchableOpacity>
                   <Play
                     size={13}
                     color={isActive ? COLORS.primary : '#A09B90'}
@@ -1019,13 +1058,34 @@ export const PodcastScreen: React.FC = () => {
                 </View>
 
                 {isActive ? (
-                  <KaraokeText
-                    text={l.text}
-                    startMs={l.start_ms}
-                    endMs={l.end_ms}
-                    positionMs={positionSV}
-                    textStyle={StyleSheet.flatten([styles.lineText, styles.lineTextActive])}
-                  />
+                  <>
+                    <KaraokeText
+                      text={l.text}
+                      startMs={l.start_ms}
+                      endMs={l.end_ms}
+                      positionMs={positionSV}
+                      textStyle={StyleSheet.flatten([styles.lineText, styles.lineTextActive])}
+                    />
+                    <View style={styles.wordTapRow}>
+                      {Array.from(
+                        new Set(
+                          l.text
+                            .split(/\s+/)
+                            .map((w) => w.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, ''))
+                            .filter((w) => w.length >= 3)
+                        )
+                      ).map((w) => (
+                        <TouchableOpacity
+                          key={w}
+                          style={styles.wordTapChip}
+                          onPress={() => setLookupWord({ word: w, sentence: l.text })}
+                          activeOpacity={0.75}
+                        >
+                          <Text style={styles.wordTapChipText}>{w}</Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </>
                 ) : (
                   <Text style={styles.lineText}>{l.text}</Text>
                 )}
@@ -1069,36 +1129,66 @@ export const PodcastScreen: React.FC = () => {
           </TouchableOpacity>
         )}
 
-        {/* اتصال مستقیم به تمرین شادوئینگ صحنه در صورت وجود */}
+        {/* اتصال مستقیم به تمرین شادوئینگ صحنه و آزمایشگاه زبان در صورت وجود */}
         {podcast.scene_id ? (
-          <TouchableOpacity
-            style={[styles.actionCard, { borderColor: COLORS.tertiary }]}
-            activeOpacity={0.88}
-            onPress={async () => {
-              await TrackPlayer.pause().catch(() => {});
-              navigation.navigate('Shadowing', {
-                scenarioId: podcast.scene_id,
-                returnTo: 'Podcast',
-              });
-            }}
-          >
-            <View style={[styles.actionCardInner, rr]}>
-              <View style={[styles.actionIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
-                <Layers size={20} color={COLORS.tertiary} />
+          <>
+            <TouchableOpacity
+              style={[styles.actionCard, { borderColor: COLORS.tertiary }]}
+              activeOpacity={0.88}
+              onPress={async () => {
+                await TrackPlayer.pause().catch(() => {});
+                navigation.navigate('Shadowing', {
+                  scenarioId: podcast.scene_id,
+                  returnTo: 'Podcast',
+                });
+              }}
+            >
+              <View style={[styles.actionCardInner, rr]}>
+                <View style={[styles.actionIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
+                  <Layers size={20} color={COLORS.tertiary} />
+                </View>
+                <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                  <Text style={[styles.actionCardTitle, { color: COLORS.tertiary }]}>
+                    {rtl ? 'تمرین مکالمه این درس 🎧' : 'Scene Speaking Practice'}
+                  </Text>
+                  <Text style={styles.actionCardSub}>
+                    {rtl
+                      ? 'تمرین خط‌به‌خط، شکل موج صدا، برجسته‌سازی کلمات و هات‌اسپات‌ها'
+                      : 'Practice line-by-line with waveform and vocabulary hotspots'}
+                  </Text>
+                </View>
+                <ChevronIcon size={18} color={COLORS.tertiary} />
               </View>
-              <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                <Text style={[styles.actionCardTitle, { color: COLORS.tertiary }]}>
-                  {rtl ? 'تمرین مکالمه این درس 🎧' : 'Scene Speaking Practice'}
-                </Text>
-                <Text style={styles.actionCardSub}>
-                  {rtl
-                    ? 'تمرین خط‌به‌خط، شکل موج صدا، برجسته‌سازی کلمات و هات‌اسپات‌ها'
-                    : 'Practice line-by-line with waveform and vocabulary hotspots'}
-                </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.actionCard, { borderColor: '#7C3AED' }]}
+              activeOpacity={0.88}
+              onPress={async () => {
+                await TrackPlayer.pause().catch(() => {});
+                navigation.navigate('LanguageLab', {
+                  scenarioId: podcast.scene_id,
+                });
+              }}
+            >
+              <View style={[styles.actionCardInner, rr]}>
+                <View style={[styles.actionIconWrap, { backgroundColor: '#F3E8FF' }]}>
+                  <Sparkles size={20} color="#7C3AED" />
+                </View>
+                <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
+                  <Text style={[styles.actionCardTitle, { color: '#7C3AED' }]}>
+                    {rtl ? 'تمرین پله‌ای در آزمایشگاه زبان' : 'Drill in Language Lab'}
+                  </Text>
+                  <Text style={styles.actionCardSub}>
+                    {rtl
+                      ? 'ساختن جمله‌های این پادکست به روش هرم جمله برای روان‌گویی'
+                      : 'Build sentences step-by-step with the pyramid method'}
+                  </Text>
+                </View>
+                <ChevronIcon size={18} color="#7C3AED" />
               </View>
-              <ChevronIcon size={18} color={COLORS.tertiary} />
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </>
         ) : null}
 
         {/* اتصال به نقش‌آفرینی هوشمند */}
@@ -1465,6 +1555,13 @@ export const PodcastScreen: React.FC = () => {
           </ScrollView>
         </View>
       </Modal>
+
+      <WordDictionaryModal
+        word={lookupWord?.word || null}
+        contextSentence={lookupWord?.sentence}
+        rtl={rtl}
+        onClose={() => setLookupWord(null)}
+      />
     </View>
   );
 };
@@ -2237,5 +2334,44 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     lineHeight: 20,
     color: '#697082',
+  },
+  wordTapRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  wordTapChip: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 9,
+    backgroundColor: '#FFF4EE',
+    borderWidth: 1,
+    borderColor: '#FAD8C7',
+  },
+  wordTapChipText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12,
+    color: '#1A1D26',
+  },
+  lineLoopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#FFF4EE',
+    borderWidth: 1,
+    borderColor: '#FAD8C7',
+  },
+  lineLoopBtnActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  lineLoopText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 11,
+    color: COLORS.primary,
   },
 });

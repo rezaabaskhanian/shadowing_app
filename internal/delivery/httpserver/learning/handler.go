@@ -6,6 +6,7 @@ import (
 	authservice "shadowing-backend/internal/service/auth"
 	billingservice "shadowing-backend/internal/service/billing"
 	"shadowing-backend/internal/service/customscene"
+	dictionaryservice "shadowing-backend/internal/service/dictionary"
 	feedbackservice "shadowing-backend/internal/service/feedback"
 	learningservice "shadowing-backend/internal/service/learning"
 	progressservice "shadowing-backend/internal/service/progress"
@@ -36,10 +37,16 @@ type Handler struct {
 	store filestore.Store
 
 	customSceneSvc customscene.Service
+	dictionarySvc  *dictionaryservice.Service
 }
 
 func (h Handler) WithCustomScene(svc customscene.Service) Handler {
 	h.customSceneSvc = svc
+	return h
+}
+
+func (h Handler) WithDictionary(svc *dictionaryservice.Service) Handler {
+	h.dictionarySvc = svc
 	return h
 }
 

@@ -22,4 +22,7 @@ func (h Handler) SetPublicSceneRoutes(e *echo.Echo) {
 	// می‌شود، محتوای دستی جدا لازم ندارد.
 	e.GET("/v1/scenes/:sceneID/quiz", h.GetSceneQuiz, middlware.Auth(h.authSvc, h.authConfig))
 	e.POST("/v1/scenes/:sceneID/quiz/submit", h.SubmitSceneQuiz, middlware.Auth(h.authSvc, h.authConfig))
+
+	// دیکشنری دوزبانه سبک لانگ‌من (اول تعریف ساده انگلیسی + مثال + ترجمه فارسی کش‌شده)
+	e.GET("/v1/dictionary", h.lookupDictionary, middlware.Auth(h.authSvc, h.authConfig))
 }

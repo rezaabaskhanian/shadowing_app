@@ -45,6 +45,7 @@ import {
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
+import { markDailyFlowStep } from '../../data/dailyFlow';
 import { useScenes } from '../../data/ScenesContext';
 import { absUrl } from '../../api/config';
 import { AudioPlayer } from '../../components/AudioPlayer';
@@ -286,22 +287,13 @@ export const ActiveRecallScreen: React.FC = () => {
         (d) => d.dialogue && d.translation
       );
       if (items.length > 0) {
-        // انتخاب ۴ تا ۵ سوال پیرامون موضوع صحنه
-        let questions = items;
-        if (items.length > 5) {
-          questions = items.slice(0, 5);
-        } else if (items.length < 4) {
-          const sameLevel = scenes.filter((s) => s.id !== full.id && s.level === full.level);
-          for (const s of sameLevel) {
-            if (questions.length >= 5) break;
-            const sItems = expandScenarioToDialogueItems(s).filter(
-              (d) => d.dialogue && d.translation && d.audioUrl
-            );
-            for (const item of sItems) {
-              if (questions.length >= 5) break;
-              questions.push(item);
-            }
-          }
+        // کل دیالوگ‌های صحنه در مرور فعال می‌آیند تا کاربر کل مکالمه را تمرین کند
+        const questions = items;
+
+        // از سطح B1 به بالا به‌صورت پیش‌فرض سوالات انگلیسی پرسیده شوند
+        const lvl = (full.level || '').toLowerCase();
+        if (lvl === 'intermediate' || lvl === 'advanced' || lvl === 'proficient') {
+          setMode('en_to_en');
         }
 
         setSelectedScenario(full);
@@ -336,8 +328,8 @@ export const ActiveRecallScreen: React.FC = () => {
         candidates.push(...items);
       }
 
-      // دقیقا ۵ سوال هدفمند در چالش سریع
-      const mixed = candidates.sort(() => 0.5 - Math.random()).slice(0, 5);
+      // ۱۰ سوال هدفمند در چالش سریع
+      const mixed = candidates.sort(() => 0.5 - Math.random()).slice(0, 10);
       if (mixed.length > 0) {
         setSelectedScenario(null);
         setDialogueList(mixed);
@@ -497,6 +489,7 @@ export const ActiveRecallScreen: React.FC = () => {
       setSecondsLeft(COUNTDOWN_SECONDS);
       setPhase('thinking');
     } else {
+      markDailyFlowStep('recall');
       setPhase('completed');
     }
   };
@@ -859,6 +852,27 @@ export const ActiveRecallScreen: React.FC = () => {
         <Text style={styles.stepCounter}>
           {currentIndex + 1}/{dialogueList.length}
         </Text>
+        {currentIndex > 0 && (
+          <TouchableOpacity
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 5,
+              borderRadius: 12,
+              backgroundColor: '#FFF4EE',
+              borderWidth: 1,
+              borderColor: '#FAD8C7',
+            }}
+            onPress={() => {
+              markDailyFlowStep('recall');
+              setPhase('completed');
+            }}
+            activeOpacity={0.8}
+          >
+            <Text style={{ fontFamily: FONT_FAMILY.bold, fontSize: 11.5, color: COLORS.primary }}>
+              {rtl ? 'پایان' : 'Finish'}
+            </Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={styles.guideSmallBtn} onPress={() => setShowGuideModal(true)} activeOpacity={0.8}>
           <HelpCircle size={20} color="#D97706" />
         </TouchableOpacity>

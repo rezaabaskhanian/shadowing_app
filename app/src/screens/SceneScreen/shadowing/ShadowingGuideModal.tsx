@@ -264,6 +264,8 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
                   activeTab === 'smart_flow' && styles.tabBtnTextActiveSmart,
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {isRtl ? 'سایه‌زنی هوشمند ✨' : 'Smart Flow ✨'}
               </Text>
@@ -287,6 +289,8 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
                   activeTab === 'classic_steps' && styles.tabBtnTextActiveClassic,
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {isRtl ? 'روش ۴ مرحله‌ای' : '4-Step Classic'}
               </Text>
@@ -310,6 +314,8 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
                   activeTab === 'routine_challenge' && styles.tabBtnTextActiveChallenge,
                 ]}
                 numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
               >
                 {isRtl ? 'برنامه ۴ هفته‌ای' : '4-Week Plan'}
               </Text>
@@ -381,34 +387,35 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
             )}
           </ScrollView>
 
-          {/* Quick Warm-up Button */}
-          {onOpenWarmUp && (
+          {/* Bottom Actions */}
+          <View style={styles.footerActions}>
+            {onOpenWarmUp && (
+              <TouchableOpacity
+                style={[styles.warmUpGuideBtn, isRtl && styles.rowReverse]}
+                activeOpacity={0.85}
+                onPress={() => {
+                  onClose();
+                  onOpenWarmUp();
+                }}
+              >
+                <Flame size={16} color="#EA580C" />
+                <Text style={styles.warmUpGuideBtnText}>
+                  {isRtl ? '🔥 گرم کردن ۳۰ ثانیه‌ای فک و دهان' : '🔥 30s Vocal & Jaw Warm-up'}
+                </Text>
+              </TouchableOpacity>
+            )}
+
             <TouchableOpacity
-              style={[styles.warmUpGuideBtn, isRtl && styles.rowReverse]}
+              style={[styles.confirmBtn, isRtl && styles.rowReverse]}
+              onPress={onClose}
               activeOpacity={0.85}
-              onPress={() => {
-                onClose();
-                onOpenWarmUp();
-              }}
             >
-              <Flame size={16} color="#EA580C" />
-              <Text style={styles.warmUpGuideBtnText}>
-                {isRtl ? '🔥 گرم کردن ۳۰ ثانیه‌ای فک و دهان' : '🔥 30s Vocal & Jaw Warm-up'}
+              <Check size={18} color="#FFF" />
+              <Text style={styles.confirmBtnText}>
+                {isRtl ? 'متوجه شدم! شروع تمرین 🚀' : 'Got it! Start Practice 🚀'}
               </Text>
             </TouchableOpacity>
-          )}
-
-          {/* Action button */}
-          <TouchableOpacity
-            style={styles.confirmBtn}
-            onPress={onClose}
-            activeOpacity={0.85}
-          >
-            <Check size={18} color="#FFF" />
-            <Text style={styles.confirmBtnText}>
-              {isRtl ? 'متوجه شدم! شروع تمرین 🚀' : 'Got it! Start Practice 🚀'}
-            </Text>
-          </TouchableOpacity>
+          </View>
         </View>
       </View>
     </Modal>
@@ -421,15 +428,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.65)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 20,
   },
   cardContainer: {
     width: '100%',
-    maxWidth: 390,
-    maxHeight: '85%',
+    maxWidth: 400,
+    maxHeight: '88%',
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 20,
+    padding: 18,
     ...SHADOWS.level2,
   },
   headerRow: {
@@ -479,8 +487,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
     borderRadius: 11,
   },
   tabBtnActiveSmart: {
@@ -560,7 +569,8 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   scrollList: {
-    maxHeight: 340,
+    flexShrink: 1,
+    flexGrow: 0,
   },
   scrollContent: {
     gap: 10,
@@ -598,6 +608,11 @@ const styles = StyleSheet.create({
     color: '#4B5563',
     lineHeight: 17,
   },
+  footerActions: {
+    flexShrink: 0,
+    paddingTop: 10,
+    gap: 8,
+  },
   warmUpGuideBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -607,13 +622,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#FED7AA',
     borderRadius: 14,
+    paddingHorizontal: 12,
     paddingVertical: 10,
-    marginTop: 10,
   },
   warmUpGuideBtnText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12.5,
     color: '#EA580C',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   confirmBtn: {
     flexDirection: 'row',
@@ -622,14 +639,16 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.primary,
     borderRadius: 16,
+    paddingHorizontal: 14,
     paddingVertical: 13,
-    marginTop: 14,
     ...SHADOWS.level1,
   },
   confirmBtnText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
     color: '#FFFFFF',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   rowReverse: {
     flexDirection: 'row-reverse',

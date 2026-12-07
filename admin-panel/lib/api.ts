@@ -1216,3 +1216,26 @@ export async function saveRoleplay(r: Omit<Roleplay, "id"> & { id?: string }): P
 export async function deleteRoleplay(id: string): Promise<void> {
   await jsonOrThrow(await authFetch(`/v1/admin/roleplays/${id}`, { method: "DELETE" }));
 }
+
+// ---- موقعیت‌های واقعی (عادت زبانی) ----
+export interface HabitActivityAdmin {
+  id: string;
+  code: string;
+  name_en: string;
+  name_fa: string;
+  icon: string;
+  image_url?: string;
+  video_url?: string;
+}
+
+export async function listHabitActivities(): Promise<HabitActivityAdmin[]> {
+  const res = await jsonOrThrow(await authFetch("/v1/admin/habit-activities", { method: "GET" }));
+  return (res?.activities as HabitActivityAdmin[]) || [];
+}
+
+export async function updateHabitActivityMedia(
+  id: string,
+  payload: { image_url: string; video_url: string }
+): Promise<HabitActivityAdmin> {
+  return jsonOrThrow(await authFetch(`/v1/admin/habit-activities/${id}`, jsonBody("PUT", payload)));
+}

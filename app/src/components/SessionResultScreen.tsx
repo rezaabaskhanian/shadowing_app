@@ -32,6 +32,7 @@ interface SessionResultScreenProps {
    * مستقیماً از EvaluationResultِ همان جمله می‌آید (خروجیِ واقعیِ
    * /v1/shadowing/evaluate روی صدای خودِ کاربر)، نه یک لیستِ واژگانِ ثابت. */
   lines: SessionResultLine[];
+  hasRecordings?: boolean;
   onPracticeAgain: () => void;
   onFinishLesson: () => void;
 }
@@ -42,6 +43,7 @@ export function SessionResultScreen({
   fluency,
   rhythm,
   lines,
+  hasRecordings = true,
   onPracticeAgain,
   onFinishLesson,
 }: SessionResultScreenProps) {
@@ -57,35 +59,64 @@ export function SessionResultScreen({
           <View style={styles.badgeDot} />
           <Text style={styles.badgeText}>{t('sessionResultBadge')}</Text>
         </View>
-        <Text style={styles.title}>{t(tier.titleKey)}</Text>
-        <Text style={styles.sub}>{t(tier.subKey)}</Text>
+        <Text style={styles.title}>
+          {hasRecordings
+            ? t(tier.titleKey)
+            : rtl
+            ? 'مرور دیالوگ‌ها انجام شد'
+            : 'Dialogue Review Complete'}
+        </Text>
+        <Text style={styles.sub}>
+          {hasRecordings
+            ? t(tier.subKey)
+            : rtl
+            ? 'در این جلسه صدایی ضبط نکردید؛ برای دریافت نمره تلفظ می‌توانید دوباره با میکروفون تمرین کنید.'
+            : 'No voice was recorded in this session, so no pronunciation score was given.'}
+        </Text>
 
-        <View style={styles.ringWrapper}>
-          <ProgressRing percent={score} size={160} strokeWidth={12} color={tier.color}>
-            <Text style={styles.ringScore}>{score}</Text>
-            <Text style={styles.ringOutOf}>/ 100</Text>
-          </ProgressRing>
-        </View>
+        {hasRecordings ? (
+          <>
+            <View style={styles.ringWrapper}>
+              <ProgressRing percent={score} size={160} strokeWidth={12} color={tier.color}>
+                <Text style={styles.ringScore}>{score}</Text>
+                <Text style={styles.ringOutOf}>/ 100</Text>
+              </ProgressRing>
+            </View>
 
-        <View style={[styles.statsRow, row]}>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{pronunciation}%</Text>
-            <Text style={styles.statLabel}>{t('pronunciation')}</Text>
+            <View style={[styles.statsRow, row]}>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{pronunciation}%</Text>
+                <Text style={styles.statLabel}>{t('pronunciation')}</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{fluency}%</Text>
+                <Text style={styles.statLabel}>{t('fluency')}</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statValue}>{rhythm}%</Text>
+                <Text style={styles.statLabel}>{t('rhythm')}</Text>
+              </View>
+            </View>
+          </>
+        ) : (
+          <View style={styles.noRecordCard}>
+            <Text style={styles.noRecordTitle}>
+              {rtl ? '🎧 حالت گوش‌دادن و تکرار آزاد (بدون ضبط)' : '🎧 Listen & Speak-Along Mode (No Recording)'}
+            </Text>
+            <Text style={styles.noRecordDesc}>
+              {rtl
+                ? 'نمره فقط زمانی نمایش داده می‌شود که صدای خودتان را ضبط و ارسال کرده باشید.'
+                : 'Scores are only calculated when you record and submit your voice.'}
+            </Text>
           </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{fluency}%</Text>
-            <Text style={styles.statLabel}>{t('fluency')}</Text>
-          </View>
-          <View style={styles.statCard}>
-            <Text style={styles.statValue}>{rhythm}%</Text>
-            <Text style={styles.statLabel}>{t('rhythm')}</Text>
-          </View>
-        </View>
+        )}
 
-        <View style={[styles.cardTitleRow, row]}>
-          <Zap size={16} color={COLORS.primary} />
-          <Text style={styles.cardTitle}>{t('sentenceAnalysis')}</Text>
-        </View>
+        {lines.length > 0 && (
+          <View style={[styles.cardTitleRow, row]}>
+            <Zap size={16} color={COLORS.primary} />
+            <Text style={styles.cardTitle}>{t('sentenceAnalysis')}</Text>
+          </View>
+        )}
         {lines.map(({ dialogue, translation, evaluation }, idx) => (
           <View key={idx} style={styles.card}>
             {evaluation.words?.length ? (
@@ -328,5 +359,29 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
+  },
+  noRecordCard: {
+    width: '100%',
+    backgroundColor: '#FAF9F6',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#EAE6DF',
+    padding: 18,
+    marginVertical: 18,
+    alignItems: 'center',
+    gap: 8,
+  },
+  noRecordTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    color: COLORS.text,
+    textAlign: 'center',
+  },
+  noRecordDesc: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12.5,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });

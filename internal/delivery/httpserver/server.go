@@ -66,6 +66,7 @@ import (
 	subscriptionservice "shadowing-backend/internal/service/subscription"
 	"shadowing-backend/internal/service/cinematicreel"
 	"shadowing-backend/internal/service/customscene"
+	dictionaryservice "shadowing-backend/internal/service/dictionary"
 	"shadowing-backend/internal/service/instagrampost"
 	"shadowing-backend/internal/service/speecheval"
 	"shadowing-backend/internal/service/telegramchannel"
@@ -174,6 +175,7 @@ func New(cfg config.Config, userSvc userservice.Service,
 	specialtySvc *specialtyservice.Service,
 	songSvc *songservice.Service,
 	coachSvc *coachservice.Service,
+	dictionarySvc *dictionaryservice.Service,
 ) Service {
 
 	// store محلِ ذخیره‌ی فایل‌های عمومی/دائمی (تصویر صحنه، صدای آپلودیِ ادمین،
@@ -207,7 +209,7 @@ func New(cfg config.Config, userSvc userservice.Service,
 		userHandler: userhandler.New(userSvc, authSvc, notificationSvc, otpSvc, authConfig, cfg.Auth.SignKey),
 		learningHandler: learninghandler.New(
 			learningSvc, submissionSvc, subscriptionSvc, topicSuggestionSvc, feedbackSvc, billingSvc, &progressSvc, authSvc, authConfig, store, aiAccessSvc, tokenTopupSvc, assessmentSvc, pathSvc,
-		).WithCustomScene(customSceneSvc),
+		).WithCustomScene(customSceneSvc).WithDictionary(dictionarySvc),
 
 		shadowingHandler: shadowinghandler.New(shadowingSvc, authSvc, authConfig, uploadDir),
 
@@ -232,7 +234,7 @@ func New(cfg config.Config, userSvc userservice.Service,
 			authSvc, authConfig, store,
 			verbSvc,
 			adminBot,
-		).WithTelegramChannel(telegramChannelSvc).WithInstagramPost(&instagramPostSvc).WithCinematicReel(cinematicReelSvc),
+		).WithTelegramChannel(telegramChannelSvc).WithInstagramPost(&instagramPostSvc).WithCinematicReel(cinematicReelSvc).WithHabit(&habitSvc),
 
 		verbHandler: verbhandler.New(verbSvc, authSvc, authConfig, uploadDir),
 
