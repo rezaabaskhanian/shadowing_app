@@ -187,6 +187,23 @@ func (d DB) UpdateNickname(ctx context.Context, userID, nickname string) error {
 	return nil
 }
 
+// UpgradeGuest حساب مهمان را با حفظ همان UserID به حساب کاربری دائمی تبدیل می‌کند.
+func (d DB) UpgradeGuest(ctx context.Context, userID, nickname, phone string, hashedPassword uservalueobject.Password) (domain.User, error) {
+	const op = "postgresuser.UpgradeGuest"
+
+	result, err := d.conn.Exec(ctx,
+		`UPDATE users SET nickname = $2, phone = $3, password_hash = $4, role = 'user', updated_at = NOW() WHERE id = $1`,
+		userID, nickname, phone, hashedPassword.Hash(),
+	)
+	if err != nil {
+		return domain.User{}, richerror.New(op).WithErr(err).WithMessage("failed to upgrade guest")
+	}
+	if result.RowsAffected() == 0 {
+		return domain.User{}, richerror.New(op).WithMessage("user not found").WithKind(richerror.KindNotFound)
+	}
+	return d.GetUserByID(userID)
+}
+
 func (d DB) UpdateRole(ctx context.Context, userID string, role string) error {
 
 	// UpdateRole تغییر نقش کاربر

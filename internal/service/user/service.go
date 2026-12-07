@@ -19,6 +19,7 @@ type Repository interface {
 
 	ResetPassword(userID string, hashedPassword uservalueobject.Password) error
 	UpdateNickname(ctx context.Context, userID, nickname string) error
+	UpgradeGuest(ctx context.Context, userID, nickname, phone string, hashedPassword uservalueobject.Password) (domain.User, error)
 
 	UpdateRole(ctx context.Context, userID, role string) error
 	Count(ctx context.Context) (int, error)

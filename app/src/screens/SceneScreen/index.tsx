@@ -122,7 +122,8 @@ export const SceneScreen = () => {
     setFlowMode('smart_flow');
   }, [setFlowMode]);
 
-  const { user } = useAuth();
+  const { user, isGuest, openAuthModal } = useAuth();
+  const [guestSecondSceneLocked, setGuestSecondSceneLocked] = useState(false);
   const [streakCount, setStreakCount] = useState(0);
   const [streakFreezes, setStreakFreezes] = useState<number | undefined>(undefined);
   const [streakInfoVisible, setStreakInfoVisible] = useState(false);
@@ -549,10 +550,41 @@ export const SceneScreen = () => {
     }, 1000);
   }, []);
 
+  useEffect(() => {
+    if (!isGuest || !scenarioId) {
+      setGuestSecondSceneLocked(false);
+      return;
+    }
+    const key = '@guest_first_scene_id';
+    const idStr = String(scenarioId);
+    AsyncStorage.getItem(key)
+      .then((firstId) => {
+        if (!firstId) {
+          AsyncStorage.setItem(key, idStr).catch(() => {});
+          setGuestSecondSceneLocked(false);
+        } else {
+          setGuestSecondSceneLocked(firstId !== idStr);
+        }
+      })
+      .catch(() => setGuestSecondSceneLocked(false));
+  }, [isGuest, scenarioId]);
+
+  const requireAuthForSecondScene = useCallback(() => {
+    if (!guestSecondSceneLocked) return false;
+    toast.info(
+      language === 'fa'
+        ? 'صحنه اول رایگان بود! برای ضبط در صحنه دوم و ذخیره پیشرفتت، ثبت‌نام کن'
+        : 'First scene was free! Sign up to record in the second scene and save your progress'
+    );
+    openAuthModal();
+    return true;
+  }, [guestSecondSceneLocked, toast, language, openAuthModal]);
+
   const handleConfirmReady = useCallback(() => {
+    if (requireAuthForSecondScene()) return;
     setHasConfirmedReady(true);
     startCountdownAndRecord(3);
-  }, [startCountdownAndRecord]);
+  }, [requireAuthForSecondScene, startCountdownAndRecord]);
 
   const handleStopRecord = useCallback(() => {
     dispatch({ type: 'STOP_RECORD' });
@@ -603,9 +635,10 @@ export const SceneScreen = () => {
   );
 
   const handleListenAndRecord = useCallback(() => {
+    if (requireAuthForSecondScene()) return;
     autoRecordAfterPlayRef.current = true;
     playDialogueAt(activeIndex);
-  }, [playDialogueAt, activeIndex]);
+  }, [requireAuthForSecondScene, playDialogueAt, activeIndex]);
 
   const handleCloseGuide = useCallback(() => {
     setGuideModalVisible(false);
@@ -1606,6 +1639,7 @@ export const SceneScreen = () => {
         >
           <View style={styles.dragHandle} />
 
+          {/* موقتاً غیرفعال شده: دکمه ورود به صحنه و مشارکت زنده با AI
           {dialogueItems.length > 0 && !jumpInOpen && (
             <TouchableOpacity
               style={styles.jumpInBtn}
@@ -1621,6 +1655,7 @@ export const SceneScreen = () => {
               <Text style={styles.jumpInBtnText}>ورود به صحنه و مشارکت زنده</Text>
             </TouchableOpacity>
           )}
+          */}
 
           {jumpInOpen ? (
             <SceneJumpInCard
@@ -1716,7 +1751,10 @@ export const SceneScreen = () => {
               countdownNum={countdownNum}
               onConfirmReady={handleConfirmReady}
               onStartMumbling={handleStartMumbling}
-              onStartRecord={() => dispatch({ type: 'START_RECORD', withReference: false })}
+              onStartRecord={() => {
+                if (requireAuthForSecondScene()) return;
+                dispatch({ type: 'START_RECORD', withReference: false });
+              }}
               onStopRecord={handleStopRecord}
               onReplayCurrent={handleReplayCurrent}
               onListenAndRecord={handleListenAndRecord}
@@ -1743,9 +1781,10 @@ export const SceneScreen = () => {
             accentColor={stepAccentColor}
             playing={playing}
             actionCommand={actionCommand}
-            onStartRecord={(withReference) =>
-              dispatch({ type: 'START_RECORD', withReference })
-            }
+            onStartRecord={(withReference) => {
+              if (requireAuthForSecondScene()) return;
+              dispatch({ type: 'START_RECORD', withReference });
+            }}
             onStopRecord={() => dispatch({ type: 'STOP_RECORD' })}
             playbackRate={effectivePlaybackRate}
             isSpeedLadder={speedMode === 'ladder'}

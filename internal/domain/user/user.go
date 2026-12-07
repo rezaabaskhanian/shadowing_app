@@ -75,6 +75,28 @@ func NewUser(nickname string, password string, phone string, role string) (User,
 
 }
 
+// NewGuestUser یک کاربر مهمان بدون نیاز به شماره تلفن واقعی می‌سازد.
+func NewGuestUser(guestPhone string) (User, error) {
+	if guestPhone == "" {
+		return User{}, errors.New("شناسه مهمان نمی‌تواند خالی باشد")
+	}
+	uid := uservalueobject.NewUserID()
+	pass, err := uservalueobject.NewPassword("Guest#" + string(uid))
+	if err != nil {
+		return User{}, err
+	}
+	now := time.Now()
+	return User{
+		ID:        uid,
+		NickName:  "مهمان",
+		Password:  pass,
+		Phone:     guestPhone,
+		Role:      "guest",
+		CreatedAt: now,
+		UpdatedAt: now,
+	}, nil
+}
+
 // Method to verify password
 func (u *User) VerifyPassword(plain string) bool {
 	return u.Password.Verify(plain)

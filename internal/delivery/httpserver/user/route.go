@@ -15,6 +15,8 @@ func (h Handler) SetUserRoutes(e *echo.Echo) {
 
 	userGroup.POST("/login", h.Login)
 	userGroup.POST("/register", h.Register)
+	userGroup.POST("/guest", h.GuestLogin)
+	userGroup.POST("/guest/upgrade", h.UpgradeGuest, middlware.Auth(h.authSvc, h.authConfig))
 	userGroup.POST("/refresh", h.Refresh)
 
 	userGroup.POST("/reset-pass", h.ResetPass)

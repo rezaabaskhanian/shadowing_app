@@ -42,20 +42,26 @@ type AuthMode = 'login' | 'register' | 'reset' | 'demo';
 const isNetworkError = (e: any) =>
   e instanceof TypeError || /network request failed/i.test(e?.message || '');
 
-export const AuthScreens = ({ initialMode = 'login' }: { initialMode?: AuthMode }) => {
+export const AuthScreens = ({
+  initialMode = 'login',
+  onClose,
+}: {
+  initialMode?: AuthMode;
+  onClose?: () => void;
+}) => {
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
   if (mode === 'demo') {
     return (
       <GuestDemoScreen
-        onClose={() => setMode('login')}
+        onClose={() => (onClose ? onClose() : setMode('login'))}
         onStartRegister={() => setMode('register')}
       />
     );
   }
 
   if (mode === 'register') {
-    return <RegisterScreen onBack={() => setMode('login')} />;
+    return <RegisterScreen onBack={() => (onClose ? onClose() : setMode('login'))} />;
   }
 
   if (mode === 'reset') {

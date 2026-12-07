@@ -73,6 +73,39 @@ export async function register(
   return data.user;
 }
 
+export async function guestLogin(deviceId: string): Promise<UserInfo> {
+  const res = await fetch(`${API_BASE}/v1/users/guest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ device_id: deviceId }),
+  });
+  const data = (await jsonOrThrow(res)) as AuthResponse;
+  await setToken(data.tokens.access_token, data.tokens.refresh_token);
+  return data.user;
+}
+
+export async function upgradeGuest(
+  nickname: string,
+  phone: string,
+  password: string,
+  otpToken: string
+): Promise<UserInfo> {
+  const res = await authFetch('/v1/users/guest/upgrade', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      nickname,
+      phone,
+      password_hash: password,
+      role: 'user',
+      otp_token: otpToken,
+    }),
+  });
+  const data = (await jsonOrThrow(res)) as AuthResponse;
+  await setToken(data.tokens.access_token, data.tokens.refresh_token);
+  return data.user;
+}
+
 export async function resetPassword(
   phone: string,
   otpToken: string,
