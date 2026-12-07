@@ -54,14 +54,14 @@ import { getSubscriptionStatus } from '../../api/billing';
 
 // همان پالت «سینما»ی برنامه‌ی من.
 const CINE = {
-  bg: '#FDFBF7',
+  bg: '#F9F7F4',
   surface: '#FFFFFF',
-  border: '#F0EBE3',
-  text: '#1A1D26',
-  muted: '#716B62',
-  accent: '#FF6422',
-  accentText: '#FF6422',
-  success: '#059669',
+  border: '#EFECE6',
+  text: '#181615',
+  muted: '#6B6560',
+  accent: '#FF4D15',
+  accentText: '#FF4D15',
+  success: '#0E7C5B',
   locked: '#9AA0AC',
 };
 
@@ -616,24 +616,39 @@ export const GoalMapScreen = () => {
           contentContainerStyle={[styles.pickerList, { paddingBottom: insets.bottom + SPACING.l }]}
           showsVerticalScrollIndicator={false}
         >
-          {pickerMaps.map(m => (
+          {pickerMaps.map((m, idx) => (
             <TouchableOpacity
               key={m.goal}
               style={styles.pickerCard}
               onPress={() => pickGoal(m.goal)}
               activeOpacity={0.9}
             >
-              <Image source={{ uri: absUrl(m.image_url) }} style={styles.pickerImg} resizeMode="cover" />
+              <View style={styles.pickerImgWrap}>
+                <Image source={{ uri: absUrl(m.image_url) }} style={styles.pickerImg} resizeMode="cover" />
+                <View style={styles.pickerImgBadge}>
+                  <Text style={styles.pickerImgBadgeText}>
+                    {idx === 0 ? '۰۱' : '۰۲'} · {t(GOAL_LABEL_KEY[m.goal] || 'goalTravel')}
+                  </Text>
+                </View>
+              </View>
               <View style={styles.pickerRow}>
-                <MapPin size={16} color={CINE.accent} />
+                <View style={styles.pickerPinWrap}>
+                  <MapPin size={17} color="#FF4D15" strokeWidth={2.2} />
+                </View>
                 <Text style={styles.pickerLabel}>
                   {t('goalMapPickCity').replace('{goal}', t(GOAL_LABEL_KEY[m.goal] || 'goalTravel'))}
                 </Text>
-                <ChevronLeft size={18} color={CINE.muted} />
+                <View style={styles.pickerArrowPill}>
+                  <ChevronLeft size={16} color="#FFFFFF" />
+                </View>
               </View>
             </TouchableOpacity>
           ))}
-          <TouchableOpacity onPress={() => navigation.navigate('GoalPlan')} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={styles.pickerPlanBtn}
+            onPress={() => navigation.navigate('GoalPlan')}
+            activeOpacity={0.85}
+          >
             <Text style={styles.pickerLink}>{t('goalMapPickPlan')}</Text>
           </TouchableOpacity>
         </ScrollView>
@@ -1008,7 +1023,7 @@ const SpotCard = ({
             onPress={() => onEnter(s.scene_id!, isSpotLocked)}
             activeOpacity={0.9}
           >
-            <GradientFill from="#F07A4A" to="#E8572F" horizontal />
+            <GradientFill from="#FF7043" to="#FF4D15" horizontal />
             <View style={styles.enterInner}>
               <Text style={styles.enterText}>
                 {isSpotLocked
@@ -1065,7 +1080,7 @@ const styles = StyleSheet.create({
   mapFull: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   headerPillLight: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: CINE.border },
   headerTextDark: { color: CINE.text },
-  pickerScreen: { flex: 1, backgroundColor: '#FAF8F4', paddingHorizontal: SPACING.l },
+  pickerScreen: { flex: 1, backgroundColor: '#F9F7F4', paddingHorizontal: SPACING.l },
   pickerTop: { flexDirection: 'row', justifyContent: 'flex-start', marginBottom: SPACING.s },
   pickerClose: {
     width: 40,
@@ -1073,24 +1088,79 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: CINE.border,
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#181615',
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  pickerTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 22, color: CINE.text, textAlign: 'right' },
-  pickerSub: { fontFamily: FONT_FAMILY.regular, fontSize: 13, lineHeight: 21, color: CINE.muted, textAlign: 'right', marginTop: 4 },
+  pickerTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 22, color: '#181615', textAlign: 'right' },
+  pickerSub: { fontFamily: FONT_FAMILY.regular, fontSize: 13, lineHeight: 21, color: '#6B6560', textAlign: 'right', marginTop: 4 },
   pickerList: { gap: SPACING.m, paddingTop: SPACING.l },
   pickerCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: CINE.border,
+    borderColor: '#EFECE6',
     overflow: 'hidden',
+    shadowColor: '#181615',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
-  pickerImg: { width: '100%', aspectRatio: 2.4 },
-  pickerRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 12 },
-  pickerLabel: { flex: 1, fontFamily: FONT_FAMILY.bold, fontSize: 15, color: CINE.text, textAlign: 'right' },
-  pickerLink: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: CINE.accentText, textAlign: 'center', paddingVertical: SPACING.s },
+  pickerImgWrap: {
+    position: 'relative',
+    width: '100%',
+    backgroundColor: '#F2EDE4',
+  },
+  pickerImg: { width: '100%', aspectRatio: 1.9 },
+  pickerImgBadge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    backgroundColor: 'rgba(24, 22, 21, 0.78)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  pickerImgBadgeText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
+  pickerRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 14 },
+  pickerPinWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: '#FFF0EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickerLabel: { flex: 1, fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#181615', textAlign: 'right' },
+  pickerArrowPill: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#181615',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickerPlanBtn: {
+    alignSelf: 'center',
+    backgroundColor: '#FFF0EB',
+    borderWidth: 1,
+    borderColor: '#FFCCBC',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginTop: 4,
+  },
+  pickerLink: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: '#FF4D15', textAlign: 'center' },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -1184,7 +1254,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   label: {
-    backgroundColor: 'rgba(26,29,38,0.78)',
+    backgroundColor: 'rgba(24,22,21,0.82)',
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 2,
@@ -1240,7 +1310,7 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(26,29,38,0.62)',
+    backgroundColor: 'rgba(24,22,21,0.72)',
   },
   headerDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: CINE.accent },
   headerText: { flexShrink: 1, fontFamily: FONT_FAMILY.bold, fontSize: 13, color: '#FFFFFF' },
@@ -1248,7 +1318,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 1,
     borderRadius: 6,
-    backgroundColor: 'rgba(255,122,89,0.25)',
+    backgroundColor: 'rgba(255,77,21,0.25)',
   },
   headerLevelText: { fontFamily: FONT_FAMILY.bold, fontSize: 10, color: '#FFB08F' },
   // دکمه‌ی بستن کم‌رنگ و نیمه‌شفاف، تا تمرکز روی خود نقشه بماند.
@@ -1256,7 +1326,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(26,29,38,0.62)',
+    backgroundColor: 'rgba(24,22,21,0.72)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1273,7 +1343,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: 'rgba(26,29,38,0.78)',
+    backgroundColor: 'rgba(24,22,21,0.82)',
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 7,
@@ -1289,11 +1359,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: SPACING.m,
     gap: SPACING.m,
     elevation: 6,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.1,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },

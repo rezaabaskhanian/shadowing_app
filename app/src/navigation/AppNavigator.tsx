@@ -604,16 +604,16 @@ const styles = StyleSheet.create({
     ...SHADOWS.level2,
   },
   centerCircleActive: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     borderColor: '#FFFFFF',
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.35,
     shadowRadius: 8,
     elevation: 6,
   },
   centerCircleIdle: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   iconContainer: {
     width: 44,

@@ -106,7 +106,7 @@ export const DictationListScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FDFBF7', paddingHorizontal: SPACING.l },
+  container: { flex: 1, backgroundColor: '#F9F7F4', paddingHorizontal: SPACING.l },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING.m },
   closeBtnSpacer: { width: 40 },
   rowReverse: { flexDirection: 'row-reverse' },

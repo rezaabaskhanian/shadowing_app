@@ -294,6 +294,7 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
     .filter((g) => g.words.length > 0);
 
   const grammarNote = scenario?.grammarNote;
+  const [activeTab, setActiveTab] = React.useState<'prep' | 'grammar' | 'words'>('prep');
   const [grammarOpen, setGrammarOpen] = React.useState(true);
   const [expandedWordGroups, setExpandedWordGroups] = React.useState<Record<string, boolean>>({});
 
@@ -354,96 +355,131 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
           }
         }}
       />
-      {/* Floating Top Navigation Header — همیشه بالای نوار وضعیت و حتی حین اسکرول در دسترس است */}
-      <View
-        style={[
-          styles.floatingHeader,
-          { top: Math.max(insets.top, 16) + 4 },
-          rtl && styles.rowReverse,
-        ]}
-      >
-        <TouchableOpacity
-          style={styles.headerBtn}
-          onPress={onClose}
-          hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-          activeOpacity={0.8}
-        >
-          {rtl ? <ChevronRight size={22} color={COLORS.white} /> : <ChevronLeft size={22} color={COLORS.white} />}
-        </TouchableOpacity>
-
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {onOpenGuide && (
-            <TouchableOpacity
-              style={styles.headerBtn}
-              onPress={onOpenGuide}
-              hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-              activeOpacity={0.8}
-            >
-              <HelpCircle size={18} color={COLORS.white} />
-            </TouchableOpacity>
-          )}
-
-          <TouchableOpacity
-            style={styles.headerBtn}
-            onPress={handleShare}
-            hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
-            activeOpacity={0.8}
-          >
-            <Share2 size={18} color={COLORS.white} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
       <ScrollView
-        contentContainerStyle={[styles.introScroll, { paddingTop: Math.max(insets.top, 16) + 54 }]}
+        contentContainerStyle={[styles.introScroll, { paddingTop: Math.max(insets.top, 14) + 4 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Cover Hero Banner */}
-        <View style={[styles.introCoverWrapper, { height: screenHeight / 3 }]}>
+        {/* Cover Hero Banner — exact Editorial Luxury Scenario Detail */}
+        <View style={[styles.introCoverWrapper, { height: Math.max(264, screenHeight * 0.34) }]}>
           <ImageBackground source={resolvedCoverSource} style={styles.introCover}>
             <View style={styles.introCoverScrim} />
+            <View style={styles.introCoverBottomScrim} />
+
+            {/* Top controls inside Hero */}
+            <View style={[styles.heroTopRow, rtl && styles.rowReverse]}>
+              <TouchableOpacity
+                style={styles.heroCircleBtn}
+                onPress={onClose}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                activeOpacity={0.8}
+              >
+                {rtl ? <ChevronRight size={19} color="#FFFFFF" /> : <ChevronLeft size={19} color="#FFFFFF" />}
+              </TouchableOpacity>
+
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                {onOpenGuide && (
+                  <TouchableOpacity
+                    style={styles.heroCircleBtn}
+                    onPress={onOpenGuide}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                    activeOpacity={0.8}
+                  >
+                    <HelpCircle size={17} color="#FFFFFF" />
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  style={styles.heroCircleBtn}
+                  onPress={handleShare}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  activeOpacity={0.8}
+                >
+                  <Share2 size={17} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Bottom overlaid pills + English title + Persian subtitle */}
+            <View style={[styles.heroOverlayContent, rtl ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
+              <View style={[styles.heroPillsRow, row]}>
+                <View style={[styles.heroLevelPill, row]}>
+                  <LevelIcon size={11} color="#FF4D15" />
+                  <Text style={styles.heroLevelPillText}>{levelLabel}</Text>
+                </View>
+                <View style={styles.heroStatsPill}>
+                  <Text style={styles.heroStatsPillText}>
+                    {minutesCount} {t('minutesCount')} · {sentencesTotal} {t('sentencesCount')} · {hotspotsCount} {t('hotspots')}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.heroTitle} numberOfLines={2}>
+                {scenario?.title ?? ''}
+              </Text>
+
+              <Text style={[styles.heroDescOverlay, tr]} numberOfLines={2}>
+                {scenario?.description ||
+                  (rtl
+                    ? 'مکالمه‌های کاربردی روزمره در موقعیت واقعی'
+                    : 'Practice real-life everyday conversations step by step.')}
+              </Text>
+            </View>
           </ImageBackground>
         </View>
 
-        {/* Scenario Meta Header */}
-        <View style={styles.introHeader}>
-          <View style={[styles.introTitleRow, row]}>
-            <Text style={[styles.introTitle, tr]}>{scenario?.title ?? ''}</Text>
-            <View style={[styles.introLevelBadge, row, { backgroundColor: levelInfo.bg }]}>
-              <LevelIcon size={12} color={levelInfo.text} />
-              <Text style={[styles.introLevelBadgeText, { color: levelInfo.text }]}>
-                {levelLabel}
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.introDesc}>
-            {scenario?.description ||
-              (rtl
-                ? 'در این سناریو مکالمه‌های کاربردی روزمره را در موقعیت واقعی تمرین می‌کنید.'
-                : 'Practice real-life everyday conversations step by step in this interactive scenario.')}
-          </Text>
+        {/* 3-Tab Segmented Pill Bar — همیشه هر ۳ تب داخل کپسول نمایش داده می‌شوند */}
+        <View style={[styles.introTabsTrack, row]}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.introTabPill, activeTab === 'prep' && styles.introTabPillActive]}
+            onPress={() => setActiveTab('prep')}
+          >
+            <Text
+              numberOfLines={1}
+              style={[styles.introTabText, activeTab === 'prep' && styles.introTabTextActive]}
+            >
+              {rtl ? 'آمادگی و تمرین' : 'Prep & Practice'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.introTabPill, activeTab === 'grammar' && styles.introTabPillActive]}
+            onPress={() => setActiveTab('grammar')}
+          >
+            <Text
+              numberOfLines={1}
+              style={[styles.introTabText, activeTab === 'grammar' && styles.introTabTextActive]}
+            >
+              {rtl ? 'نکته گرامری' : 'Grammar'}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[styles.introTabPill, activeTab === 'words' && styles.introTabPillActive]}
+            onPress={() => setActiveTab('words')}
+          >
+            <Text
+              numberOfLines={1}
+              style={[styles.introTabText, activeTab === 'words' && styles.introTabTextActive]}
+            >
+              {rtl ? 'واژه‌های صحنه' : 'Scene Words'}
+            </Text>
+          </TouchableOpacity>
         </View>
 
-        {/* 3 Metric Pills Row */}
-        <View style={[styles.statsRow, row]}>
-          <View style={styles.statPill}>
-            <Text style={styles.statNumber}>{hotspotsCount}</Text>
-            <Text style={styles.statLabel}>{t('hotspots')}</Text>
+        {/* TAB 2: Grammar Note */}
+        {activeTab === 'grammar' && !grammarNote && (
+          <View style={styles.infoCard}>
+            <Text style={[styles.groupedRowSub, tr]}>
+              {rtl
+                ? 'برای این صحنه نکته گرامری ثبت نشده است.'
+                : 'No grammar note is available for this scene yet.'}
+            </Text>
           </View>
-
-          <View style={styles.statPill}>
-            <Text style={styles.statNumber}>{sentencesTotal}</Text>
-            <Text style={styles.statLabel}>{t('sentencesCount')}</Text>
-          </View>
-
-          <View style={styles.statPill}>
-            <Text style={styles.statNumber}>{minutesCount}</Text>
-            <Text style={styles.statLabel}>{t('minutesCount')}</Text>
-          </View>
-        </View>
-
-        {/* Grammar Note (optional, per scene) */}
-        {!!grammarNote && (
+        )}
+        {activeTab === 'grammar' && !!grammarNote && (
           <View style={styles.infoCard}>
             <TouchableOpacity
               activeOpacity={0.8}
@@ -523,8 +559,17 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
           </View>
         )}
 
-        {/* Words per hotspot */}
-        {hotspotWordGroups.length > 0 && (
+        {/* TAB 3: Words per hotspot */}
+        {activeTab === 'words' && hotspotWordGroups.length === 0 && (
+          <View style={styles.infoCard}>
+            <Text style={[styles.groupedRowSub, tr]}>
+              {rtl
+                ? 'واژه‌ای برای این صحنه ثبت نشده است.'
+                : 'No vocabulary words are available for this scene yet.'}
+            </Text>
+          </View>
+        )}
+        {activeTab === 'words' && hotspotWordGroups.length > 0 && (
           <View style={styles.infoCard}>
             <View style={[styles.infoCardHeader, row]}>
               <View style={styles.infoIconCircle}>
@@ -575,133 +620,142 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
           </View>
         )}
 
-        {/* Method Tip Banner */}
-        <TouchableOpacity
-          activeOpacity={0.8}
-          style={[styles.tipBanner, row]}
-          onPress={onOpenGuide}
-        >
-          {flowMode === 'classic_steps' ? (
-            <>
-              <View style={styles.tipIconCircle}>
-                <Lightbulb size={18} color="#F5A623" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.tipTitle, tr]}>{t('fourStepMethodTitle')}</Text>
-                <Text style={[styles.tipText, tr]}>{t('sceneRuleTip')}</Text>
-              </View>
-            </>
-          ) : (
-            <>
-              <View style={[styles.tipIconCircle, { backgroundColor: 'rgba(5, 150, 105, 0.12)' }]}>
-                <Sparkles size={18} color="#059669" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.tipTitle, tr, { color: '#059669' }]}>
-                  {rtl ? 'تکرار همزمان با هوش مصنوعی ✨' : 'Smart Speaking Practice with AI ✨'}
-                </Text>
-                <Text style={[styles.tipText, tr]}>
-                  {rtl
-                    ? 'شنیدن داستان، تکرار همزمان با صدای گوینده، و دریافت کارنامه و نمره آنی کلمات.'
-                    : 'Listen to native dialogues, repeat aloud with rhythm, and receive instant AI feedback.'}
-                </Text>
-              </View>
-            </>
-          )}
-        </TouchableOpacity>
-
-        {/* Vocal & Jaw Warm-up Banner */}
-        <TouchableOpacity
-          activeOpacity={0.85}
-          style={[styles.warmUpBanner, row]}
-          onPress={onOpenWarmUp}
-        >
-          <View style={styles.warmUpIconCircle}>
-            <Flame size={18} color="#EA580C" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <View style={[styles.warmUpTitleRow, row]}>
-              <Text style={[styles.warmUpTitle, tr]}>
-                {rtl ? 'گرم کردن فک و دهان (۳۰ ثانیه)' : 'Vocal & Jaw Warm-up'}
-              </Text>
-              <View style={styles.warmUpBadge}>
-                <Text style={styles.warmUpBadgeText}>{rtl ? 'پیشنهادی 🔥' : 'Recommended'}</Text>
-              </View>
-            </View>
-            <Text style={[styles.warmUpText, tr]}>
-              {rtl
-                ? 'روتین کوتاه کشش فک و چرخش زبان برای تلفظ روان و بدون گرفتگی کلمات.'
-                : '30-second quick articulatory exercises for effortless, fluent speech.'}
+        {/* TAB 1: Prep & Practice (matching Stitch Scenario Detail) */}
+        {activeTab === 'prep' && (
+          <>
+            <Text style={[styles.sectionHeaderText, tr]}>
+              {rtl ? 'پیش از شروع' : 'Before you start'}
             </Text>
-          </View>
-          <ChevronLeft
-            size={16}
-            color="#9CA3AF"
-            style={rtl ? { transform: [{ rotate: '180deg' }] } : undefined}
-          />
-        </TouchableOpacity>
 
-        {!!onOpenLanguageLab && !isLocked && (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            style={[styles.warmUpBanner, row, { borderColor: '#C7D2FE', backgroundColor: '#EEF2FF' }]}
-            onPress={onOpenLanguageLab}
-          >
-            <View style={[styles.warmUpIconCircle, { backgroundColor: '#E0E7FF' }]}>
-              <Sparkles size={18} color="#4F46E5" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.warmUpTitle, tr, { color: '#1E1B4B' }]}>
-                {t('labSceneBannerTitle')}
-              </Text>
-              <Text style={[styles.warmUpText, tr]}>
-                {t('labSceneBannerSub')}
-              </Text>
-            </View>
-            <ChevronLeft
-              size={16}
-              color="#9CA3AF"
-              style={rtl ? { transform: [{ rotate: '180deg' }] } : undefined}
-            />
-          </TouchableOpacity>
-        )}
+            <View style={styles.groupedCard}>
+              {/* 1. Warm-up */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={[styles.groupedRow, row]}
+                onPress={onOpenWarmUp}
+              >
+                <View style={[styles.groupedIconCircle, { backgroundColor: '#FFF0EB' }]}>
+                  <Flame size={17} color="#FF4D15" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={[styles.warmUpTitleRow, row]}>
+                    <Text style={[styles.groupedRowTitle, tr]}>
+                      {rtl ? 'گرم کردن فک و دهان' : 'Vocal & Jaw Warm-up'}
+                    </Text>
+                    <View style={styles.warmUpBadge}>
+                      <Text style={styles.warmUpBadgeText}>{rtl ? '۳۰ ثانیه' : '30s'}</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.groupedRowSub, tr]} numberOfLines={1}>
+                    {rtl
+                      ? 'کشش کوتاه برای تلفظ روان و بدون گرفتگی'
+                      : 'Quick articulatory warm-up for fluent speech'}
+                  </Text>
+                </View>
+                <ChevronLeft
+                  size={16}
+                  color="#A39D96"
+                  style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }}
+                />
+              </TouchableOpacity>
 
-        {/* Dialogue Preview */}
-        <Text style={[styles.conversationsLabel, tr]}>{t('dialoguePreview')}</Text>
+              <View style={styles.groupedDivider} />
 
-        <View style={styles.conversationsList}>
-          {previewDialogues.map((item, index) => (
-            <TouchableOpacity
-              key={item.id || index}
-              activeOpacity={0.8}
-              style={[styles.convCard, row]}
-              onPress={onEnterScene}
-              disabled={!audioPrep.finished}
-            >
-              <View style={styles.convNumCircle}>
-                <MessageCircle size={16} color={COLORS.primary} />
-              </View>
+              {/* 2. Smart Speaking / 4-step Method */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                style={[styles.groupedRow, row]}
+                onPress={onOpenGuide}
+              >
+                <View style={[styles.groupedIconCircle, { backgroundColor: '#E9F7F1' }]}>
+                  <Sparkles size={17} color="#0E7C5B" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.groupedRowTitle, tr]}>
+                    {flowMode === 'classic_steps'
+                      ? t('fourStepMethodTitle')
+                      : rtl
+                      ? 'تکرار همزمان با هوش مصنوعی'
+                      : 'Smart Speaking Practice with AI'}
+                  </Text>
+                  <Text style={[styles.groupedRowSub, tr]} numberOfLines={1}>
+                    {flowMode === 'classic_steps'
+                      ? t('sceneRuleTip')
+                      : rtl
+                      ? 'دریافت کارنامه و نمره آنی کلمات'
+                      : 'Instant AI pronunciation score & feedback'}
+                  </Text>
+                </View>
+                <ChevronLeft
+                  size={16}
+                  color="#A39D96"
+                  style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }}
+                />
+              </TouchableOpacity>
 
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.convTitle, tr]}>{item.dialogue}</Text>
-                <Text style={[styles.convFaTitle, tr]}>{item.translation}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-
-          {moreSentencesCount > 0 && (
-            <TouchableOpacity style={[styles.moreSentencesRow, row]} onPress={onShowAllDialogues}>
-              <Text style={styles.moreSentencesText}>
-                {moreSentencesCount} {t('moreSentencesSuffix')}
-              </Text>
-              {rtl ? (
-                <ChevronLeft size={16} color={COLORS.textSecondary} />
-              ) : (
-                <ChevronRight size={16} color={COLORS.textSecondary} />
+              {/* 3. Language Lab Drill */}
+              {!!onOpenLanguageLab && !isLocked && (
+                <>
+                  <View style={styles.groupedDivider} />
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[styles.groupedRow, row]}
+                    onPress={onOpenLanguageLab}
+                  >
+                    <View style={[styles.groupedIconCircle, { backgroundColor: '#F5F2EC' }]}>
+                      <Sparkles size={17} color="#181615" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.groupedRowTitle, tr]}>{t('labSceneBannerTitle')}</Text>
+                      <Text style={[styles.groupedRowSub, tr]} numberOfLines={1}>
+                        {t('labSceneBannerSub')}
+                      </Text>
+                    </View>
+                    <ChevronLeft
+                      size={16}
+                      color="#A39D96"
+                      style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }}
+                    />
+                  </TouchableOpacity>
+                </>
               )}
-            </TouchableOpacity>
-          )}
-        </View>
+            </View>
+
+            {/* Dialogue Preview Header */}
+            <View style={[styles.previewHeaderRow, row]}>
+              <Text style={[styles.sectionHeaderText, { marginBottom: 0 }, tr]}>
+                {t('dialoguePreview')}
+              </Text>
+              {moreSentencesCount > 0 && (
+                <TouchableOpacity onPress={onShowAllDialogues} activeOpacity={0.75}>
+                  <Text style={styles.previewMoreLink}>
+                    {moreSentencesCount} {t('moreSentencesSuffix')}
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Grouped Dialogue Preview Card */}
+            <View style={styles.groupedCard}>
+              {previewDialogues.map((item, index) => (
+                <React.Fragment key={item.id || index}>
+                  {index > 0 && <View style={styles.groupedDivider} />}
+                  <TouchableOpacity
+                    activeOpacity={0.75}
+                    style={styles.dialogueRow}
+                    onPress={onEnterScene}
+                    disabled={!audioPrep.finished}
+                  >
+                    <Text style={styles.dialogueEnText}>{item.dialogue}</Text>
+                    {!!item.translation && (
+                      <Text style={[styles.dialogueFaText, tr]}>{item.translation}</Text>
+                    )}
+                  </TouchableOpacity>
+                </React.Fragment>
+              ))}
+            </View>
+          </>
+        )}
 
         {isLocked && (
           <View style={styles.lockedCard}>
@@ -811,10 +865,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 16,
     marginBottom: 16,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -829,14 +883,14 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#FFF1EB',
+    backgroundColor: '#FFF0EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   infoCardTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
-    color: '#191C21',
+    color: '#181615',
   },
   infoCardBody: {
     marginTop: 12,
@@ -863,7 +917,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12.5,
     lineHeight: 19,
-    color: '#E8572F',
+    color: '#FF4D15',
     textAlign: 'left',
     writingDirection: 'ltr',
     flexShrink: 1,
@@ -928,7 +982,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EFECE6',
     borderLeftWidth: 3,
-    borderLeftColor: '#FF6422',
+    borderLeftColor: '#FF4D15',
     gap: 4,
   },
   grammarExampleText: {
@@ -962,7 +1016,7 @@ const styles = StyleSheet.create({
   drillTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
-    color: '#E8572F',
+    color: '#FF4D15',
   },
   drillCounter: {
     fontFamily: FONT_FAMILY.semiBold,
@@ -1022,7 +1076,7 @@ const styles = StyleSheet.create({
     color: '#047857',
   },
   drillNextBtn: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 5,
@@ -1073,11 +1127,11 @@ const styles = StyleSheet.create({
   wordsToggle: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   introScroll: {
     paddingHorizontal: 20,
@@ -1093,32 +1147,252 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: 'rgba(25, 28, 33, 0.7)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: '#181615',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 4,
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
   },
   introCoverWrapper: {
-    height: 240,
+    height: 248,
     borderRadius: 26,
     overflow: 'hidden',
     marginTop: 8,
-    marginBottom: 20,
+    marginBottom: 16,
+    backgroundColor: '#181615',
+    shadowColor: '#181615',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    elevation: 5,
   },
   introCover: {
     width: '100%',
     height: '100%',
+    justifyContent: 'space-between',
+    padding: 16,
   },
   introCoverScrim: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(12, 16, 23, 0.25)',
+    backgroundColor: 'rgba(24, 22, 21, 0.22)',
+  },
+  introCoverBottomScrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: '58%',
+    backgroundColor: 'rgba(24, 22, 21, 0.62)',
+  },
+  heroTopPillWrap: {
+    width: '100%',
+  },
+  heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(24, 22, 21, 0.72)',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  heroPillDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#FF4D15',
+  },
+  heroPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#FFFFFF',
+  },
+  heroOverlayContent: {
+    gap: 4,
+  },
+  heroKicker: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+  heroTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    zIndex: 4,
+  },
+  heroCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: 'rgba(24, 22, 21, 0.52)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroPillsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 6,
+  },
+  heroLevelPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(24, 22, 21, 0.72)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  heroLevelPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
+  heroStatsPill: {
+    backgroundColor: 'rgba(24, 22, 21, 0.72)',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  heroStatsPillText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.92)',
+  },
+  heroDescOverlay: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12,
+    lineHeight: 18,
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+  introTabsTrack: {
+    flexDirection: 'row',
+    backgroundColor: '#F0ECE3',
+    borderRadius: 999,
+    padding: 4,
+    gap: 4,
+    marginBottom: 18,
+  },
+  introTabPill: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+  },
+  introTabPillActive: {
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#181615',
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  introTabText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#6B6560',
+  },
+  introTabTextActive: {
+    fontFamily: FONT_FAMILY.bold,
+    color: '#181615',
+  },
+  sectionHeaderText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 15,
+    color: '#181615',
+    marginBottom: 10,
+  },
+  groupedCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 14,
+    marginBottom: 20,
+    shadowColor: '#181615',
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  groupedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+  },
+  groupedIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupedRowTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: '#181615',
+  },
+  groupedRowSub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11.5,
+    color: '#6B6560',
+    marginTop: 2,
+  },
+  groupedDivider: {
+    height: 1,
+    backgroundColor: '#F4F0EA',
+  },
+  previewHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  previewMoreLink: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: '#FF4D15',
+  },
+  dialogueRow: {
+    paddingVertical: 14,
+    gap: 5,
+  },
+  dialogueEnText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    lineHeight: 21,
+    color: '#181615',
+    textAlign: 'left',
+    writingDirection: 'ltr',
+  },
+  dialogueFaText: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12.5,
+    lineHeight: 20,
+    color: '#6B6560',
+  },
+  heroTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 24,
+    lineHeight: 30,
+    color: '#FFFFFF',
+    textAlign: 'left',
+    writingDirection: 'ltr',
   },
   closeBtn: {
     position: 'absolute',
@@ -1159,13 +1433,13 @@ const styles = StyleSheet.create({
   },
   introTitle: {
     flex: 1,
-    color: '#191C21',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 27,
     letterSpacing: -0.5,
   },
   introDesc: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 14,
     lineHeight: 22,
@@ -1183,26 +1457,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   statNumber: {
-    color: '#191C21',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 21,
   },
   statLabel: {
-    color: '#8E95A5',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11.5,
     marginTop: 2,
   },
   conversationsLabel: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
     marginBottom: 12,
@@ -1219,8 +1493,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -1230,18 +1504,18 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#FFF1EB',
+    backgroundColor: '#FFF0EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   convTitle: {
-    color: '#191C21',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
     marginBottom: 4,
   },
   convFaTitle: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
   },
@@ -1253,18 +1527,18 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   moreSentencesText: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
   },
   tipBanner: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFF9F5',
+    backgroundColor: '#FFF8F5',
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#FFEADF',
+    borderColor: '#FFE0D4',
     gap: 12,
     marginBottom: 24,
   },
@@ -1277,13 +1551,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tipTitle: {
-    color: '#191C21',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
     marginBottom: 4,
   },
   tipText: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
     lineHeight: 20,
@@ -1339,19 +1613,19 @@ const styles = StyleSheet.create({
   ctaBar: {
     paddingHorizontal: 20,
     paddingTop: 10,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     borderTopWidth: 1,
-    borderTopColor: '#F0EBE3',
+    borderTopColor: '#EFECE6',
   },
   enterCtaBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     borderRadius: 28,
     height: 56,
     gap: 10,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 5,
@@ -1364,16 +1638,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FFF3EE',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1.5,
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
     borderRadius: 24,
     height: 48,
   },
   videoCtaText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   enterCtaText: {
     color: '#FFFFFF',
@@ -1396,17 +1670,17 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   audioRetryText: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
   },
   enterCtaBtnLocked: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   lockedCard: {
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFF8F5',
     borderWidth: 1.5,
-    borderColor: '#FCD7C7',
+    borderColor: '#FFCCBC',
     borderRadius: 20,
     padding: 20,
     marginHorizontal: 20,
@@ -1418,7 +1692,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 4,
@@ -1426,7 +1700,7 @@ const styles = StyleSheet.create({
   lockedCardTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 17,
-    color: '#191C21',
+    color: '#181615',
     textAlign: 'center',
   },
   lockedCardDesc: {
@@ -1439,7 +1713,7 @@ const styles = StyleSheet.create({
   },
   lockedCardBtn: {
     marginTop: 8,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     paddingHorizontal: 20,
     paddingVertical: 11,
     borderRadius: 24,

@@ -1624,6 +1624,17 @@ export const SceneScreen = () => {
           onStartMumbling={handleStartMumbling}
           language={language}
           rtl={language === 'fa'}
+          isShadowingMode={isShadowingMode}
+          onFinishAndReport={() => goToNextStep(true)}
+          onOpenSettings={() => setSettingsModalVisible(true)}
+          hotspotProgressLabel={
+            isShadowingMode
+              ? language === 'fa'
+                ? `نقطه ${activeHotspotIndex + 1} از ${Math.max(1, sceneHotspots.length)} · جمله ${activeIndex + 1}`
+                : `Spot ${activeHotspotIndex + 1}/${Math.max(1, sceneHotspots.length)} · Line ${activeIndex + 1}`
+              : undefined
+          }
+          speakerBadgeLabel={isShadowingMode ? currentDialogue.speaker || undefined : undefined}
         />
 
         {/* Bottom Sheet Dialogue Card */}
@@ -1770,12 +1781,6 @@ export const SceneScreen = () => {
       {/* نوار ثابت پایین: هیچ‌وقت با اسکرول‌شدنِ لیست جمله‌ها ناپدید نمی‌شود. */}
       {isShadowingMode && !jumpInOpen && (
         <View style={[styles.stickyFooter, { paddingBottom: Math.max(insets.bottom, 10) }]}>
-          {activeStepIndex === 2 && (
-            <PinnedCurrentLine
-              currentDialogue={currentDialogue}
-              textRevealed={textRevealed}
-            />
-          )}
           <PlayerControlsBar
             activeStepIndex={activeStepIndex}
             accentColor={stepAccentColor}
@@ -1853,26 +1858,19 @@ export const SceneScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   scrollView: {
     flex: 1,
   },
   scrollablePlayerContainer: {
     flexGrow: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   stickyFooter: {
-    backgroundColor: '#FFFFFF',
-    borderTopWidth: 1,
-    borderColor: '#F0EBE3',
-    paddingHorizontal: 20,
+    backgroundColor: '#F9F7F4',
+    paddingHorizontal: 16,
     paddingTop: 6,
-    shadowColor: '#1A1D26',
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: -3 },
-    elevation: 6,
   },
   noAudioHint: {
     color: '#DC2626',
@@ -1896,9 +1894,9 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 20,
     borderTopWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     justifyContent: 'flex-start',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: -2 },

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Flame, Mic, RotateCcw, Sparkles, Volume2, X } from 'lucide-react-native';
+import { Flag, Flame, Mic, RotateCcw, SlidersHorizontal, Sparkles, Volume2, X } from 'lucide-react-native';
 
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
@@ -128,6 +128,11 @@ interface SceneCameraHeroProps {
   onStartMumbling?: () => void;
   language?: string;
   rtl?: boolean;
+  isShadowingMode?: boolean;
+  onFinishAndReport?: () => void;
+  onOpenSettings?: () => void;
+  hotspotProgressLabel?: string;
+  speakerBadgeLabel?: string;
 }
 
 const toLocaleDigits = (n: number | string, isRtl: boolean) =>
@@ -162,6 +167,11 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
   onStartMumbling,
   language = 'fa',
   rtl = true,
+  isShadowingMode = false,
+  onFinishAndReport,
+  onOpenSettings,
+  hotspotProgressLabel,
+  speakerBadgeLabel,
 }) => {
   const zoomAnim = useRef(new Animated.Value(1)).current;
   const panXAnim = useRef(new Animated.Value(0)).current;
@@ -391,26 +401,75 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
         )}
       </Animated.View>
 
-      {/* Overlay Header: streak · exit-to-home */}
-      {/* تصویر زیر نوار وضعیت کشیده شده، پس دکمه‌ها باید پایین‌تر از آن بنشینند */}
+      {/* Overlay Header: in shadowing mode show Settings + Finish & Report (left) & Close X (right) */}
       <View style={[styles.imageHeaderOverlay, { top: insetsTop + 8 }]}>
-        {/* حین حرکت/زوم دوربین روی هات‌اسپات، بج استریک از روی تصویر برداشته
-            می‌شود؛ opacity (نه حذف از درخت) استفاده می‌شود تا دکمه‌ی خروج با
-            «space-between» جابه‌جا نشود. */}
+        {isShadowingMode ? (
+          <View style={styles.heroLeftActions}>
+            {onOpenSettings && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.darkCircleBtn}
+                onPress={onOpenSettings}
+              >
+                <SlidersHorizontal size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+            )}
+            {onFinishAndReport && (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                style={styles.finishReportPill}
+                onPress={onFinishAndReport}
+              >
+                <Flag size={13} color="#FFFFFF" />
+                <Text style={styles.finishReportText}>
+                  {rtl ? 'پایان و کارنامه' : 'Finish & Report'}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        ) : (
+          <TouchableOpacity
+            activeOpacity={0.85}
+            disabled={cameraZoomedIn}
+            style={[styles.streakOverlayBadge, cameraZoomedIn && styles.hiddenOverlay]}
+            onPress={onStreakPress}
+          >
+            <Text style={styles.streakOverlayText}>{streakCount}</Text>
+            <Flame size={14} color={COLORS.secondary} fill={COLORS.secondary} />
+          </TouchableOpacity>
+        )}
+
         <TouchableOpacity
           activeOpacity={0.85}
-          disabled={cameraZoomedIn}
-          style={[styles.streakOverlayBadge, cameraZoomedIn && styles.hiddenOverlay]}
-          onPress={onStreakPress}
+          style={isShadowingMode ? styles.darkCircleBtn : styles.overlayIconBtn}
+          onPress={onExit}
         >
-          <Text style={styles.streakOverlayText}>{streakCount}</Text>
-          <Flame size={14} color={COLORS.secondary} fill={COLORS.secondary} />
-        </TouchableOpacity>
-
-        <TouchableOpacity activeOpacity={0.85} style={styles.overlayIconBtn} onPress={onExit}>
-          <X size={18} color={COLORS.text} />
+          <X size={18} color={isShadowingMode ? '#FFFFFF' : COLORS.text} />
         </TouchableOpacity>
       </View>
+
+      {/* Bottom Overlay Status Pills in Shadowing Mode */}
+      {isShadowingMode && (hotspotProgressLabel || speakerBadgeLabel) && (
+        <View style={styles.imageBottomOverlay} pointerEvents="none">
+          {hotspotProgressLabel ? (
+            <View style={styles.darkStatusPill}>
+              <Text style={styles.darkStatusPillText} numberOfLines={1}>
+                {hotspotProgressLabel}
+              </Text>
+            </View>
+          ) : (
+            <View />
+          )}
+          {speakerBadgeLabel ? (
+            <View style={styles.darkStatusPill}>
+              <Text style={styles.darkStatusPillText} numberOfLines={1}>
+                {speakerBadgeLabel}
+              </Text>
+              <View style={styles.coralDot} />
+            </View>
+          ) : null}
+        </View>
+      )}
 
       {/* پیام آماده‌باش یا شمارش معکوس روی خود تصویر صحنه */}
       {shadowOverlayState === 'waiting_ready' && (
@@ -601,6 +660,71 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  heroLeftActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  darkCircleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(24, 22, 21, 0.68)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.18)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  finishReportPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#0E7C5B',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    shadowColor: '#181615',
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
+  },
+  finishReportText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#FFFFFF',
+  },
+  imageBottomOverlay: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    zIndex: 20,
+  },
+  darkStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: 'rgba(24, 22, 21, 0.72)',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    maxWidth: '48%',
+  },
+  darkStatusPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
+  coralDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#FF4D15',
   },
   streakOverlayBadge: {
     flexDirection: 'row',

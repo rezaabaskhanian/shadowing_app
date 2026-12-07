@@ -24,7 +24,7 @@ export const HubHeader: React.FC<{
   title: React.ReactNode;
   subtitle?: string;
   children?: React.ReactNode;
-}> = ({ tag, tagColor = COLORS.success, onClose, icon, tile = ['#F28A55', '#E8572F'], round, badge, title, subtitle, children }) => (
+}> = ({ tag, tagColor = COLORS.success, onClose, icon, tile = ['#FF7043', '#FF4D15'], round, badge, title, subtitle, children }) => (
   <View>
     <View style={styles.topRow}>
       {tag ? (

@@ -73,7 +73,7 @@ const RATES = [0.5, 0.75, 1, 1.25];
 const FREE_PODCASTS_COUNT = 4;
 
 const SPEAKER_COLORS = ['#2563EB', '#D97706', '#7C3AED', '#059669'];
-const VOCAB_COLORS = ['#FF6422', '#2563EB', '#7C3AED', '#059669', '#D97706'];
+const VOCAB_COLORS = ['#FF4D15', '#2563EB', '#7C3AED', '#0E7C5B', '#D97706'];
 const PODCAST_TRACK_ID = 'podcast';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const getPodcastTrackId = (id: string) => `podcast_${id}`;
@@ -1569,7 +1569,7 @@ export const PodcastScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   rowReverse: {
     flexDirection: 'row-reverse',
@@ -1587,7 +1587,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: COLORS.white,
     borderWidth: 1.5,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#2C2014',
@@ -1596,8 +1596,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   circleBtnActive: {
-    backgroundColor: '#FFF3ED',
-    borderColor: '#FF6422',
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF4D15',
   },
   topTitleWrap: {
     flex: 1,
@@ -1674,17 +1674,17 @@ const styles = StyleSheet.create({
     borderColor: '#EAE4D8',
   },
   pillBtnActive: {
-    backgroundColor: '#FFF3ED',
-    borderColor: '#FF6422',
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF4D15',
   },
   pillBtnText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
-    color: '#697082',
+    color: '#66605B',
   },
   pillBtnTextActive: {
     fontFamily: FONT_FAMILY.bold,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   autoplayRow: {
     paddingTop: 10,
@@ -1728,7 +1728,7 @@ const styles = StyleSheet.create({
   autoplayNextName: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   autoplayWarning: {
     color: '#D97706',
@@ -1741,15 +1741,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 5,
     borderRadius: 10,
-    backgroundColor: '#FFF0EA',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
     flexShrink: 0,
   },
   testVoiceText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 10.5,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   listeningNotice: {
     flexDirection: 'row',
@@ -1801,9 +1801,9 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   lineCardActive: {
-    backgroundColor: '#FFF9F5',
-    borderColor: '#FF6422',
-    shadowColor: '#FF6422',
+    backgroundColor: '#FFF8F5',
+    borderColor: '#FF4D15',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.12,
     shadowRadius: 8,
     elevation: 3,
@@ -1861,7 +1861,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
     padding: 14,
     shadowColor: '#2C2014',
     shadowOpacity: 0.05,
@@ -1970,22 +1970,22 @@ const styles = StyleSheet.create({
   singleLeitnerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF3ED',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
     gap: 4,
   },
   singleLeitnerBtnAdded: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#10B981',
+    backgroundColor: '#E9F7F1',
+    borderColor: '#0E7C5B',
   },
   singleLeitnerText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 10.5,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   collocationWrap: {
     flexDirection: 'row',
@@ -2068,7 +2068,7 @@ const styles = StyleSheet.create({
   resumeNoticeText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11.5,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   resumeStartOverBtn: {
     paddingHorizontal: 8,
@@ -2092,7 +2092,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   timeRow: {
     flexDirection: 'row',
@@ -2122,10 +2122,10 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.38,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
@@ -2147,18 +2147,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#F5F1E8',
   },
   repeatBtnActive: {
-    backgroundColor: '#FFF3ED',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
   },
   repeatText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11,
-    color: '#697082',
+    color: '#66605B',
   },
   repeatTextActive: {
     fontFamily: FONT_FAMILY.bold,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   ratePillsWrap: {
     flexDirection: 'row',
@@ -2195,7 +2195,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryBtn: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -2278,7 +2278,7 @@ const styles = StyleSheet.create({
   },
   transcriptModalWrap: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   transcriptModalHeader: {
     flexDirection: 'row',

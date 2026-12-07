@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ChevronDown, ChevronUp, Pause, Play } from 'lucide-react-native';
+import { AudioLines, Pause, Play } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -46,14 +46,21 @@ export const RecordingsList: React.FC<{
     <View style={styles.recListCard}>
       <View style={[styles.recListHeader, rtl && styles.rowReverse]}>
         <TouchableOpacity
-          style={[{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, flex: 1 }]}
+          style={[{ flexDirection: rtl ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, flex: 1 }]}
           onPress={() => setExpanded((v) => !v)}
           activeOpacity={0.75}
         >
-          {expanded ? <ChevronUp size={16} color={COLORS.textSecondary} /> : <ChevronDown size={16} color={COLORS.textSecondary} />}
-          <Text style={styles.recListTitle}>
-            {t('myLinesTitle')} ({recordedCount}/{lines.length})
-          </Text>
+          <View style={styles.recIconCircle}>
+            <AudioLines size={18} color="#181615" />
+          </View>
+          <View style={[{ flex: 1 }, rtl ? { alignItems: 'flex-end' } : { alignItems: 'flex-start' }]}>
+            <Text style={styles.recListTitle}>
+              {t('myLinesTitle')} ({recordedCount}/{lines.length})
+            </Text>
+            <Text style={styles.recListSub}>
+              {rtl ? 'آماده برای ثبت صدای جدید' : 'Ready for a new recording'}
+            </Text>
+          </View>
         </TouchableOpacity>
         <TouchableOpacity
           style={[
@@ -65,9 +72,9 @@ export const RecordingsList: React.FC<{
           onPress={isPlayingAll ? onStopPlayAll : onPlayAll}
         >
           {isPlayingAll ? (
-            <Pause size={11} color={RECORD_ACCENT} fill={RECORD_ACCENT} />
+            <Pause size={11} color="#181615" fill="#181615" />
           ) : (
-            <Play size={11} color={RECORD_ACCENT} fill={RECORD_ACCENT} />
+            <Play size={11} color="#181615" fill="#181615" />
           )}
           <Text style={styles.recPlayAllText}>
             {isPlayingAll ? t('stopPlayAll') : t('playAllMine')}
@@ -116,8 +123,8 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -127,27 +134,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    marginBottom: 10,
+    paddingHorizontal: 4,
+    gap: 10,
+  },
+  recIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F5F2EC',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   recListTitle: {
-    color: COLORS.text,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 13,
+    fontSize: 13.5,
+  },
+  recListSub: {
+    color: '#6B6560',
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11,
+    marginTop: 2,
   },
   recPlayAllBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingVertical: 6,
+    paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 999,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#F5F2EC',
   },
   recPlayAllText: {
-    color: RECORD_ACCENT,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
+    fontSize: 11.5,
   },
   recBtnDisabled: {
     opacity: 0.4,

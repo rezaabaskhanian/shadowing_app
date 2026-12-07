@@ -1,5 +1,7 @@
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ArrowLeft, ArrowRight } from 'lucide-react-native';
+import { FONT_FAMILY } from '../../../theme/typography';
 
 import type { DialogueItem } from '../../../data/scenarios';
 import type { EvaluationResult } from '../../../api/shadowing';
@@ -195,36 +197,59 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         onChangeFlowMode={onChangeFlowMode}
         smartPhase={smartPhase}
         onOpenGuide={onOpenGuide}
-        onOpenSettings={onOpenSettings}
         t={t}
       />
 
-      {(activeStepIndex === 2 || activeStepIndex === 3) && dialogueLines.length > 1 && (
-        <LineChipsRow
-          lineCount={dialogueLines.length}
-          recordedLines={recordedLines}
-          passedLines={passedLines}
-          activeLineIndex={activeLineIndex}
-          onSelectLine={onSelectLine}
-          sequentialLockEnabled={false}
-          accentColor={accentColor}
-          accentLightColor={accentLightColor}
-          rtl={rtl}
-        />
+      {(activeStepIndex === 2 || activeStepIndex === 3) && (dialogueLines.length > 1 || !!onNextStep) && (
+        <View style={[panelStyles.lineStripRow, rtl && panelStyles.rowReverse]}>
+          <View style={panelStyles.chipsFlex}>
+            {dialogueLines.length > 1 && (
+              <LineChipsRow
+                lineCount={dialogueLines.length}
+                recordedLines={recordedLines}
+                passedLines={passedLines}
+                activeLineIndex={activeLineIndex}
+                onSelectLine={onSelectLine}
+                sequentialLockEnabled={false}
+                accentColor={accentColor}
+                accentLightColor={accentLightColor}
+                rtl={rtl}
+              />
+            )}
+          </View>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={
+              activeStepIndex === 2
+                ? [panelStyles.nextStagePillBtn, rtl && panelStyles.rowReverse]
+                : panelStyles.finishPillBtn
+            }
+            onPress={onNextStep}
+          >
+            <Text
+              style={
+                activeStepIndex === 2
+                  ? panelStyles.nextStagePillText
+                  : panelStyles.finishPillText
+              }
+            >
+              {activeStepIndex === 2
+                ? rtl
+                  ? 'مرحله بعد'
+                  : 'Next Step'
+                : rtl
+                ? 'پایان تمرین و کارنامه'
+                : 'Finish & Report'}
+            </Text>
+            {activeStepIndex === 2 &&
+              (rtl ? (
+                <ArrowLeft size={13} color="#181615" />
+              ) : (
+                <ArrowRight size={13} color="#181615" />
+              ))}
+          </TouchableOpacity>
+        </View>
       )}
-
-      <RepeatProgressRow
-        autoRepeat={autoRepeat}
-        repeatCount={repeatCount}
-        totalRepeats={totalRepeats}
-        onNextStep={onNextStep}
-        accentColor={accentColor}
-        accentLightColor={accentLightColor}
-        isLastStep={flowMode === 'smart_flow' || activeStepIndex === 3}
-        flowMode={flowMode}
-        rtl={rtl}
-        t={t}
-      />
 
       <DialogueSentenceBox
         activeStepIndex={activeStepIndex}
@@ -243,42 +268,34 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         t={t}
       />
 
-      <PracticeWaveformCard
-        activeStepIndex={activeStepIndex}
-        accentColor={accentColor}
-        playing={playing}
-        actionCommand={actionCommand}
-        hasRecordingForCurrentLine={hasRecordingForCurrentLine}
-        onPlayOriginal={onPlayOriginal}
-        onPlayMyRecording={onPlayMyRecording}
-        evaluation={evaluation}
-        evalState={evalState}
-        evalError={evalError}
-        onScoreCurrentLine={onScoreCurrentLine}
-        recordingPositionSeconds={recordingPositionSeconds}
-        isPlayingRecording={actionCommand === 'play_recording'}
-        rtl={rtl}
-        t={t}
-        shadowPromptState={shadowPromptState}
-        countdownNum={countdownNum}
-        onConfirmReady={onConfirmReady}
-        onStartMumbling={onStartMumbling}
-        onStartRecord={onStartRecord}
-        onStopRecord={onStopRecord}
-        onReplayCurrent={onReplayCurrent}
-        onListenAndRecord={onListenAndRecord}
-        onNextLine={onNextLine}
-        hasNextLine={hasNextLine}
-        flowMode={flowMode}
-      />
-
-      {activeStepIndex === 2 && (
-        <RecordingSaveStatus
-          recordingUnavailable={recordingUnavailable}
-          saveState={saveState}
-          savedFileName={savedFileName}
-          onOpenRecordings={onOpenRecordings}
+      {!(flowMode === 'classic_steps' && activeStepIndex === 2) && (
+        <PracticeWaveformCard
+          activeStepIndex={activeStepIndex}
+          accentColor={accentColor}
+          playing={playing}
+          actionCommand={actionCommand}
+          hasRecordingForCurrentLine={hasRecordingForCurrentLine}
+          onPlayOriginal={onPlayOriginal}
+          onPlayMyRecording={onPlayMyRecording}
+          evaluation={evaluation}
+          evalState={evalState}
+          evalError={evalError}
+          onScoreCurrentLine={onScoreCurrentLine}
+          recordingPositionSeconds={recordingPositionSeconds}
+          isPlayingRecording={actionCommand === 'play_recording'}
+          rtl={rtl}
           t={t}
+          shadowPromptState={shadowPromptState}
+          countdownNum={countdownNum}
+          onConfirmReady={onConfirmReady}
+          onStartMumbling={onStartMumbling}
+          onStartRecord={onStartRecord}
+          onStopRecord={onStopRecord}
+          onReplayCurrent={onReplayCurrent}
+          onListenAndRecord={onListenAndRecord}
+          onNextLine={onNextLine}
+          hasNextLine={hasNextLine}
+          flowMode={flowMode}
         />
       )}
 
@@ -299,3 +316,45 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
     </View>
   );
 };
+
+const panelStyles = StyleSheet.create({
+  rowReverse: { flexDirection: 'row-reverse' },
+  lineStripRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 12,
+  },
+  chipsFlex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  finishPillBtn: {
+    backgroundColor: '#0E7C5B',
+    borderRadius: 999,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+  },
+  finishPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#FFFFFF',
+  },
+  nextStagePillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    borderRadius: 999,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+  },
+  nextStagePillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#181615',
+  },
+});

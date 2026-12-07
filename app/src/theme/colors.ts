@@ -1,19 +1,17 @@
 export const COLORS = {
   // زمینه‌ی سفید و کارت‌های کرمِ خیلی روشن (چیدمان «سینما»، مینیمال؛ docs/design/ui-directions).
-  background: '#FFFFFF',
-  backgroundSoft: '#FAF8F5',
-  surface: '#F7F5F1',
-  surfaceLight: '#F2EEE8',
-  surfaceCard: '#F7F5F1',
-  surfaceHigh: '#ECE7DF',
-  surfaceHighest: '#E4DED4',
+  background: '#F9F7F4',
+  backgroundSoft: '#F3EFE9',
+  surface: '#FFFFFF',
+  surfaceLight: '#F9F7F4',
+  surfaceCard: '#FFFFFF',
+  surfaceHigh: '#EFECE6',
+  surfaceHighest: '#E8E3DC',
 
-  // Brand — نارنجیِ مرجانی (به‌جای بنفش). primary برای دکمه/حالت فعال؛ متن سفید روی آن
-  // ۳٫۶:۱ است، پس برای نوشته‌ی کوچکِ رنگی روی زمینه‌ی روشن primaryDark را بگذار.
-  primary: '#E8572F',
-  primaryDark: '#C2410C',
-  primaryContainer: '#FF8A65',
-  primaryLight: 'rgba(232, 87, 47, 0.10)',
+  primary: '#FF4D15',
+  primaryDark: '#C23306',
+  primaryContainer: '#FF7043',
+  primaryLight: '#FFF0EB',
   onPrimaryContainer: '#FFE8DF',
 
   // Gold — فقط استریک، دستاورد و امتیاز/سکه. برای وضعیت (pending/ضعیف)،
@@ -23,27 +21,27 @@ export const COLORS = {
   secondaryContainer: '#684000',
   secondaryLight: 'rgba(254, 166, 25, 0.15)',
 
-  tertiary: '#006e4b', // Green — success / positive actions
-  tertiaryLight: 'rgba(0, 110, 75, 0.12)',
+  tertiary: '#0E7C5B', // Emerald — success / positive actions
+  tertiaryLight: '#E9F7F1',
   onTertiaryContainer: '#67f4b7',
 
   // Deprecated aliases — kept only so not-yet-migrated screens
   // (Scenes/Progress/Leitner/SceneScreen, ScenarioCard, LeitnerBoxModal,
   // WordsSheet) keep rendering sensibly until their redesign phase.
   // Remove each alias as its screen is migrated.
-  accent: '#006e4b',
-  teal: '#006e4b',
-  amber: '#E8572F',
-  cyan: '#006e4b',
-  orange: '#E8572F',
+  accent: '#0E7C5B',
+  teal: '#0E7C5B',
+  amber: '#FF4D15',
+  cyan: '#0E7C5B',
+  orange: '#FF4D15',
   pink: '#F43F5E',
 
   // Neutral Text Tokens
-  text: '#1A1D26',
-  textSecondary: '#4F5562',
-  muted: '#727784',
-  border: '#E2DCD2',
-  borderLight: '#EFEBE4',
+  text: '#181615',
+  textSecondary: '#66605B',
+  muted: '#6B6560',
+  border: '#EFECE6',
+  borderLight: '#E8E3DC',
 
   // Scene level ramp — رمپ اختصاصی بج سطح صحنه‌ها.
   // عمداً از توکن‌های state و brand جدا نگه داشته شده تا معنیِ آن‌ها
@@ -62,7 +60,7 @@ export const COLORS = {
   audioMine: '#0e7490',     // فیروزه‌ی تیره — صدای کاربر (با آیکن سفید ۵.۴:۱)
 
   // State Colors
-  success: '#006e4b',
+  success: '#0E7C5B',
   successLight: 'rgba(0, 110, 75, 0.12)',
   error: '#ba1a1a',
   errorLight: 'rgba(186, 26, 26, 0.10)',

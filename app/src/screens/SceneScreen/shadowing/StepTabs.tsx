@@ -15,22 +15,22 @@ const STEP_TABS: { num: 1 | 2 | 3 | 4; key: StepKey }[] = [
   { num: 4, key: 'tabCompare' },
 ];
 
-const STEP_LISTEN_BLUE = '#2453DB';
-const STEP_RECORD_ORANGE = COLORS.primary;
-const STEP_COMPARE_GREEN = '#059669';
+const STEP_LISTEN_BLUE = '#181615';
+const STEP_RECORD_ORANGE = '#FF4D15';
+const STEP_COMPARE_GREEN = '#0E7C5B';
 
 export const STEP_ACCENT_COLOR: Record<number, string> = {
   0: STEP_LISTEN_BLUE,
-  1: COLORS.primary,
+  1: '#FF4D15',
   2: STEP_RECORD_ORANGE,
   3: STEP_COMPARE_GREEN,
 };
 
 export const STEP_ACCENT_LIGHT_COLOR: Record<number, string> = {
-  0: 'rgba(36, 83, 219, 0.10)',
-  1: 'rgba(255, 100, 34, 0.12)',
-  2: 'rgba(255, 100, 34, 0.12)',
-  3: 'rgba(5, 150, 105, 0.12)',
+  0: 'rgba(24, 22, 21, 0.08)',
+  1: 'rgba(255, 77, 21, 0.12)',
+  2: 'rgba(255, 77, 21, 0.12)',
+  3: 'rgba(14, 124, 91, 0.12)',
 };
 
 interface SmartTabItem {
@@ -139,19 +139,19 @@ export const StepTabs: React.FC<{
                     onPress={() => onChangeStep(stepIdx)}
                   >
                     {done ? (
-                      <Check size={13} color="#059669" strokeWidth={2.5} />
+                      <Check size={13} color={active ? '#FFFFFF' : '#0E7C5B'} strokeWidth={2.5} />
                     ) : (
                       <View
                         style={[
                           styles.stepDot,
-                          { backgroundColor: active ? accentColor : '#C5BEB3' },
+                          { backgroundColor: active ? '#FFFFFF' : '#B8B0A4' },
                         ]}
                       />
                     )}
                     <Text
                       style={[
                         styles.segmentedTabText,
-                        active && [styles.segmentedTabTextActive, { color: accentColor }],
+                        active && styles.segmentedTabTextActive,
                       ]}
                       numberOfLines={1}
                     >
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
   },
   modePillTextActiveSmart: {
     fontFamily: FONT_FAMILY.bold,
-    color: '#059669',
+    color: '#0E7C5B',
   },
   modePillTextActiveClassic: {
     fontFamily: FONT_FAMILY.bold,
@@ -246,8 +246,8 @@ const styles = StyleSheet.create({
   },
   smartFlowContainer: {
     flexDirection: 'row',
-    backgroundColor: '#F3EFE6',
-    borderRadius: 18,
+    backgroundColor: '#F0ECE3',
+    borderRadius: 999,
     padding: 4,
     gap: 4,
   },
@@ -256,49 +256,49 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
     gap: 5,
   },
   smartPhasePillActiveListen: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(37, 99, 235, 0.3)',
+    borderColor: '#EFECE6',
     ...SHADOWS.level1,
   },
   smartPhasePillActiveShadow: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 100, 34, 0.35)',
+    borderColor: '#EFECE6',
     ...SHADOWS.level1,
   },
   smartPhasePillActiveScore: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(5, 150, 105, 0.35)',
+    borderColor: '#EFECE6',
     ...SHADOWS.level1,
   },
   smartPhaseText: {
     fontFamily: FONT_FAMILY.medium,
-    fontSize: 11.5,
-    color: '#71717A',
+    fontSize: 12,
+    color: '#6B6560',
   },
   smartPhaseTextActiveListen: {
     fontFamily: FONT_FAMILY.bold,
-    color: '#2563EB',
+    color: '#FF4D15',
   },
   smartPhaseTextActiveShadow: {
     fontFamily: FONT_FAMILY.bold,
-    color: COLORS.primary,
+    color: '#FF4D15',
   },
   smartPhaseTextActiveScore: {
     fontFamily: FONT_FAMILY.bold,
-    color: '#059669',
+    color: '#0E7C5B',
   },
   segmentedContainer: {
     flexDirection: 'row',
-    backgroundColor: '#F3EFE6',
-    borderRadius: 18,
+    backgroundColor: '#F0ECE3',
+    borderRadius: 999,
     padding: 4,
     gap: 4,
   },
@@ -308,12 +308,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    borderRadius: 14,
+    borderRadius: 999,
     gap: 5,
   },
   segmentedTabActive: {
-    backgroundColor: '#FFFFFF',
-    ...SHADOWS.level1,
+    backgroundColor: '#FF4D15',
+    shadowColor: '#FF4D15',
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   stepDot: {
     width: 6,
@@ -321,11 +325,12 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   segmentedTabText: {
-    color: '#7A7265',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
-    fontSize: 12.5,
+    fontSize: 11.5,
   },
   segmentedTabTextActive: {
     fontFamily: FONT_FAMILY.bold,
+    color: '#FFFFFF',
   },
 });

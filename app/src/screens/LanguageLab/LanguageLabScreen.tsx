@@ -941,7 +941,7 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: 99,
-    backgroundColor: '#EEF2F6',
+    backgroundColor: '#F0ECE4',
     overflow: 'hidden',
   },
   progressFill: {
@@ -1134,7 +1134,7 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#EEF2F6',
+    backgroundColor: '#F0ECE4',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1189,7 +1189,7 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: '#EFECE6',
   },
   tipText: {
     flex: 1,
@@ -1336,12 +1336,12 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 14,
-    backgroundColor: '#EEF2F6',
+    backgroundColor: '#F0ECE4',
   },
   wordTapSection: {
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: '#EFECE6',
     gap: 8,
   },
   wordTapHint: {
@@ -1358,7 +1358,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 10,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F4EFE8',
   },
   wordTapChipText: {
     fontFamily: FONT_FAMILY.semiBold,

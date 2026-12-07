@@ -315,7 +315,7 @@ export const CurriculumMapScreen = () => {
           <View style={[styles.chips, rtl && styles.rowReverse]}>
             {streak !== null && (
               <View style={[styles.chip, styles.chipStreak, rtl && styles.rowReverse]}>
-                <Flame size={13} color="#E8572F" fill="#E8572F" />
+                <Flame size={13} color="#FF4D15" fill="#FF4D15" />
                 <Text style={[styles.chipText, styles.chipStreakText]}>
                   {t('curriculumStreakDays').replace('{n}', num(streak))}
                 </Text>
@@ -631,7 +631,7 @@ export const CurriculumMapScreen = () => {
             activeOpacity={0.85}
             onPress={() => openScene(currentScene, isSceneLocked(currentScene, currentSession))}
           >
-            <GradientFill from="#F07A4A" to="#E8572F" horizontal />
+            <GradientFill from="#FF7043" to="#FF4D15" horizontal />
             <View style={[styles.startBtnInner, rtl && styles.rowReverse]}>
               <Text style={styles.startBtnText}>
                 {isSceneLocked(currentScene, currentSession)
@@ -673,15 +673,15 @@ const NodeBubble: React.FC<{ state: NodeState; onPress: () => void }> = ({ state
         <Svg width={HALO_SIZE} height={HALO_SIZE} style={styles.currentHalo} pointerEvents="none">
           <Defs>
             <RadialGradient id="curHalo" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor="#FF6422" stopOpacity={0.28} />
-              <Stop offset="0.45" stopColor="#FF6422" stopOpacity={0.12} />
-              <Stop offset="1" stopColor="#FF6422" stopOpacity={0} />
+              <Stop offset="0" stopColor="#FF4D15" stopOpacity={0.28} />
+              <Stop offset="0.45" stopColor="#FF4D15" stopOpacity={0.12} />
+              <Stop offset="1" stopColor="#FF4D15" stopOpacity={0} />
             </RadialGradient>
           </Defs>
           <Circle cx={HALO_SIZE / 2} cy={HALO_SIZE / 2} r={HALO_SIZE / 2} fill="url(#curHalo)" />
         </Svg>
         <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.currentNode} accessibilityLabel={state}>
-          <GradientFill from="#FF7A3D" to="#FF6422" />
+          <GradientFill from="#FF7043" to="#FF4D15" />
           <Play color={COLORS.white} size={28} fill={COLORS.white} />
         </TouchableOpacity>
         <View style={styles.currentBadge} />
@@ -689,9 +689,9 @@ const NodeBubble: React.FC<{ state: NodeState; onPress: () => void }> = ({ state
     );
   }
   const look = {
-    completed: { bg: '#059669', icon: COLORS.white },
-    upcoming: { bg: '#F3EFE6', icon: '#9C9488' },
-    subLocked: { bg: '#FFF7F2', icon: '#FF6422' },
+    completed: { bg: '#0E7C5B', icon: COLORS.white },
+    upcoming: { bg: '#F2EDE4', icon: '#8A837B' },
+    subLocked: { bg: '#FFF0EB', icon: '#FF4D15' },
   }[state];
   return (
     <TouchableOpacity
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
   textRight: { textAlign: 'right' },
   screen: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     paddingTop: 48,
     paddingHorizontal: 20,
   },
@@ -789,10 +789,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -800,15 +800,15 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1 },
   title: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 18,
     lineHeight: 28,
   },
   subRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  subDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#059669' },
+  subDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#0E7C5B' },
   sub: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
   },
@@ -822,11 +822,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  chipStreak: { backgroundColor: '#FFF4EE', borderColor: '#FAD8C7' },
-  chipXp: { backgroundColor: '#F0FDF4', borderColor: '#DCFCE7' },
+  chipStreak: { backgroundColor: '#FFF0EB', borderColor: '#FFCCBC' },
+  chipXp: { backgroundColor: '#E9F7F1', borderColor: '#C6EBDD' },
   chipText: { fontFamily: FONT_FAMILY.bold, fontSize: 11 },
-  chipStreakText: { color: '#FF6422' },
-  chipXpText: { color: '#059669' },
+  chipStreakText: { color: '#FF4D15' },
+  chipXpText: { color: '#0E7C5B' },
   progressTrack: {
     flexDirection: 'row',
     height: 6,
@@ -837,7 +837,7 @@ const styles = StyleSheet.create({
   progressFill: {
     height: '100%',
     borderRadius: 3,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   levelBanner: {
     flexDirection: 'row',
@@ -848,9 +848,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     backgroundColor: '#FFFFFF',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -860,16 +860,16 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 14,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
   },
   levelBannerText: { flex: 1 },
   levelChipRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
-  levelChip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: '#ECFDF5' },
-  levelChipText: { color: '#059669', fontFamily: FONT_FAMILY.bold, fontSize: 10 },
-  levelKicker: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 11 },
-  levelTitle: { color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  levelChip: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: '#E9F7F1' },
+  levelChipText: { color: '#0E7C5B', fontFamily: FONT_FAMILY.bold, fontSize: 10 },
+  levelKicker: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 11 },
+  levelTitle: { color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 14 },
   bottomBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -880,22 +880,22 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#F0EBE3',
+    borderTopColor: '#EFECE6',
   },
   bottomText: { flex: 1 },
-  bottomDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF6422' },
-  bottomTitle: { flexShrink: 1, color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
-  bottomSub: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 11, marginTop: 3 },
+  bottomDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF4D15' },
+  bottomTitle: { flexShrink: 1, color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
+  bottomSub: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 11, marginTop: 3 },
   startBtn: {
     height: 50,
     paddingHorizontal: 22,
     borderRadius: 18,
     overflow: 'hidden',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -1000,29 +1000,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   labelCurrent: {
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
     borderWidth: 1.5,
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFF0EB',
     paddingVertical: 7,
   },
-  labelDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF6422' },
+  labelDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#FF4D15' },
   labelTitle: {
     flexShrink: 1,
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
   },
-  labelSession: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 10 },
-  learningChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: '#FDEBE4' },
-  learningChipText: { color: '#FF6422', fontFamily: FONT_FAMILY.semiBold, fontSize: 10 },
+  labelSession: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 10 },
+  learningChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 999, backgroundColor: '#FFF0EB' },
+  learningChipText: { color: '#FF4D15', fontFamily: FONT_FAMILY.semiBold, fontSize: 10 },
   sectionHeader: {
     position: 'absolute',
     left: 0,
@@ -1049,9 +1049,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -1059,14 +1059,14 @@ const styles = StyleSheet.create({
   subLockedChipText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 10,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   levelTabsRow: {
     flexDirection: 'row',
     padding: 4,
     gap: 4,
     marginVertical: 10,
-    backgroundColor: '#F3EFE6',
+    backgroundColor: '#F2EDE4',
     borderRadius: 16,
     zIndex: 10,
   },
@@ -1085,8 +1085,8 @@ const styles = StyleSheet.create({
   },
   levelTabItemActive: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -1095,16 +1095,16 @@ const styles = StyleSheet.create({
   levelTabText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
-    color: '#716B62',
+    color: '#6B6560',
   },
   levelTabTextActive: {
     fontFamily: FONT_FAMILY.bold,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   myLevelDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#16a34a',
+    backgroundColor: '#0E7C5B',
   },
 });

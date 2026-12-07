@@ -200,7 +200,7 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
           <View style={[styles.header, row]}>
             <View style={[styles.titleGroup, row]}>
               <View style={styles.headerIconCircle}>
-                <Flame size={18} color="#EA580C" />
+                <Flame size={18} color="#FF4D15" />
               </View>
               <View>
                 <Text style={[styles.headerTitle, ta]}>
@@ -216,7 +216,7 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
               style={styles.closeBtn}
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
-              <X size={18} color="#6B7280" />
+              <X size={18} color="#181615" />
             </TouchableOpacity>
           </View>
 
@@ -230,8 +230,8 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
                   key={s.id}
                   style={[
                     styles.progressSegment,
-                    completed && { backgroundColor: '#059669' },
-                    active && { backgroundColor: currentStep.color },
+                    completed && { backgroundColor: '#0E7C5B' },
+                    active && { backgroundColor: '#FF4D15' },
                   ]}
                 />
               );
@@ -278,9 +278,9 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
               <View style={styles.exerciseCard}>
                 {/* Step Badge & Target Muscle */}
                 <View style={[styles.stepMetaRow, row]}>
-                  <View style={[styles.muscleBadge, { backgroundColor: currentStep.bgColor }]}>
-                    <Text style={[styles.muscleBadgeText, { color: currentStep.color }]}>
-                      🎯 {currentStep.targetMuscleFa}
+                  <View style={styles.muscleBadge}>
+                    <Text style={styles.muscleBadgeText}>
+                      {currentStep.targetMuscleFa}
                     </Text>
                   </View>
                   <Text style={styles.stepCounterText}>
@@ -291,7 +291,7 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
                 </View>
 
                 {/* Big Emoji Illustration */}
-                <View style={[styles.emojiWrap, { backgroundColor: currentStep.bgColor }]}>
+                <View style={styles.emojiWrap}>
                   <Text style={styles.emojiText}>{currentStep.emoji}</Text>
                 </View>
 
@@ -300,8 +300,8 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
 
                 {/* Big Circular Timer */}
                 <View style={styles.timerWrap}>
-                  <View style={[styles.timerCircle, { borderColor: currentStep.color }]}>
-                    <Text style={[styles.timerDigits, { color: currentStep.color }]}>
+                  <View style={styles.timerCircle}>
+                    <Text style={styles.timerDigits}>
                       {secondsLeft}
                     </Text>
                     <Text style={styles.timerUnit}>{rtl ? 'ثانیه' : 'sec'}</Text>
@@ -312,9 +312,9 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
                     activeOpacity={0.75}
                   >
                     {isRunning ? (
-                      <Pause size={16} color="#4B5563" />
+                      <Pause size={16} color="#181615" />
                     ) : (
-                      <Play size={16} color="#059669" fill="#059669" />
+                      <Play size={16} color="#FF4D15" fill="#FF4D15" />
                     )}
                   </TouchableOpacity>
                 </View>
@@ -327,7 +327,7 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
                 {/* Why it works */}
                 <View style={styles.whyBox}>
                   <View style={[styles.whyHeader, row]}>
-                    <Zap size={13} color="#D97706" />
+                    <Zap size={13} color="#FF4D15" />
                     <Text style={styles.whyHeaderText}>
                       {rtl ? 'چرا این تمرین موثر است؟' : 'Why it works:'}
                     </Text>
@@ -357,7 +357,7 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.primaryActionBtn, styles.flex1, { backgroundColor: currentStep.color }]}
+                style={[styles.primaryActionBtn, styles.flex1, { backgroundColor: '#FF4D15' }]}
                 activeOpacity={0.88}
                 onPress={handleNextStep}
               >
@@ -382,7 +382,7 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    backgroundColor: 'rgba(24, 22, 21, 0.62)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
@@ -391,8 +391,10 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 420,
     maxHeight: '90%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 24,
+    backgroundColor: '#F9F7F4',
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     overflow: 'hidden',
     ...SHADOWS.level2,
   },
@@ -412,8 +414,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 18,
     paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
   },
   titleGroup: {
     flexDirection: 'row',
@@ -422,47 +422,47 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   headerIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FFF7ED',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFF0EB',
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
-    color: '#111827',
+    color: '#181615',
   },
   headerSubtitle: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
-    color: '#6B7280',
+    color: '#6B6560',
     marginTop: 1,
   },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#F2EDE4',
     justifyContent: 'center',
     alignItems: 'center',
   },
   progressRow: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 5,
     paddingHorizontal: 18,
-    paddingVertical: 10,
-    backgroundColor: '#FAFAFA',
+    paddingBottom: 8,
   },
   progressSegment: {
     flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#E5E7EB',
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: '#E8E3DC',
   },
   scrollContent: {
     padding: 18,
+    paddingTop: 8,
   },
   exerciseCard: {
     alignItems: 'center',
@@ -475,34 +475,37 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   muscleBadge: {
-    paddingHorizontal: 10,
+    backgroundColor: '#FFF0EB',
+    paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 999,
   },
   muscleBadgeText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11,
+    color: '#FF4D15',
   },
   stepCounterText: {
-    fontFamily: FONT_FAMILY.regular,
+    fontFamily: FONT_FAMILY.medium,
     fontSize: 11,
-    color: '#9CA3AF',
+    color: '#6B6560',
   },
   emojiWrap: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#FFF0EB',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 10,
   },
   emojiText: {
-    fontSize: 38,
+    fontSize: 30,
   },
   exerciseTitle: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 16,
-    color: '#111827',
+    fontSize: 16.5,
+    color: '#181615',
     marginBottom: 14,
     textAlign: 'center',
   },
@@ -513,55 +516,55 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   timerCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    borderWidth: 3,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
+    borderWidth: 4,
+    borderColor: '#FF4D15',
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
   },
   timerDigits: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 24,
-    lineHeight: 28,
+    fontSize: 26,
+    lineHeight: 30,
+    color: '#181615',
   },
   timerUnit: {
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 10,
-    color: '#6B7280',
+    fontSize: 10.5,
+    color: '#6B6560',
     marginTop: -2,
   },
   timerToggleBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#F3F4F6',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#F2EDE4',
     justifyContent: 'center',
     alignItems: 'center',
   },
   instructionBox: {
     width: '100%',
-    backgroundColor: '#F9FAFB',
-    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    marginBottom: 12,
+    borderColor: '#EFECE6',
+    marginBottom: 10,
   },
   instructionText: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
     lineHeight: 22,
-    color: '#1F2937',
+    color: '#181615',
   },
   whyBox: {
     width: '100%',
-    backgroundColor: '#FFFBEB',
-    borderRadius: 12,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 16,
     padding: 12,
-    borderWidth: 1,
-    borderColor: '#FEF3C7',
     marginBottom: 10,
   },
   whyHeader: {
@@ -572,28 +575,26 @@ const styles = StyleSheet.create({
   },
   whyHeaderText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
-    color: '#B45309',
+    fontSize: 11.5,
+    color: '#FF4D15',
   },
   whyText: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
     lineHeight: 19,
-    color: '#92400E',
+    color: '#181615',
   },
   proTipBox: {
     width: '100%',
-    backgroundColor: '#F0FDF4',
-    borderRadius: 10,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: '#DCFCE7',
+    backgroundColor: '#E9F7F1',
+    borderRadius: 16,
+    padding: 12,
   },
   proTipText: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 11,
-    color: '#166534',
-    lineHeight: 18,
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#0E7C5B',
+    lineHeight: 19,
   },
   finishedCard: {
     alignItems: 'center',
@@ -643,8 +644,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
-    backgroundColor: '#FAFAFA',
+    borderTopColor: '#EFECE6',
+    backgroundColor: '#F9F7F4',
   },
   flex1: {
     flex: 1,
@@ -653,18 +654,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: '#E5E7EB',
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: '#F2EDE4',
   },
   navBtnDisabled: {
     opacity: 0.35,
   },
   navBtnText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
-    color: '#374151',
+    fontSize: 12.5,
+    color: '#181615',
   },
   primaryActionBtn: {
     flexDirection: 'row',
@@ -673,7 +674,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 12,
     paddingHorizontal: 18,
-    borderRadius: 12,
+    borderRadius: 999,
   },
   primaryActionBtnText: {
     fontFamily: FONT_FAMILY.bold,

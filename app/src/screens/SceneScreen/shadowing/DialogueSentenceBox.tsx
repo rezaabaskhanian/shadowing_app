@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { AlignLeft, Eye, EyeOff, MessageCircle, Music, Sparkles, User } from 'lucide-react-native';
+import { AlignLeft, Eye, EyeOff, MessageCircle, Music, Sparkles, User, Zap } from 'lucide-react-native';
 
 import { COLORS, BORDER_RADIUS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -53,64 +53,105 @@ export const DialogueSentenceBox: React.FC<{
 
   return (
     <View style={styles.cardContainer}>
-      {/* سربرگ کارت: فقط نام گوینده (گزینه‌های پیشرفته به تنظیمات تمرین منتقل شدند) */}
-      {speakerName ? (
+      {/* سربرگ کارت */}
+      {activeStepIndex === 2 ? (
         <View style={[styles.headerRow, rtl && styles.rowReverse]}>
-          <View style={[styles.speakerBadge, rtl && styles.rowReverse]}>
-            <View style={[styles.speakerDot, { backgroundColor: accentColor }]} />
-            <Text style={styles.speakerText}>{speakerName}</Text>
+          <View style={[styles.recallHeaderRight, rtl && styles.rowReverse]}>
+            <View style={[styles.speakerDot, { backgroundColor: '#FF4D15' }]} />
+            <Text style={styles.speakerText}>{speakerName || (rtl ? 'گوینده' : 'Speaker')}</Text>
+            <Text style={styles.recallHeaderMuted}>
+              {rtl ? '• یادآوری بدون متن' : '• Blind Recall'}
+            </Text>
           </View>
+          <View style={[styles.xpBadgePill, rtl && styles.rowReverse]}>
+            <Zap size={11} color="#0E7C5B" fill="#0E7C5B" />
+            <Text style={styles.xpBadgeText}>{rtl ? '+۱۵ XP' : '+15 XP'}</Text>
+          </View>
+        </View>
+      ) : textDisplayMode === 'bubble' && activeStepIndex !== 3 ? (
+        <View style={[styles.headerRow, rtl && styles.rowReverse]}>
+          <Text style={styles.bubbleHeaderAccent}>
+            {rtl ? 'ترجمه و واژگان' : 'Translation & Vocab'}
+          </Text>
+          <Text style={styles.bubbleHeaderMuted}>
+            {rtl ? 'نمایش: حباب روی تصویر' : 'Display: Bubble'}
+          </Text>
         </View>
       ) : null}
 
-      {/* محتوای جمله انگلیسی */}
-      {textDisplayMode === 'card' && (
-        <View style={styles.sentenceWrap}>
-          {evaluation && (
-            <View style={[styles.evaluationPill, rtl && styles.rowReverse]}>
-              <Sparkles size={14} color="#059669" />
-              <Text style={styles.evaluationScoreText}>
-                {`نمره تلفظ هوش مصنوعی: ${Math.round(evaluation.overall_score)}٪`}
-              </Text>
+      {/* در مرحله ضبط وقتی متن مخفی است، باکس خط‌چین یادآوری نمایش داده می‌شود */}
+      {activeStepIndex === 2 && !textRevealed ? (
+        <>
+          <View style={styles.recallDashedBox}>
+            <View style={styles.recallEyeCircle}>
+              <EyeOff size={18} color="#FF4D15" />
             </View>
+            <Text style={styles.recallPromptText}>
+              {rtl ? 'جمله را از حافظه خودت تکرار و ضبط کن' : 'Recall & record the sentence from memory'}
+            </Text>
+            <TouchableOpacity
+              style={[styles.recallShowBtn, rtl && styles.rowReverse]}
+              onPress={onToggleRevealText}
+              activeOpacity={0.85}
+            >
+              <Eye size={15} color="#181615" />
+              <Text style={styles.recallShowBtnText}>{t('showText')}</Text>
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.noXpHint}>{t('showTextNoXpHint')}</Text>
+        </>
+      ) : (
+        <>
+          {/* محتوای جمله انگلیسی (در مرحله مقایسه داخل حباب بالای تصویر است) */}
+          {textDisplayMode === 'card' && activeStepIndex !== 3 && (
+            <>
+              <View style={styles.sentenceWrap}>
+                {evaluation && (
+                  <View style={[styles.evaluationPill, rtl && styles.rowReverse]}>
+                    <Sparkles size={14} color="#0E7C5B" />
+                    <Text style={styles.evaluationScoreText}>
+                      {`نمره تلفظ هوش مصنوعی: ${Math.round(evaluation.overall_score)}٪`}
+                    </Text>
+                  </View>
+                )}
+                <DialogueSentenceContent
+                  activeStepIndex={activeStepIndex}
+                  currentDialogue={currentDialogue}
+                  textRevealed={textRevealed}
+                  masterPositionSeconds={masterPositionSeconds}
+                  evaluation={evaluation}
+                  recordingPositionSeconds={recordingPositionSeconds}
+                />
+              </View>
+              <View style={styles.cardDivider} />
+            </>
           )}
-          <DialogueSentenceContent
-            activeStepIndex={activeStepIndex}
-            currentDialogue={currentDialogue}
-            textRevealed={textRevealed}
-            masterPositionSeconds={masterPositionSeconds}
-            evaluation={evaluation}
-            recordingPositionSeconds={recordingPositionSeconds}
-          />
-        </View>
-      )}
 
-      {/* ترجمه فارسی — در مرحله ضبط (گام ۲) اگر متن مخفی باشد، ترجمه فارسی هم همزمان مخفی می‌شود */}
-      {!!currentDialogue.translation && (activeStepIndex !== 2 || textRevealed) && (
-        <Text style={styles.translationText}>
-          {currentDialogue.translation}
-        </Text>
-      )}
-
-      {/* دکمه آشکارسازی در مرحله ضبط */}
-      {activeStepIndex === 2 && (
-        <TouchableOpacity
-          style={[styles.revealBtn, { backgroundColor: accentLightColor }]}
-          onPress={onToggleRevealText}
-          activeOpacity={0.85}
-        >
-          {textRevealed ? (
-            <EyeOff size={14} color={accentColor} />
-          ) : (
-            <Eye size={14} color={accentColor} />
+          {/* ترجمه فارسی */}
+          {!!currentDialogue.translation && (
+            <Text
+              style={[
+                styles.translationText,
+                (textDisplayMode === 'bubble' || activeStepIndex === 3) && styles.translationBubbleBold,
+                rtl && { textAlign: 'right' },
+              ]}
+            >
+              {activeStepIndex === 3 ? `«${currentDialogue.translation}»` : currentDialogue.translation}
+            </Text>
           )}
-          <Text style={[styles.revealBtnText, { color: accentColor }]}>
-            {textRevealed ? t('hideText') : t('showText')}
-          </Text>
-        </TouchableOpacity>
-      )}
-      {activeStepIndex === 2 && !textRevealed && (
-        <Text style={styles.noXpHint}>{t('showTextNoXpHint')}</Text>
+
+          {/* دکمه مخفی‌کردن متن در مرحله ضبط */}
+          {activeStepIndex === 2 && (
+            <TouchableOpacity
+              style={[styles.recallShowBtn, { alignSelf: 'center', marginTop: 6 }, rtl && styles.rowReverse]}
+              onPress={onToggleRevealText}
+              activeOpacity={0.85}
+            >
+              <EyeOff size={14} color="#181615" />
+              <Text style={styles.recallShowBtnText}>{t('hideText')}</Text>
+            </TouchableOpacity>
+          )}
+        </>
       )}
 
       {/* واژگان کلیدی دیالوگ */}
@@ -126,7 +167,7 @@ export const DialogueSentenceBox: React.FC<{
       )}
 
       {/* اصطلاحات دیالوگ */}
-      {activeStepIndex !== 2 && (
+      {activeStepIndex !== 2 && activeStepIndex !== 3 && (
         <DialoguePhrases
           phrases={currentDialogue.phrases}
           sentence={currentDialogue.dialogue}
@@ -136,7 +177,7 @@ export const DialogueSentenceBox: React.FC<{
       )}
 
       {/* افعال چندمعنایی */}
-      {activeStepIndex !== 2 && (
+      {activeStepIndex !== 2 && activeStepIndex !== 3 && (
         <DialogueVerbTags
           dialogueId={currentDialogue.dialogueId}
           accentColor={accentColor}
@@ -154,25 +195,108 @@ export const DialogueSentenceBox: React.FC<{
           </Text>
         </View>
       )}
-
-      {/* بررسی واژه ویژه در مرحله مقایسه */}
-      {activeStepIndex === 3 && currentDialogue.words && currentDialogue.words.length > 0 && (
-        <View style={styles.checkWordChip}>
-          <Text style={styles.checkWordChipText}>
-            {t('checkWordPrefix')} '{currentDialogue.words[0].word}'
-          </Text>
-        </View>
-      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  recallHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  recallHeaderMuted: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+    color: '#6B6560',
+  },
+  xpBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  xpBadgeText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#0E7C5B',
+  },
+  recallDashedBox: {
+    backgroundColor: '#FAF8F4',
+    borderRadius: 18,
+    borderWidth: 1.2,
+    borderStyle: 'dashed',
+    borderColor: '#DFD9CE',
+    paddingVertical: 20,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    gap: 12,
+  },
+  recallEyeCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFF0EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recallPromptText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: '#181615',
+    textAlign: 'center',
+  },
+  recallShowBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#F2EDE4',
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+  },
+  recallShowBtnText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: '#181615',
+  },
+  compareFocusFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 12,
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F4F0EA',
+    gap: 8,
+  },
+  compareFocusLabel: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+    color: '#6B6560',
+  },
+  compareFocusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  compareFocusWord: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12.5,
+    color: '#FF4D15',
+  },
   cardContainer: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 18,
     marginBottom: 12,
     ...SHADOWS.level1,
@@ -195,7 +319,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: BORDER_RADIUS.full,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   speakerDot: {
     width: 6,
@@ -205,7 +329,7 @@ const styles = StyleSheet.create({
   speakerText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
-    color: '#191C21',
+    color: '#181615',
   },
   rightControlsGroup: {
     flexDirection: 'row',
@@ -230,7 +354,7 @@ const styles = StyleSheet.create({
   prosodyBtnText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 10.5,
-    color: '#8E95A5',
+    color: '#6B6560',
   },
   prosodyBtnTextOn: {
     color: '#7C3AED',
@@ -258,14 +382,35 @@ const styles = StyleSheet.create({
   displayModeBtnText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11,
-    color: '#8E95A5',
+    color: '#6B6560',
   },
   sentenceWrap: {
     marginVertical: 4,
     alignItems: 'center',
   },
+  cardDivider: {
+    height: 1,
+    backgroundColor: '#F4F0EA',
+    marginVertical: 12,
+  },
+  bubbleHeaderAccent: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
+  bubbleHeaderMuted: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11,
+    color: '#6B6560',
+  },
+  translationBubbleBold: {
+    color: '#181615',
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 15.5,
+    lineHeight: 24,
+  },
   translationText: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 15,
     lineHeight: 23,
@@ -274,7 +419,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   translationRecall: {
-    color: '#191C21',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 20,
     marginTop: 6,

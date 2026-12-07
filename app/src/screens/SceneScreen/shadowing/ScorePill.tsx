@@ -7,9 +7,9 @@ import { FONT_FAMILY } from '../../../theme/typography';
 /** رنگ نمره طبق خودِ عدد — تا این پیل واقعاً بازخورد بدهد، نه فقط یک عدد
  * همیشه بنفش کنار یک برچسب خنثی. */
 const scoreColor = (value: number): string => {
-  if (value >= 80) return COLORS.tertiary;
-  if (value >= 50) return COLORS.warningDeep;
-  return COLORS.error;
+  if (value >= 80) return '#0E7C5B';
+  if (value >= 50) return '#FF4D15';
+  return '#DC2626';
 };
 
 /** یک عدد نمره با برچسبش، برای ردیف خلاصه‌ی نتیجه. */

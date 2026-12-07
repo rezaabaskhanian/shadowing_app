@@ -87,9 +87,9 @@ export const HomeRecommendedShelf: React.FC<HomeRecommendedShelfProps> = ({
         >
           <Text style={styles.viewAllText}>{rtl ? 'مشاهده همه' : 'View all'}</Text>
           {rtl ? (
-            <ChevronLeft size={13} color="#FF6422" strokeWidth={2.4} />
+            <ChevronLeft size={13} color="#FF4D15" strokeWidth={2.4} />
           ) : (
-            <ChevronRight size={13} color="#FF6422" strokeWidth={2.4} />
+            <ChevronRight size={13} color="#FF4D15" strokeWidth={2.4} />
           )}
         </TouchableOpacity>
       </View>
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   viewAllText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12.5,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   scrollContent: {
     paddingHorizontal: SPACING.l,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     ...SHADOWS.level1,

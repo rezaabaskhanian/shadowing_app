@@ -1,9 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Flame, Globe, Menu } from 'lucide-react-native';
-import { COLORS, SPACING } from '../../theme/colors';
+import { AudioLines, Flame } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
 
 interface HomeHeaderProps {
   language: string;
@@ -22,40 +20,49 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   onOpenDrawer,
   rtl,
 }) => {
+  const rr = rtl ? styles.rowReverse : undefined;
+
   return (
-    <View style={[styles.container, rtl && styles.rowReverse]}>
-      {/* Menu Hamburger */}
+    <View style={[styles.container, rr]}>
+      {/* Brand / Drawer Trigger + Greeting */}
       <TouchableOpacity
-        style={styles.menuBtn}
+        style={[styles.brandTrigger, rr]}
         onPress={onOpenDrawer}
-        activeOpacity={0.75}
+        activeOpacity={0.78}
         accessibilityLabel="Menu"
       >
-        <Menu size={20} color={COLORS.text} strokeWidth={2.2} />
+        <View style={styles.logoCircle}>
+          <AudioLines size={19} color="#FF4D15" strokeWidth={2.3} />
+        </View>
+        <View style={rtl ? styles.alignEnd : styles.alignStart}>
+          <Text style={styles.brandSub}>LingoFlow</Text>
+          <Text style={styles.greeting}>
+            {rtl ? 'صبح بخیر' : 'Good morning'}
+          </Text>
+        </View>
       </TouchableOpacity>
 
-      {/* Right side pills: Language & Streak */}
-      <View style={[styles.pillsRow, rtl && styles.rowReverse]}>
-        {/* Language selector pill */}
+      {/* Single Combined Language + Streak Pill */}
+      <View style={[styles.combinedPill, rr]}>
         <TouchableOpacity
-          style={styles.pill}
+          style={styles.pillHalf}
           onPress={onToggleLanguage}
           activeOpacity={0.75}
           accessibilityLabel="Toggle language"
         >
-          <Text style={styles.pillText}>{language.toUpperCase()}</Text>
-          <Globe size={13} color={COLORS.textSecondary} />
+          <Text style={styles.langText}>{language.toUpperCase()}</Text>
         </TouchableOpacity>
 
-        {/* Streak counter pill */}
+        <View style={styles.pillDivider} />
+
         <TouchableOpacity
-          style={styles.pill}
+          style={[styles.pillHalf, rr]}
           onPress={onOpenStreakInfo}
           activeOpacity={0.75}
           accessibilityLabel="Streak information"
         >
           <Text style={styles.streakText}>{streak}</Text>
-          <Flame size={15} color="#FF7A00" fill="#FF7A00" />
+          <Flame size={14} color="#FF4D15" fill="#FF4D15" />
         </TouchableOpacity>
       </View>
     </View>
@@ -67,51 +74,86 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SPACING.l,
-    paddingTop: SPACING.xs,
-    paddingBottom: SPACING.s,
+    paddingHorizontal: 18,
+    paddingTop: 6,
+    paddingBottom: 14,
   },
   rowReverse: {
     flexDirection: 'row-reverse',
   },
-  menuBtn: {
+  alignEnd: {
+    alignItems: 'flex-end',
+  },
+  alignStart: {
+    alignItems: 'flex-start',
+  },
+  brandTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  logoCircle: {
     width: 42,
     height: 42,
     borderRadius: 21,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
-    ...SHADOWS.level1,
+    shadowColor: '#181615',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
-  pillsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  brandSub: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11,
+    color: '#66605B',
+    lineHeight: 14,
   },
-  pill: {
-    height: 38,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#F0EBE3',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    ...SHADOWS.level1,
-  },
-  pillText: {
+  greeting: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12.5,
-    color: COLORS.text,
+    fontSize: 18,
+    color: '#181615',
+    lineHeight: 24,
+  },
+  combinedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 8,
+    shadowColor: '#181615',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  pillHalf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 2,
+  },
+  pillDivider: {
+    width: 1,
+    height: 14,
+    backgroundColor: '#E8E3DC',
+  },
+  langText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#181615',
   },
   streakText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
-    color: COLORS.text,
+    color: '#181615',
   },
 });
-

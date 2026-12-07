@@ -291,66 +291,25 @@ export const PracticeWaveformCard: React.FC<{
         <Text style={styles.scoringText}>🤖 هوش مصنوعی در حال تحلیل تلفظ و لهجه...</Text>
       </View>
     ) : evaluation ? (
-      <View style={styles.smartResultCard}>
-        <View style={[styles.smartResultTopRow, rtl && styles.rowReverse]}>
-          <View style={styles.smartScoreBadge}>
-            <Text style={styles.smartScoreNum}>{Math.round(evaluation.overall_score)}٪</Text>
-            <Text style={styles.smartScoreLabel}>
-              {evaluation.overall_score >= 80
-                ? 'عالی و روان ✨'
-                : evaluation.overall_score >= 60
-                ? 'خوب، ادامه بده 💪'
-                : 'نیاز به تمرین 💡'}
-            </Text>
-          </View>
-          <View style={styles.smartScoreDetails}>
-            <Text style={styles.smartScoreDetailItem}>
-              تلفظ: {Math.round(evaluation.pronunciation_score || evaluation.overall_score)}٪
-            </Text>
-            <Text style={styles.smartScoreDetailItem}>
-              روانی کلام: {Math.round(evaluation.fluency_score || evaluation.overall_score)}٪
-            </Text>
-          </View>
-        </View>
-
-        {/* ارزیابی سه‌گانه شادوئینگ: مکث، تکیه و لحن */}
-        <ProsodyFeedbackCard
-          targetText={evaluation.target_text}
-          words={evaluation.words}
-          fluencyScore={evaluation.fluency_score}
-          overallScore={evaluation.overall_score}
-          rtl={rtl}
-        />
-
-        <View style={[styles.smartActionRow, rtl && styles.rowReverse]}>
-          <TouchableOpacity style={styles.smartRetryBtn} onPress={onPlayOriginal} activeOpacity={0.8}>
-            <RotateCcw size={14} color={COLORS.primary} />
-            <Text style={styles.smartRetryText}>تکرار جمله</Text>
-          </TouchableOpacity>
-          {hasRecordingForCurrentLine && (
-            <TouchableOpacity style={styles.smartListenBtn} onPress={onPlayMyRecording} activeOpacity={0.8}>
-              <Volume2 size={14} color="#2563EB" />
-              <Text style={styles.smartListenText}>شنیدن صدای من</Text>
-            </TouchableOpacity>
-          )}
-          {hasNextLine && onNextLine && (
-            <TouchableOpacity
-              style={[styles.smartListenBtn, { backgroundColor: COLORS.primaryLight, borderColor: COLORS.primary }]}
-              onPress={onNextLine}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.smartListenText, { color: COLORS.primary }]}>
-                {rtl ? 'جمله بعدی ⏭️' : 'Next Line ⏭️'}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      <ProsodyFeedbackCard
+        targetText={evaluation.target_text}
+        words={evaluation.words}
+        fluencyScore={evaluation.fluency_score}
+        overallScore={evaluation.overall_score}
+        onPlayOriginal={onPlayOriginal}
+        onPlayMyRecording={onPlayMyRecording}
+        hasRecordingForCurrentLine={hasRecordingForCurrentLine}
+        onNextLine={onNextLine}
+        hasNextLine={hasNextLine}
+        rtl={rtl}
+      />
     ) : activeStepIndex === 3 ? (
       <CompareAudioSection
         hasRecordingForCurrentLine={hasRecordingForCurrentLine}
         onPlayOriginal={onPlayOriginal}
         onPlayMyRecording={onPlayMyRecording}
+        onNextLine={onNextLine}
+        hasNextLine={hasNextLine}
         evaluation={evaluation}
         evalState={evalState}
         evalError={evalError}
@@ -383,7 +342,16 @@ export const PracticeWaveformCard: React.FC<{
         {activeStepIndex === 2 && onListenAndRecord && actionCommand !== 'start_record' && (
           <TouchableOpacity
             activeOpacity={0.85}
-            style={[styles.readyPrimaryBtn, { width: '100%', paddingVertical: 11, marginTop: 10, backgroundColor: COLORS.primary }]}
+            style={[
+              styles.readyPrimaryBtn,
+              {
+                width: '100%',
+                paddingVertical: 12,
+                marginTop: 8,
+                borderRadius: 999,
+                backgroundColor: '#FF4D15',
+              },
+            ]}
             onPress={onListenAndRecord}
           >
             <Volume2 size={16} color="#FFF" />
@@ -435,12 +403,12 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     borderRadius: 22,
     paddingVertical: 18,
     paddingHorizontal: 14,
     marginVertical: 12,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -448,7 +416,7 @@ const styles = StyleSheet.create({
   },
   waveformCardListen: {
     backgroundColor: '#FAF7F2',
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   // در مقایسه، خودِ بخش‌ها کارت‌های جدا دارند.
   waveformCardCompare: {
@@ -456,6 +424,9 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     paddingVertical: 0,
     paddingHorizontal: 0,
+    marginVertical: 0,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   waveformRow: {
     flexDirection: 'row',

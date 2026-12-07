@@ -48,8 +48,8 @@ export const HomeContinueCard: React.FC<HomeContinueCardProps> = ({
             percent={progressPercent}
             size={64}
             strokeWidth={6.5}
-            color="#FF6422"
-            trackColor="#F7EFE6"
+            color="#FF4D15"
+            trackColor="#FFF0EB"
           >
             <Text style={styles.percentText}>{progressPercent}%</Text>
           </ProgressRing>
@@ -94,9 +94,9 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.l,
     marginVertical: SPACING.s,
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#F2ECE4',
+    borderColor: '#EFECE6',
     paddingHorizontal: 14,
     paddingVertical: 14,
     ...SHADOWS.level1,

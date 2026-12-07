@@ -42,21 +42,15 @@ export const DialogueVocabChips: React.FC<{
               onLongPress={() => setLookupWord(w.word)}
             >
               {added ? (
-                <Check size={13} color={COLORS.tertiary} />
+                <Check size={12} color="#0E7C5B" />
               ) : (
-                <Plus size={13} color={accentColor} />
+                <Plus size={12} color="#181615" />
               )}
               <Text style={[styles.vocabChipWord, added ? styles.vocabChipWordAdded : null]}>
                 {w.word}
               </Text>
+              <Text style={styles.vocabChipDot}>·</Text>
               <Text style={styles.vocabChipMeaning}>{w.meaning}</Text>
-              <TouchableOpacity
-                hitSlop={6}
-                onPress={() => setLookupWord(w.word)}
-                style={{ paddingHorizontal: 2 }}
-              >
-                <BookOpen size={13} color={COLORS.textSecondary} />
-              </TouchableOpacity>
             </TouchableOpacity>
           );
         })}
@@ -69,10 +63,17 @@ export const DialogueVocabChips: React.FC<{
         onClose={() => setLookupWord(null)}
       />
 
-      {/* میان‌بر به جعبه‌ی لایتنر (جایگزین لینکی که در WordsSheet بود) */}
-      <TouchableOpacity style={[styles.leitnerBoxLink, row, { backgroundColor: accentLightColor }]} onPress={onOpenLeitner}>
-        <Layers size={14} color={accentColor} />
-        <Text style={[styles.leitnerBoxLinkText, { color: accentColor }]}>
+      {/* میان‌بر به جعبه‌ی لایتنر */}
+      <TouchableOpacity
+        style={[
+          styles.leitnerBoxLink,
+          row,
+          { alignSelf: 'center' },
+        ]}
+        onPress={onOpenLeitner}
+      >
+        <Layers size={14} color="#0E7C5B" />
+        <Text style={styles.leitnerBoxLinkText}>
           {t('leitnerBoxTitle')} ({box.length})
         </Text>
       </TouchableOpacity>
@@ -83,40 +84,46 @@ export const DialogueVocabChips: React.FC<{
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
   vocabBlock: {
-    alignItems: 'center',
+    alignItems: 'stretch',
     alignSelf: 'stretch',
+    marginTop: 6,
   },
   leitnerBoxLink: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    marginBottom: 10,
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    marginTop: 2,
   },
   leitnerBoxLinkText: {
-    fontFamily: FONT_FAMILY.semiBold,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
+    color: '#0E7C5B',
   },
   vocabChipsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
     gap: 8,
-    marginTop: 2,
-    marginBottom: 10,
+    marginTop: 4,
+    marginBottom: 8,
   },
   vocabChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#EFECE6',
-    borderWidth: 1,
-    borderColor: '#E4E0D8',
-    borderRadius: 16,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    backgroundColor: '#F0ECE3',
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  vocabChipDot: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#6B6560',
   },
   vocabChipAdded: {
     backgroundColor: COLORS.tertiaryLight,

@@ -1,78 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
-import { ChevronRight, Play } from 'lucide-react-native';
-import { COLORS, SPACING } from '../../theme/colors';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Play } from 'lucide-react-native';
+import { ProgressRing } from '../ProgressRing';
 import { FONT_FAMILY } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
 
-const appLogoMark = require('../../assets/brand/app-logo-mark.png');
-const slide1 = require('../../assets/hero/slide_1.jpg');
-const slide2 = require('../../assets/hero/slide_2.jpg');
-const slide3 = require('../../assets/hero/slide_3.jpg');
-
-interface SlideText {
-  headlineTop: string;
-  headlineAccent: string;
-  subtitle: string;
-}
-
-interface SlideItem {
-  id: number;
-  en: SlideText;
-  fa: SlideText;
-  image: any;
-}
-
-const HERO_SLIDES: SlideItem[] = [
-  {
-    id: 0,
-    en: {
-      headlineTop: 'Learn English',
-      headlineAccent: 'by Living It.',
-      subtitle: 'Real conversations.\nReal situations.',
-    },
-    fa: {
-      headlineTop: 'انگلیسی را',
-      headlineAccent: 'با زندگی یاد بگیر.',
-      subtitle: 'مکالمات واقعی، در دل روزمرگی.',
-    },
-    image: slide1,
-  },
-  {
-    id: 1,
-    en: {
-      headlineTop: 'Speak Naturally',
-      headlineAccent: 'Every Day.',
-      subtitle: 'Interactive shadowing.\nInstant pronunciation AI.',
-    },
-    fa: {
-      headlineTop: 'روان و طبیعی',
-      headlineAccent: 'صحبت کن.',
-      subtitle: 'تکرار همزمان با بازخورد هوشمند تلفظ.',
-    },
-    image: slide2,
-  },
-  {
-    id: 2,
-    en: {
-      headlineTop: 'Master Real',
-      headlineAccent: 'Dialogues.',
-      subtitle: 'From airports to cafes,\npractice what matters.',
-    },
-    fa: {
-      headlineTop: 'بر مکالمات روزمره',
-      headlineAccent: 'مسلط شو.',
-      subtitle: 'از کافه تا فرودگاه و محیط کار.',
-    },
-    image: slide3,
-  },
-];
+const DEFAULT_HERO_IMAGE = require('../../assets/hero/slide_1.jpg');
 
 interface HomeHeroBannerProps {
   onContinue: () => void;
   ctaText?: string;
   heroImageUri?: any;
+  sceneTitle?: string;
+  progressPercent?: number;
+  remainingMinutes?: number;
   rtl?: boolean;
 }
 
@@ -80,231 +21,182 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   onContinue,
   ctaText,
   heroImageUri,
+  sceneTitle,
+  progressPercent = 0,
+  remainingMinutes = 10,
   rtl = false,
 }) => {
-  const [activeIndex, setActiveIndex] = useState(0);
-
-  // Auto-advance slides every 5.5 seconds
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, 5500);
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentSlide = HERO_SLIDES[activeIndex] || HERO_SLIDES[0];
-  const slideText = rtl ? currentSlide.fa : currentSlide.en;
-  const buttonText = ctaText || (rtl ? 'ادامه‌ی جلسه' : 'Continue Session');
-
-  let heroSource = currentSlide.image;
-  if (activeIndex === 0 && heroImageUri) {
-    if (typeof heroImageUri === 'number') {
-      heroSource = heroImageUri;
-    } else if (typeof heroImageUri === 'string' && heroImageUri.startsWith('http')) {
-      heroSource = { uri: heroImageUri };
-    } else if (typeof heroImageUri === 'object' && heroImageUri?.uri) {
-      heroSource = heroImageUri;
-    }
+  let heroSource: any = DEFAULT_HERO_IMAGE;
+  if (typeof heroImageUri === 'number') {
+    heroSource = heroImageUri;
+  } else if (typeof heroImageUri === 'string' && heroImageUri.startsWith('http')) {
+    heroSource = { uri: heroImageUri };
+  } else if (typeof heroImageUri === 'object' && heroImageUri?.uri) {
+    heroSource = heroImageUri;
   }
 
+  const buttonText = ctaText || (rtl ? 'ادامه مکالمه' : 'Continue Session');
+  const rr = rtl ? styles.rowReverse : undefined;
+
   return (
-    <View style={styles.container}>
-      {/* Background visual image strictly on right */}
-      <View style={styles.visualWrapper} pointerEvents="none">
-        <Image
-          source={heroSource}
-          style={styles.heroImage}
-          resizeMode="cover"
-        />
-        {/* Soft edge blend from ivory background to transparent */}
-        <Svg style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id="heroEdgeFade" x1="0" y1="0" x2="1" y2="0">
-              <Stop offset="0" stopColor="#FDFBF7" stopOpacity="1" />
-              <Stop offset="0.28" stopColor="#FDFBF7" stopOpacity="0.7" />
-              <Stop offset="0.65" stopColor="#FDFBF7" stopOpacity="0.1" />
-              <Stop offset="1" stopColor="#FDFBF7" stopOpacity="0" />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroEdgeFade)" />
-        </Svg>
-      </View>
+    <TouchableOpacity style={styles.card} onPress={onContinue} activeOpacity={0.92}>
+      <Image source={heroSource} style={StyleSheet.absoluteFill} resizeMode="cover" />
 
-      {/* Editorial Content: strictly aligned to left */}
-      <View style={styles.content}>
-        {/* LingoFlow Brand Signature */}
-        <View style={styles.brandRow}>
-          <Image source={appLogoMark} style={styles.logoMark} resizeMode="contain" />
-          <Text style={styles.brandName}>LingoFlow</Text>
-        </View>
+      {/* Dark editorial bottom gradient overlay */}
+      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Defs>
+          <LinearGradient id="editorialHeroFade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#181615" stopOpacity="0.12" />
+            <Stop offset="0.45" stopColor="#181615" stopOpacity="0.45" />
+            <Stop offset="1" stopColor="#181615" stopOpacity="0.92" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#editorialHeroFade)" />
+      </Svg>
 
-        {/* Editorial Headline */}
-        <View style={styles.headlineWrap}>
-          <Text style={[styles.headline, { textAlign: rtl ? 'right' : 'left' }]}>
-            {slideText.headlineTop}
+      {/* Top Badge: Today's Scene & Minutes */}
+      <View style={[styles.topRow, rtl ? { justifyContent: 'flex-end' } : { justifyContent: 'flex-start' }]}>
+        <View style={[styles.badgePill, rr]}>
+          <View style={styles.coralDot} />
+          <Text style={styles.badgeText}>
+            {rtl
+              ? `صحنه امروز • ${remainingMinutes} دقیقه`
+              : `Today's Scene • ${remainingMinutes} min`}
           </Text>
-          <View style={styles.headlineAccentWrap}>
-            <Text style={[styles.headline, { textAlign: rtl ? 'right' : 'left' }]}>
-              {slideText.headlineAccent}
-            </Text>
-            {/* Hand-drawn style orange curve stroke */}
-            <Svg width={rtl ? 125 : 110} height={12} viewBox={rtl ? '0 0 125 12' : '0 0 110 12'} style={styles.accentSvg}>
-              <Path
-                d={rtl ? 'M5 8 C 35 2, 95 2, 120 7' : 'M3 8 C 30 2, 80 2, 107 7'}
-                stroke="#FF6422"
-                strokeWidth={3.5}
-                strokeLinecap="round"
-                fill="none"
-              />
-            </Svg>
-          </View>
-        </View>
-
-        {/* Editorial Subtitle */}
-        <Text style={[styles.subtitle, { textAlign: rtl ? 'right' : 'left' }]}>
-          {slideText.subtitle}
-        </Text>
-
-        {/* Primary CTA Button */}
-        <TouchableOpacity
-          style={styles.primaryCta}
-          onPress={onContinue}
-          activeOpacity={0.88}
-        >
-          <View style={styles.playIconCircle}>
-            <Play size={12} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1 }} />
-          </View>
-          <Text style={styles.primaryCtaText}>{buttonText}</Text>
-          <ChevronRight size={15} color="rgba(255,255,255,0.85)" />
-        </TouchableOpacity>
-
-        {/* Interactive Indicator Dots for 3 slides */}
-        <View style={styles.dotsRow}>
-          {HERO_SLIDES.map((slide, idx) => (
-            <TouchableOpacity
-              key={slide.id}
-              onPress={() => setActiveIndex(idx)}
-              activeOpacity={0.7}
-              hitSlop={{ top: 12, bottom: 12, left: 6, right: 6 }}
-              style={[styles.dot, activeIndex === idx && styles.dotActive]}
-            />
-          ))}
         </View>
       </View>
-    </View>
+
+      {/* Bottom Title + Progress Ring + Full-Width Coral CTA */}
+      <View style={styles.bottomWrap}>
+        <View style={[styles.titleProgressRow, rr]}>
+          <View style={[styles.titleCol, rtl ? styles.alignEnd : styles.alignStart]}>
+            <Text style={styles.kicker}>
+              {rtl ? 'انگلیسی را با زندگی یاد بگیر' : 'Learn English by living it'}
+            </Text>
+            <Text
+              style={[styles.sceneTitle, { textAlign: rtl ? 'right' : 'left' }]}
+              numberOfLines={1}
+            >
+              {sceneTitle || (rtl ? 'شروع مکالمه واقعی' : 'Real Conversation')}
+            </Text>
+          </View>
+
+          <View style={styles.ringBadge}>
+            <ProgressRing
+              percent={progressPercent}
+              size={48}
+              strokeWidth={4.5}
+              color="#FF4D15"
+              trackColor="rgba(255,255,255,0.25)"
+            >
+              <Text style={styles.ringText}>{progressPercent}%</Text>
+            </ProgressRing>
+          </View>
+        </View>
+
+        <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
+          <Text style={styles.ctaText}>{buttonText}</Text>
+          <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-    minHeight: 280,
-    paddingHorizontal: SPACING.l,
-    paddingTop: SPACING.m,
-    paddingBottom: SPACING.s,
-    overflow: 'hidden',
-  },
-  visualWrapper: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: 0,
-    width: '47%',
-    zIndex: 1,
-    overflow: 'hidden',
-  },
-  heroImage: {
-    width: '100%',
-    height: '100%',
-  },
-  content: {
-    zIndex: 2,
-    maxWidth: '60%',
-    alignItems: 'flex-start',
-  },
-  brandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    marginBottom: SPACING.s,
-  },
-  logoMark: {
-    width: 22,
-    height: 22,
-  },
-  brandName: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 17,
-    color: '#191C21',
-    letterSpacing: -0.3,
-  },
-  headlineWrap: {
-    marginBottom: SPACING.xs,
-  },
-  headline: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 24,
-    lineHeight: 33,
-    color: '#191C21',
-    letterSpacing: 0,
-  },
-  headlineAccentWrap: {
-    position: 'relative',
-    alignSelf: 'flex-start',
-  },
-  accentSvg: {
-    position: 'absolute',
-    bottom: -5,
-    left: 2,
-  },
-  subtitle: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 13,
-    lineHeight: 19,
-    color: '#697082',
-    marginTop: 4,
-    marginBottom: SPACING.m,
-  },
-  primaryCta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FF6422',
-    paddingVertical: 11,
-    paddingHorizontal: 16,
+  card: {
+    height: 256,
+    marginHorizontal: 16,
+    marginBottom: 18,
     borderRadius: 28,
-    gap: 7,
-    ...SHADOWS.level2,
-    shadowColor: '#FF6422',
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    elevation: 5,
+    overflow: 'hidden',
+    backgroundColor: '#181615',
+    justifyContent: 'space-between',
+    padding: 16,
+    shadowColor: '#181615',
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 6,
   },
-  playIconCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
+  rowReverse: { flexDirection: 'row-reverse' },
+  alignEnd: { alignItems: 'flex-end' },
+  alignStart: { alignItems: 'flex-start' },
+  topRow: {
+    flexDirection: 'row',
   },
-  primaryCtaText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-    color: '#FFFFFF',
-  },
-  dotsRow: {
+  badgePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: SPACING.m,
+    backgroundColor: 'rgba(24, 22, 21, 0.62)',
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
   },
-  dot: {
+  coralDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#E4DDD3',
+    backgroundColor: '#FF4D15',
   },
-  dotActive: {
-    width: 18,
-    backgroundColor: '#FF6422',
+  badgeText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11,
+    color: '#FFFFFF',
+  },
+  bottomWrap: {
+    gap: 12,
+  },
+  titleProgressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  titleCol: {
+    flex: 1,
+    gap: 2,
+  },
+  kicker: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11.5,
+    color: 'rgba(255,255,255,0.82)',
+  },
+  sceneTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 20,
+    color: '#FFFFFF',
+  },
+  ringBadge: {
+    backgroundColor: 'rgba(24,22,21,0.45)',
+    borderRadius: 26,
+    padding: 2,
+  },
+  ringText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#FFFFFF',
+  },
+  ctaBtn: {
+    height: 46,
+    borderRadius: 999,
+    backgroundColor: '#FF4D15',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: '#FF4D15',
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  ctaText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    color: '#FFFFFF',
   },
 });

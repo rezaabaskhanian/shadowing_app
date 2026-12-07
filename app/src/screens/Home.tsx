@@ -974,7 +974,7 @@ export const HomeScreen = () => {
           levelName={levelName}
         />
 
-        {/* 2. Hero Section: یک مسیر اصلی واضح در بالای صفحه */}
+        {/* 2. Unified Editorial Hero Card */}
         <HomeHeroBanner
           onContinue={() => {
             if (totalXP === 0 && todaySessions === 0 && featuredScenario) {
@@ -989,43 +989,17 @@ export const HomeScreen = () => {
           }}
           ctaText={
             totalXP === 0 && todaySessions === 0
-              ? (rtl ? 'شروع اولین تمرین (زیر ۱ دقیقه)' : 'Start First Practice (<1 min)')
-              : (rtl ? 'ادامه تمرین روزانه' : 'Continue Daily Practice')
+              ? (rtl ? 'شروع اولین تمرین' : 'Start First Practice')
+              : (rtl ? 'ادامه مکالمه' : 'Continue Session')
           }
           heroImageUri={featuredScenario?.imageUri}
+          sceneTitle={featuredScenario?.title}
+          progressPercent={featuredScenario?.progress || 0}
+          remainingMinutes={todaysMission?.estimated_minutes || 10}
           rtl={rtl}
         />
 
-        {/* 3. Continue Learning Card: کارت صحنه بعدی / در حال یادگیری */}
-        {featuredScenario && (
-          <HomeContinueCard
-            title={featuredScenario.title}
-            progressPercent={featuredScenario.progress || 0}
-            remainingMinutes={todaysMission?.estimated_minutes || 5}
-            imageUri={featuredScenario.imageUri}
-            onPress={() => openScene(featuredScenario)}
-            statusLabel={
-              totalXP === 0 && todaySessions === 0
-                ? (rtl ? '🎙️ اولین ضبط ۱ دقیقه‌ای تو' : '🎙️ Your 1st 1-Min Recording')
-                : (rtl ? 'صحنه بعدی شما' : 'Up Next')
-            }
-            rtl={rtl}
-          />
-        )}
-
-        {/* هدف کوچک و سریع امروز («۳ جمله بگو») */}
-        <HomeDailyGoalBar
-          todayCount={todaySessions}
-          onStartPractice={() => {
-            if (featuredScenario) {
-              openScene(featuredScenario);
-            } else {
-              navigation.navigate('CurriculumMap');
-            }
-          }}
-          rtl={rtl}
-        />
-
+        {/* 3. Connected 3-Step Speaking Flow */}
         <HomeTodaySpeakingFlowCard
           flow={{
             shadowing: dailyFlow.shadowing || todaySessions > 0,
@@ -1226,7 +1200,7 @@ export const HomeScreen = () => {
 };
 
 // رنگ‌های طرح جدید خانه: پس‌زمینه‌ی کرم/استخوانی طبیعی و کارت‌های با حاشیه گرم
-const HOME_BG = '#FDFBF7';
+const HOME_BG = '#F9F7F4';
 const HOME_CARD_BORDER = '#F0EBE3';
 const HOME_CARD_SHADOW = {
   shadowColor: '#1A1D26',

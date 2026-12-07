@@ -71,6 +71,17 @@ export const PlayerControlsBar: React.FC<{
   }, [activeStepIndex]);
 
   const recording = actionCommand === 'start_record';
+  const statusLabel = recording
+    ? rtl
+      ? 'در حال ضبط صدا...'
+      : 'Recording...'
+    : playing
+    ? rtl
+      ? 'در حال گوش دادن • آماده تکرار'
+      : 'Listening • Ready to repeat'
+    : rtl
+    ? 'نوبت شماست • آماده تکرار'
+    : 'Your turn • Ready to repeat';
 
   const startRecord = React.useCallback(
     (withReference: boolean) => {
@@ -86,161 +97,348 @@ export const PlayerControlsBar: React.FC<{
     [onStartRecord]
   );
 
+  const isRecordStage = activeStepIndex === 2;
+  const isCompareStage = activeStepIndex === 3;
+  const isCompactPillDock = isRecordStage || isCompareStage;
+
   return (
-    <View style={styles.controlsBar}>
-      {/* سرعت پخش (سمت چپ، متقارن با میکروفون) */}
-      <TouchableOpacity
-        activeOpacity={0.8}
-        style={[styles.outerPillBtn, isSpeedLadder && styles.speedLadderBtn]}
-        onPress={toggleSpeed}
-      >
-        <Text style={[styles.speedPillText, isSpeedLadder && styles.speedLadderPillText]}>
-          {isSpeedLadder ? `🪜 ${playbackRate}x` : `${playbackRate}x`}
-        </Text>
-      </TouchableOpacity>
+    <View style={[styles.darkDock, isCompactPillDock && styles.darkDockPill]}>
+      {/* ردیف وضعیت بالای داک (در حالت‌های غیر از ضبط و مقایسه کلاسیک) */}
+      {!isCompactPillDock && (
+        <View style={[styles.dockStatusRow, rtl && styles.rowReverse]}>
+          <View style={[styles.dockStatusRight, rtl && styles.rowReverse]}>
+            <View style={styles.dockStatusDot} />
+            <Text style={styles.dockStatusText} numberOfLines={1}>
+              {statusLabel}
+            </Text>
+          </View>
+          <View style={styles.dockWaveBars}>
+            {[6, 12, 16, 10, 7].map((h, i) => (
+              <View
+                key={i}
+                style={[
+                  styles.dockWaveBar,
+                  { height: h, opacity: recording || playing ? 1 : 0.6 },
+                ]}
+              />
+            ))}
+          </View>
+        </View>
+      )}
 
-      {/* جمله قبلی */}
-      <TouchableOpacity style={styles.transportBtn} onPress={onPrevDialogue} activeOpacity={0.75}>
-        <SkipBack size={20} color={COLORS.text} fill={COLORS.text} />
-      </TouchableOpacity>
+      {/* ردیف کنترل‌های پایین داک مشکی */}
+      <View style={styles.controlsBar}>
+        {/* سرعت پخش */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          style={[styles.outerPillBtn, isSpeedLadder && styles.speedLadderBtn]}
+          onPress={toggleSpeed}
+        >
+          <Text style={[styles.speedPillText, isSpeedLadder && styles.speedLadderPillText]}>
+            {isSpeedLadder ? `🪜 ${playbackRate}x` : `${playbackRate}x`}
+          </Text>
+        </TouchableOpacity>
 
-      {/* دکمه اصلی وسط (پخش / مکث / توقف ضبط) */}
-      <TouchableOpacity
-        activeOpacity={0.85}
-        disabled={(activeStepIndex === 2 && playing && !recording) || (flowMode === 'smart_flow' && activeStepIndex === 1 && !recording)}
-        style={[
-          styles.centerPlayBtn,
-          { backgroundColor: accentColor },
-          recording ? styles.centerMicBtnActive : null,
-          (activeStepIndex === 2 && playing && !recording) || (flowMode === 'smart_flow' && activeStepIndex === 1 && !recording)
-            ? styles.centerMicBtnPlaying
-            : null,
-        ]}
-        onPress={() => {
-          if (recording) {
-            onStopRecord();
-          } else if (activeStepIndex === 2) {
-            if (!playing) {
+        {/* جمله قبلی */}
+        <TouchableOpacity style={styles.transportBtn} onPress={onPrevDialogue} activeOpacity={0.75}>
+          <SkipBack size={18} color="#FFFFFF" fill="#FFFFFF" />
+        </TouchableOpacity>
+
+        {/* دکمه اصلی وسط: در گام ضبط دایره میکروفون مرجانی، در مقایسه دایره پخش سبز، در بقیه کپسول مرجانی */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          disabled={(activeStepIndex === 2 && playing && !recording) || (flowMode === 'smart_flow' && activeStepIndex === 1 && !recording)}
+          style={[
+            isRecordStage
+              ? styles.centerMicCircle
+              : isCompareStage
+              ? styles.centerCompareCircle
+              : styles.centerCoralPill,
+            recording && styles.centerMicBtnActive,
+            (activeStepIndex === 2 && playing && !recording) || (flowMode === 'smart_flow' && activeStepIndex === 1 && !recording)
+              ? styles.centerMicBtnPlaying
+              : null,
+          ]}
+          onPress={() => {
+            if (recording) {
+              onStopRecord();
+            } else if (activeStepIndex === 0) {
               startRecord(false);
+            } else if (activeStepIndex === 2) {
+              if (!playing) {
+                startRecord(false);
+              }
+            } else if (flowMode === 'smart_flow' && activeStepIndex === 1) {
+              // جریان هوشمند: شروع ضبط خودکار از طریق دکمه تایید صحنه
+            } else {
+              togglePlay();
             }
-          } else if (flowMode === 'smart_flow' && activeStepIndex === 1) {
-            // جریان هوشمند: شروع ضبط خودکار از طریق دکمه تایید صحنه
-          } else {
-            togglePlay();
-          }
-        }}
-      >
-        {recording ? (
-          <Square size={22} color={COLORS.white} fill={COLORS.white} />
-        ) : activeStepIndex === 2 ? (
-          playing ? (
-            <Volume2 size={24} color={COLORS.white} />
+          }}
+        >
+          {recording ? (
+            isCompactPillDock ? (
+              <Square size={18} color="#FFFFFF" fill="#FFFFFF" />
+            ) : (
+              <>
+                <Square size={15} color="#FFFFFF" fill="#FFFFFF" />
+                <Text style={styles.centerCoralText}>{rtl ? 'توقف ضبط' : 'Stop'}</Text>
+              </>
+            )
+          ) : isRecordStage ? (
+            playing ? (
+              <Volume2 size={22} color="#FFFFFF" />
+            ) : (
+              <Mic size={22} color="#FFFFFF" />
+            )
+          ) : isCompareStage ? (
+            playing ? (
+              <Pause size={22} color="#FFFFFF" fill="#FFFFFF" />
+            ) : (
+              <Play size={22} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 2 }} />
+            )
+          ) : activeStepIndex === 0 ? (
+            <>
+              <Mic size={16} color="#FFFFFF" />
+              <Text style={styles.centerCoralText}>{rtl ? 'ضبط صدا' : 'Record'}</Text>
+            </>
+          ) : flowMode === 'smart_flow' && activeStepIndex === 1 ? (
+            playing ? (
+              <>
+                <Volume2 size={16} color="#FFFFFF" />
+                <Text style={styles.centerCoralText}>{rtl ? 'گوش دهید' : 'Listen'}</Text>
+              </>
+            ) : (
+              <>
+                <Sparkles size={16} color="#FFFFFF" />
+                <Text style={styles.centerCoralText}>{rtl ? 'تکرار' : 'Repeat'}</Text>
+              </>
+            )
+          ) : playing ? (
+            <>
+              <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
+              <Text style={styles.centerCoralText}>{rtl ? 'توقف' : 'Pause'}</Text>
+            </>
           ) : (
-            <Mic size={24} color={COLORS.white} />
-          )
-        ) : flowMode === 'smart_flow' && activeStepIndex === 1 ? (
-          playing ? (
-            <Volume2 size={24} color={COLORS.white} />
-          ) : (
-            <Sparkles size={22} color={COLORS.white} />
-          )
-        ) : playing ? (
-          <Pause size={24} color={COLORS.white} fill={COLORS.white} />
-        ) : (
-          <Play size={24} color={COLORS.white} fill={COLORS.white} style={{ marginLeft: 2 }} />
-        )}
-      </TouchableOpacity>
+            <>
+              <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+              <Text style={styles.centerCoralText}>{rtl ? 'پخش' : 'Play'}</Text>
+            </>
+          )}
+        </TouchableOpacity>
 
-      {/* جمله بعدی */}
-      <TouchableOpacity style={styles.transportBtn} onPress={onNextDialogue} activeOpacity={0.75}>
-        <SkipForward size={20} color={COLORS.text} fill={COLORS.text} />
-      </TouchableOpacity>
+        {/* جمله بعدی */}
+        <TouchableOpacity style={styles.transportBtn} onPress={onNextDialogue} activeOpacity={0.75}>
+          <SkipForward size={18} color="#FFFFFF" fill="#FFFFFF" />
+        </TouchableOpacity>
 
-      {/* دکمه میکروفون / اکشن سریع (سمت راست، متقارن با سرعت) */}
-      <TouchableOpacity
-        style={[
-          styles.outerPillBtn,
-          activeStepIndex === 0 && !recording ? styles.micActionBtn : null,
-          activeStepIndex === 0 && recording ? styles.micRecordingBtn : null,
-          activeStepIndex === 2 && !hasRecordingForCurrentLine ? styles.smallPlayBtnDisabled : null,
-        ]}
-        disabled={activeStepIndex === 2 && !hasRecordingForCurrentLine}
-        activeOpacity={0.8}
-        onPress={
-          activeStepIndex === 0
-            ? () => (recording ? onStopRecord() : startRecord(false))
-            : activeStepIndex === 1
-            ? (playing ? togglePlay : onReplay)
-            : activeStepIndex === 2
-            ? onPlayMyRecording
-            : activeStepIndex === 3
+        {/* دکمه پخش / تکرار / صدای من */}
+        <TouchableOpacity
+          style={[
+            styles.circleActionBtn,
+            activeStepIndex === 2 && !hasRecordingForCurrentLine ? styles.smallPlayBtnDisabled : null,
+          ]}
+          disabled={activeStepIndex === 2 && !hasRecordingForCurrentLine}
+          activeOpacity={0.8}
+          onPress={
+            activeStepIndex === 0
+              ? togglePlay
+              : activeStepIndex === 1
+              ? (playing ? togglePlay : onReplay)
+              : activeStepIndex === 2
+              ? onPlayMyRecording
+              : activeStepIndex === 3
               ? () => startRecord(false)
               : onReplay
-        }
-      >
-        {activeStepIndex === 0 ? (
-          recording ? (
-            <Square size={16} color="#DC2626" fill="#DC2626" />
+          }
+        >
+          {activeStepIndex === 0 ? (
+            playing ? (
+              <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
+            ) : (
+              <RotateCcw size={16} color="#FFFFFF" />
+            )
+          ) : activeStepIndex === 1 ? (
+            playing ? (
+              <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
+            ) : (
+              <RotateCcw size={16} color="#FFFFFF" />
+            )
+          ) : activeStepIndex === 3 ? (
+            <Mic size={17} color="#FFFFFF" />
           ) : (
-            <Mic size={19} color={COLORS.primary} />
-          )
-        ) : activeStepIndex === 1 ? (
-          playing ? (
-            <Pause size={17} color={accentColor} />
-          ) : (
-            <RotateCcw size={17} color={accentColor} />
-          )
-        ) : activeStepIndex === 3 ? (
-          <RotateCcw size={17} color={accentColor} />
-        ) : (
-          <Play size={17} color={accentColor} />
-        )}
-      </TouchableOpacity>
+            <Volume2 size={16} color="#FFFFFF" />
+          )}
+        </TouchableOpacity>
+      </View>
+
+      {isRecordStage && (
+        <Text style={styles.recordDockHint}>
+          {recording
+            ? rtl
+              ? 'در حال ضبط صدا... برای توقف لمس کنید'
+              : 'Recording... Tap to stop'
+            : playing
+            ? rtl
+              ? 'در حال پخش جمله... گوش دهید'
+              : 'Playing sentence... Listen'
+            : rtl
+            ? 'نوبت شماست! برای ضبط لمس کنید'
+            : 'Your turn! Tap to record'}
+        </Text>
+      )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  rowReverse: { flexDirection: 'row-reverse' },
+  darkDock: {
+    backgroundColor: '#181615',
+    borderRadius: 26,
+    paddingHorizontal: 14,
+    paddingTop: 11,
+    paddingBottom: 12,
+    gap: 10,
+    shadowColor: '#181615',
+    shadowOpacity: 0.22,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
+  },
+  darkDockPill: {
+    borderRadius: 34,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    gap: 8,
+  },
+  centerMicCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#FF4D15',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#FF4D15',
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
+  },
+  centerCompareCircle: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#0E7C5B',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0E7C5B',
+    shadowOpacity: 0.38,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
+  },
+  recordDockHint: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: 'rgba(255, 255, 255, 0.85)',
+    textAlign: 'center',
+  },
+  dockStatusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  dockStatusRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  dockStatusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#FF4D15',
+  },
+  dockStatusText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: 'rgba(255, 255, 255, 0.85)',
+  },
+  dockWaveBars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  dockWaveBar: {
+    width: 2.5,
+    borderRadius: 1.5,
+    backgroundColor: '#FF4D15',
+  },
   controlsBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 6,
-    marginVertical: 8,
+    gap: 6,
   },
   outerPillBtn: {
-    minWidth: 52,
-    height: 40,
+    minWidth: 50,
+    height: 38,
     paddingHorizontal: 10,
-    borderRadius: 20,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#EDE7DD',
+    borderRadius: 19,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
     alignItems: 'center',
     justifyContent: 'center',
-    ...SHADOWS.level1,
   },
   transportBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FAF7F2',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },
   speedPillText: {
-    color: '#191C21',
+    color: '#FFFFFF',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
   },
   speedLadderBtn: {
-    borderColor: '#C7D2FE',
-    backgroundColor: '#EEF2FF',
+    backgroundColor: 'rgba(255, 77, 21, 0.22)',
   },
   speedLadderPillText: {
-    color: '#4338CA',
+    color: '#FF7043',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
+  },
+  centerCoralPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 44,
+    paddingHorizontal: 22,
+    borderRadius: 22,
+    backgroundColor: '#FF4D15',
+    shadowColor: '#FF4D15',
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  centerCoralText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: '#FFFFFF',
+  },
+  circleActionBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   centerPlayBtn: {
     width: 64,

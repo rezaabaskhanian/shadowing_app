@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { BookOpen, Flame, HelpCircle, Layers, MessageCircle, Music, Sparkles, X } from 'lucide-react-native';
+import { BookOpen, ChevronLeft, Flame, HelpCircle, Layers, MessageCircle, Music, Sparkles, X } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -46,10 +46,11 @@ export const PracticeSettingsModal: React.FC<PracticeSettingsModalProps> = ({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
         <TouchableOpacity style={styles.sheet} activeOpacity={1} onPress={(e) => e.stopPropagation()}>
+          <View style={styles.dragHandle} />
           <View style={[styles.header, row]}>
             <Text style={styles.title}>{rtl ? 'تنظیمات تمرین' : 'Practice Settings'}</Text>
             <TouchableOpacity style={styles.closeBtn} onPress={onClose} hitSlop={10}>
-              <X size={20} color={COLORS.textSecondary} />
+              <X size={18} color="#181615" />
             </TouchableOpacity>
           </View>
 
@@ -107,64 +108,73 @@ export const PracticeSettingsModal: React.FC<PracticeSettingsModalProps> = ({
             </TouchableOpacity>
           </View>
 
-          {/* راهنمای ریتم و لحن */}
-          <View style={[styles.switchRow, row]}>
-            <View style={[styles.switchLabelWrap, row]}>
-              <View style={[styles.iconBox, { backgroundColor: '#F3E8FF' }]}>
-                <Music size={16} color="#7C3AED" />
+          {/* کارت یکپارچه تنظیمات و میان‌برها */}
+          <View style={styles.groupedCard}>
+            {/* راهنمای ریتم و لحن */}
+            <View style={[styles.switchRow, row]}>
+              <View style={[styles.switchLabelWrap, row]}>
+                <View style={[styles.iconBox, { backgroundColor: '#FFF0EB' }]}>
+                  <Music size={16} color="#FF4D15" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.switchTitle, tr]}>
+                    {rtl ? 'نمایش ریتم و لحن' : 'Prosody & Linking Guide'}
+                  </Text>
+                  <Text style={[styles.switchSub, tr]}>
+                    {rtl ? 'نشان‌دادن تکیه و اتصال صوتی' : 'Show stress and linking markers'}
+                  </Text>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.switchTitle, tr]}>
-                  {rtl ? 'نمایش ریتم و لحن (اتصال کلمات)' : 'Prosody & Linking Guide'}
-                </Text>
-                <Text style={[styles.switchSub, tr]}>
-                  {rtl ? 'نشان‌دادن تکیه کلمات و اتصال صوتی روی جمله' : 'Show stress and linking markers on text'}
-                </Text>
-              </View>
+              <Switch
+                value={showProsodyGuide}
+                onValueChange={onToggleProsodyGuide}
+                trackColor={{ false: '#E8E3DC', true: '#FFCCBC' }}
+                thumbColor={showProsodyGuide ? '#FF4D15' : '#FFFFFF'}
+              />
             </View>
-            <Switch
-              value={showProsodyGuide}
-              onValueChange={onToggleProsodyGuide}
-              trackColor={{ false: '#E5E7EB', true: COLORS.primaryLight }}
-              thumbColor={showProsodyGuide ? COLORS.primary : '#F9FAFB'}
-            />
-          </View>
 
-          {/* دکمه‌های کمکی */}
-          <View style={styles.actionsList}>
             {onOpenWarmUp && (
-              <TouchableOpacity
-                style={[styles.actionRow, row]}
-                onPress={() => {
-                  onClose();
-                  onOpenWarmUp();
-                }}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.iconBox, { backgroundColor: '#FFF7ED' }]}>
-                  <Flame size={16} color="#EA580C" />
-                </View>
-                <Text style={[styles.actionText, tr]}>
-                  {rtl ? 'گرم کردن فک و صدا (۳۰ ثانیه)' : 'Vocal & Jaw Warm-up'}
-                </Text>
-              </TouchableOpacity>
+              <>
+                <View style={styles.rowDivider} />
+                <TouchableOpacity
+                  style={[styles.actionRow, row]}
+                  onPress={() => {
+                    onClose();
+                    onOpenWarmUp();
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.iconBox, { backgroundColor: '#FFF0EB' }]}>
+                    <Flame size={16} color="#FF4D15" />
+                  </View>
+                  <Text style={[styles.actionText, tr]}>
+                    {rtl ? 'گرم کردن فک و صدا (۳۰ ثانیه)' : 'Vocal & Jaw Warm-up'}
+                  </Text>
+                  <ChevronLeft size={16} color="#A39D96" style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
+                </TouchableOpacity>
+              </>
             )}
+
             {onOpenGuide && (
-              <TouchableOpacity
-                style={[styles.actionRow, row]}
-                onPress={() => {
-                  onClose();
-                  onOpenGuide();
-                }}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.iconBox, { backgroundColor: '#EFF6FF' }]}>
-                  <HelpCircle size={16} color="#2563EB" />
-                </View>
-                <Text style={[styles.actionText, tr]}>
-                  {rtl ? 'راهنمای روش تمرین مکالمه' : 'Practice Method Guide'}
-                </Text>
-              </TouchableOpacity>
+              <>
+                <View style={styles.rowDivider} />
+                <TouchableOpacity
+                  style={[styles.actionRow, row]}
+                  onPress={() => {
+                    onClose();
+                    onOpenGuide();
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={[styles.iconBox, { backgroundColor: '#F2EDE4' }]}>
+                    <HelpCircle size={16} color="#181615" />
+                  </View>
+                  <Text style={[styles.actionText, tr]}>
+                    {rtl ? 'راهنمای روش تمرین مکالمه' : 'Practice Method Guide'}
+                  </Text>
+                  <ChevronLeft size={16} color="#A39D96" style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
+                </TouchableOpacity>
+              </>
             )}
           </View>
         </TouchableOpacity>
@@ -176,16 +186,25 @@ export const PracticeSettingsModal: React.FC<PracticeSettingsModalProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(24, 22, 21, 0.55)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    backgroundColor: '#F9F7F4',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: 20,
+    paddingTop: 12,
     paddingBottom: 32,
     ...SHADOWS.level2,
+  },
+  dragHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#DED8CE',
+    alignSelf: 'center',
+    marginBottom: 14,
   },
   rowReverse: { flexDirection: 'row-reverse' },
   textRight: { textAlign: 'right' },
@@ -198,20 +217,20 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 16,
-    color: COLORS.text,
+    color: '#181615',
   },
   closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F3F4F6',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#F2EDE4',
     alignItems: 'center',
     justifyContent: 'center',
   },
   sectionLabel: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12.5,
-    color: COLORS.textSecondary,
+    color: '#6B6560',
     marginBottom: 8,
     marginTop: 6,
   },
@@ -226,35 +245,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    paddingVertical: 11,
     paddingHorizontal: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    backgroundColor: '#F9FAFB',
+    borderColor: '#EFECE6',
+    backgroundColor: '#FFFFFF',
   },
   segmentBtnActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: '#FFF5F0',
+    borderColor: '#FFCCBC',
+    backgroundColor: '#FFF0EB',
   },
   segmentText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: '#66605B',
   },
   segmentTextActive: {
     fontFamily: FONT_FAMILY.bold,
-    color: COLORS.primary,
+    color: '#FF4D15',
+  },
+  groupedCard: {
+    marginTop: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 14,
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: '#F4F0EA',
   },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 12,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#F3F4F6',
-    marginTop: 4,
     gap: 12,
   },
   switchLabelWrap: {
@@ -264,40 +291,33 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   iconBox: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
   switchTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
-    color: COLORS.text,
+    color: '#181615',
   },
   switchSub: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
-    color: COLORS.textSecondary,
+    color: '#6B6560',
     marginTop: 2,
-  },
-  actionsList: {
-    marginTop: 10,
-    gap: 6,
   },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 12,
-    backgroundColor: '#F9FAFB',
+    paddingVertical: 12,
   },
   actionText: {
     flex: 1,
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
-    color: COLORS.text,
+    color: '#181615',
   },
 });

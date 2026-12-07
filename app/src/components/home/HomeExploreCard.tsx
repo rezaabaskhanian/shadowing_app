@@ -118,7 +118,7 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
           onPress={onOpenPodcasts}
           activeOpacity={0.8}
         >
-          <Headphones size={13} color="#FF6422" strokeWidth={2.2} />
+          <Headphones size={13} color="#FF4D15" strokeWidth={2.2} />
           <Text style={styles.chipText}>{rtl ? 'پادکست‌ها' : 'Podcasts'}</Text>
         </TouchableOpacity>
 

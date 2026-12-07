@@ -257,7 +257,7 @@ export const LanguageHabitScreen = () => {
                     onPress={() => setCountdown(3)}
                     activeOpacity={0.85}
                   >
-                    <GradientFill from="#F07A4A" to="#E8572F" horizontal />
+                    <GradientFill from="#FF7043" to="#FF4D15" horizontal />
                     {starting ? (
                       <ActivityIndicator color={COLORS.white} />
                     ) : (
@@ -306,7 +306,7 @@ export const LanguageHabitScreen = () => {
                 </View>
                 <View style={styles.levelTrack}>
                   <View style={[styles.levelFill, { width: `${Math.max(4, (streakDays / 7) * 100)}%` }]}>
-                    <GradientFill from="#F5A15A" to="#E8572F" horizontal />
+                    <GradientFill from="#FF8A50" to="#FF4D15" horizontal />
                   </View>
                 </View>
               </View>
@@ -346,7 +346,7 @@ export const LanguageHabitScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FDFBF7' },
+  screen: { flex: 1, backgroundColor: '#F9F7F4' },
   content: { paddingHorizontal: 20, paddingTop: 48, paddingBottom: 60 },
   loader: { marginTop: 40 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#1A1D26',

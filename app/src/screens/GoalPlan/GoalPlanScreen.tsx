@@ -326,7 +326,7 @@ export const GoalPlanScreen: React.FC = () => {
             disabled={!ready || busy}
             activeOpacity={0.85}
           >
-            {ready && !busy && <GradientFill from="#E8572F" to="#C24A28" horizontal />}
+            {ready && !busy && <GradientFill from="#FF4D15" to="#C23306" horizontal />}
             {busy ? (
               <ActivityIndicator color={COLORS.white} />
             ) : (
@@ -412,7 +412,7 @@ export const GoalPlanScreen: React.FC = () => {
               </Text>
               {/* اقدام اصلی صفحه، با اسم؛ قبلاً فقط یک آیکون پخش روی لبه‌ی عکس بود. */}
               <View style={[cine.startBtn, rr]}>
-                <GradientFill from="#E8572F" to="#E98A4F" horizontal />
+                <GradientFill from="#FF4D15" to="#FF7043" horizontal />
                 <Play size={16} color={COLORS.white} fill={COLORS.white} />
                 <Text style={cine.startBtnText}>{t('goalPlanStartToday')}</Text>
               </View>
@@ -632,18 +632,18 @@ export const GoalPlanScreen: React.FC = () => {
 
 // چیدمان «سینما» (docs/design/ui-directions/Cinema.dc.html) با زمینه‌ی روشن؛ فعلاً فقط برای همین صفحه.
 const CINE = {
-  bg: '#FDFBF7',
+  bg: '#F9F7F4',
   surface: '#FFFFFF',
-  border: '#F0EBE3',
-  strip: '#F3EFE6',
-  text: '#1A1D26',
-  muted: '#716B62',
+  border: '#EFECE6',
+  strip: '#F2EDE4',
+  text: '#181615',
+  muted: '#6B6560',
   dim: '#9AA0AC',
-  accent: '#FF6422',
+  accent: '#FF4D15',
   // متنِ مرجانی روی سفید با accent خوانا نیست (کنتراست کم)؛ برای نوشته این تیره‌تر.
-  accentText: '#FF6422',
+  accentText: '#FF4D15',
   gold: '#D97706',
-  success: '#059669',
+  success: '#0E7C5B',
 };
 
 const CARD_SHADOW = {
@@ -817,7 +817,7 @@ const styles = StyleSheet.create({
   textLeft: { textAlign: 'left' },
   alignEnd: { alignItems: 'flex-end' },
   alignStart: { alignItems: 'flex-start' },
-  container: { flex: 1, backgroundColor: '#FDFBF7' },
+  container: { flex: 1, backgroundColor: '#F9F7F4' },
   topRow: { paddingHorizontal: SPACING.l, flexDirection: 'row' },
   closeBtn: {
     width: 38,
@@ -1008,7 +1008,7 @@ const form = StyleSheet.create({
   optionText: { fontFamily: FONT_FAMILY.medium, fontSize: 12, lineHeight: 18, color: CINE.text },
   errorText: { fontFamily: FONT_FAMILY.medium, fontSize: 12, lineHeight: 18, color: COLORS.error, textAlign: 'center' },
   footer: { paddingHorizontal: SPACING.l, paddingTop: SPACING.s, backgroundColor: CINE.bg },
-  primaryBtn: { flexDirection: 'row', gap: 10, height: 54, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF6422', shadowColor: '#FF6422', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  primaryBtn: { flexDirection: 'row', gap: 10, height: 54, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF4D15', shadowColor: '#FF4D15', shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   btnDisabled: { backgroundColor: '#EAE5DC' },
   primaryBtnText: { color: COLORS.white, fontFamily: FONT_FAMILY.bold, fontSize: 14 },
 });

@@ -112,7 +112,7 @@ export const LeitnerScreen = () => {
             }}
             activeOpacity={0.8}
           >
-            <Clock size={14} color={!showVerbs && dueOnly ? '#FF6422' : '#716B62'} />
+            <Clock size={14} color={!showVerbs && dueOnly ? '#FF4D15' : '#6B6560'} />
             <Text style={[styles.filterTabText, !showVerbs && dueOnly && styles.filterTabTextActive]}>
               {t('today')} ({dueCount})
             </Text>
@@ -126,7 +126,7 @@ export const LeitnerScreen = () => {
             }}
             activeOpacity={0.8}
           >
-            <Sparkles size={14} color={!showVerbs && !dueOnly ? '#059669' : '#716B62'} />
+            <Sparkles size={14} color={!showVerbs && !dueOnly ? '#0E7C5B' : '#6B6560'} />
             <Text style={[styles.filterTabText, !showVerbs && !dueOnly && styles.filterTabTextActiveGreen]}>
               {t('all')} ({box.length})
             </Text>
@@ -137,7 +137,7 @@ export const LeitnerScreen = () => {
             onPress={() => setExtraTab('verbs')}
             activeOpacity={0.8}
           >
-            <Layers size={14} color={extraTab === 'verbs' ? '#FF6422' : '#716B62'} />
+            <Layers size={14} color={extraTab === 'verbs' ? '#FF4D15' : '#6B6560'} />
             <Text style={[styles.filterTabText, extraTab === 'verbs' && styles.filterTabTextActive]}>{t('verbsTab')}</Text>
           </TouchableOpacity>
 
@@ -146,7 +146,7 @@ export const LeitnerScreen = () => {
             onPress={() => setExtraTab('idioms')}
             activeOpacity={0.8}
           >
-            <MessageCircle size={14} color={extraTab === 'idioms' ? '#FF6422' : '#716B62'} />
+            <MessageCircle size={14} color={extraTab === 'idioms' ? '#FF4D15' : '#6B6560'} />
             <Text style={[styles.filterTabText, extraTab === 'idioms' && styles.filterTabTextActive]}>{t('idiomsTab')}</Text>
           </TouchableOpacity>
         </View>
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
   },
   revealText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: COLORS.text },
   backWord: { fontFamily: FONT_FAMILY.bold, fontSize: 16, color: COLORS.textSecondary, marginBottom: 8, textAlign: 'center' },
-  screen: { flex: 1, backgroundColor: '#FDFBF7' },
+  screen: { flex: 1, backgroundColor: '#F9F7F4' },
   scrollContent: {
     flex: 1,
     paddingHorizontal: 20,
@@ -472,13 +472,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  filterTabText: { color: '#716B62', fontFamily: FONT_FAMILY.medium, fontSize: 12 },
+  filterTabText: { color: '#6B6560', fontFamily: FONT_FAMILY.medium, fontSize: 12 },
   filterTabTextActive: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
   },
   filterTabTextActiveGreen: {
-    color: '#059669',
+    color: '#0E7C5B',
     fontFamily: FONT_FAMILY.bold,
   },
   emptyContainer: {
@@ -572,16 +572,16 @@ const styles = StyleSheet.create({
   // پس‌زمینه‌ی خودِ کارت مات می‌ماند و رنگ بنفش کم‌رنگ روی یک لایه‌ی جدا می‌آید؛
   // پس‌زمینه‌ی نیمه‌شفاف روی اندروید سایه‌ی elevation را به‌صورت قاب خاکستری نشان می‌داد.
   cardBack: {
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
   },
   cardBackTint: {
     ...StyleSheet.absoluteFill,
     borderRadius: BORDER_RADIUS.xl,
-    backgroundColor: '#FFF7F2',
+    backgroundColor: '#FFF8F5',
   },
   word: { color: COLORS.text, fontFamily: FONT_FAMILY.bold, fontSize: 34, textAlign: 'center' },
   meaning: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 24,
     textAlign: 'center',
@@ -596,15 +596,15 @@ const styles = StyleSheet.create({
   levelBadge: {
     position: 'absolute',
     top: 20,
-    backgroundColor: '#FFF4EE',
+    backgroundColor: '#FFF0EB',
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
   },
   levelText: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11,
   },
@@ -616,11 +616,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     backgroundColor: '#FAF7F2',
   },
   dueBadgeNow: {
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
   },
   dueText: {
     color: COLORS.textSecondary,
@@ -628,7 +628,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   dueTextNow: {
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   swipeLabel: {
     position: 'absolute',

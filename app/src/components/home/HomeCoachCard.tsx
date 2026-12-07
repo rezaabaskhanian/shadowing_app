@@ -1,10 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Bot, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react-native';
-
-import { COLORS, SPACING } from '../../theme/colors';
+import { AudioLines, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
 import type { CoachAction, CoachAdvice } from '../../api/coach';
 
 interface HomeCoachCardProps {
@@ -15,151 +12,90 @@ interface HomeCoachCardProps {
 }
 
 /**
- * کارت فشرده مربی هوشمند در صفحه خانه:
- * پیشنهاد روزانه بر اساس وضعیت واقعی کاربر + دکمه‌های اقدام مستقیم بدون شلوغی.
+ * کارت مشکی مینیمال مربی هوشمند مطابق طراحی Editorial Luxury در Google Stitch.
  */
 export const HomeCoachCard: React.FC<HomeCoachCardProps> = ({
   advice,
   onOpenCoach,
-  onRunAction,
   rtl,
 }) => {
   const row = rtl ? styles.rowReverse : undefined;
-  const tr = rtl ? styles.textRight : undefined;
   const Chevron = rtl ? ChevronLeft : ChevronRight;
-  const primaryAction = advice?.actions?.[0];
+
+  const summary =
+    advice?.reply_fa ||
+    (rtl
+      ? 'روی تلفظ امروزت عالی بودی!'
+      : 'Great progress on your pronunciation today!');
 
   return (
-    <View style={styles.container}>
-      <TouchableOpacity
-        style={styles.card}
-        activeOpacity={0.9}
-        onPress={onOpenCoach}
+    <TouchableOpacity
+      style={[styles.darkPill, row]}
+      activeOpacity={0.88}
+      onPress={onOpenCoach}
+    >
+      <View style={styles.glowIconWrap}>
+        <AudioLines size={16} color="#FF4D15" strokeWidth={2.3} />
+      </View>
+
+      <Text
+        style={[styles.messageText, { textAlign: rtl ? 'right' : 'left' }]}
+        numberOfLines={1}
       >
-        <View style={[styles.headerRow, row]}>
-          <View style={[styles.titleGroup, row]}>
-            <View style={styles.avatar}>
-              <Bot size={18} color="#FFFFFF" />
-            </View>
-            <View>
-              <Text style={[styles.title, tr]}>
-                {rtl ? 'مربی شخصی مسیر شما' : 'Personal AI Coach'}
-              </Text>
-              <Text style={[styles.sub, tr]}>
-                {rtl ? 'بر اساس سطح و تمرین‌های اخیر' : 'Based on your live progress'}
-              </Text>
-            </View>
-          </View>
-          <View style={[styles.askBadge, row]}>
-            <Sparkles size={12} color={COLORS.primary} />
-            <Text style={styles.askBadgeText}>{rtl ? 'مشورت' : 'Ask'}</Text>
-            <Chevron size={13} color={COLORS.primary} />
-          </View>
-        </View>
+        {summary}
+      </Text>
 
-        <Text style={[styles.replyText, tr]} numberOfLines={3}>
-          {advice?.reply_fa ||
-            (rtl
-              ? 'سلام! روی «مشورت» بزن تا بر اساس سطح و نقاط ضعفت دقیقاً بگم امروز چه تمرینی برات بهتره.'
-              : 'Tap to get a personalized study path based on your level and recent practice.')}
-        </Text>
-
-        {primaryAction && (
-          <TouchableOpacity
-            style={[styles.actionBtn, row]}
-            activeOpacity={0.85}
-            onPress={(e) => {
-              e.stopPropagation();
-              onRunAction(primaryAction);
-            }}
-          >
-            <Text style={styles.actionBtnText}>{primaryAction.label}</Text>
-            <Chevron size={15} color="#FFFFFF" />
-          </TouchableOpacity>
-        )}
-      </TouchableOpacity>
-    </View>
+      <View style={[styles.askWrap, row]}>
+        <Text style={styles.askText}>{rtl ? 'مشورت' : 'Ask'}</Text>
+        <Chevron size={14} color="#FF4D15" />
+      </View>
+    </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: SPACING.l,
-    marginBottom: 14,
-  },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#FFE4D4',
-    padding: 14,
-    gap: 10,
-    ...SHADOWS.level1,
-  },
-  rowReverse: { flexDirection: 'row-reverse' },
-  textRight: { textAlign: 'right' },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  titleGroup: {
+  darkPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 13.5,
-    color: COLORS.text,
-  },
-  sub: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 11,
-    color: COLORS.textSecondary,
-  },
-  askBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FFF5F0',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 14,
-  },
-  askBadgeText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 11.5,
-    color: COLORS.primary,
-  },
-  replyText: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 12.5,
-    lineHeight: 19,
-    color: '#374151',
-  },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: 9,
+    backgroundColor: '#181615',
+    borderRadius: 999,
+    marginHorizontal: 16,
+    marginBottom: 16,
     paddingHorizontal: 12,
+    paddingVertical: 10,
+    shadowColor: '#181615',
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
   },
-  actionBtnText: {
-    fontFamily: FONT_FAMILY.bold,
+  rowReverse: {
+    flexDirection: 'row-reverse',
+  },
+  glowIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 77, 21, 0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  messageText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12.5,
     color: '#FFFFFF',
   },
+  askWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 6,
+  },
+  askText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
 });
-

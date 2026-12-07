@@ -493,15 +493,15 @@ export const PodcastMyVersionScreen: React.FC = () => {
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
   textRight: { textAlign: 'right' },
-  container: { flex: 1, backgroundColor: '#FDFBF7' },
+  container: { flex: 1, backgroundColor: '#F9F7F4' },
   headerText: { flex: 1 },
   hintCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFF6F2',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: 'rgba(232, 87, 47, 0.2)',
+    borderColor: 'rgba(255, 77, 21, 0.2)',
     borderRadius: 20,
     padding: 14,
   },

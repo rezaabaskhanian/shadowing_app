@@ -76,19 +76,19 @@ export const LineChipsRow: React.FC<{
               styles.chip,
               recorded && !passed ? styles.chipRecorded : null,
               passed ? styles.chipPassed : null,
-              active ? [styles.chipActiveBase, { borderColor: accentColor, backgroundColor: COLORS.white }] : null,
+              active ? styles.chipActiveBase : null,
             ]}
             onPress={() => onSelectLine(idx)}
           >
             {passed && !active ? (
-              <Check size={14} color="#16A34A" strokeWidth={2.6} />
+              <Check size={14} color="#0E7C5B" strokeWidth={2.6} />
             ) : (
               <Text
                 style={[
                   styles.chipText,
                   recorded ? styles.chipTextRecorded : null,
                   passed ? styles.chipTextPassed : null,
-                  active ? { color: accentColor } : null,
+                  active ? styles.chipTextActive : null,
                 ]}
               >
                 {rtl ? toFa(idx + 1) : idx + 1}
@@ -103,7 +103,7 @@ export const LineChipsRow: React.FC<{
 
 const styles = StyleSheet.create({
   row: {
-    marginBottom: 14,
+    flexGrow: 0,
   },
   rowContentRtl: {
     flexGrow: 1,
@@ -121,30 +121,36 @@ const styles = StyleSheet.create({
     borderRadius: CHIP_SIZE / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E6E2DA',
+    borderColor: '#EFECE6',
   },
   chipRecorded: {
-    backgroundColor: COLORS.tertiaryLight,
-    borderColor: COLORS.tertiary,
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF4D15',
   },
   chipPassed: {
-    backgroundColor: '#DCFCE7',
-    borderColor: '#16A34A',
+    backgroundColor: '#E9F7F1',
+    borderColor: '#0E7C5B',
   },
   chipActiveBase: {
-    borderWidth: 2,
+    backgroundColor: '#181615',
+    borderColor: '#181615',
+    borderWidth: 1.5,
   },
   chipText: {
-    color: COLORS.muted,
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
   },
   chipTextRecorded: {
-    color: COLORS.tertiary,
+    color: '#FF4D15',
   },
   chipTextPassed: {
-    color: '#166534',
+    color: '#0E7C5B',
+  },
+  chipTextActive: {
+    color: '#FFFFFF',
+    fontFamily: FONT_FAMILY.bold,
   },
 });

@@ -23,13 +23,32 @@ export const PronunciationFeedback: React.FC<{
   evalState: 'idle' | 'scoring' | 'done' | 'error';
   evalError: string | null;
   onRetry?: () => void;
+  onPlayOriginal?: () => void;
+  onPlayMyRecording?: () => void;
+  hasRecordingForCurrentLine?: boolean;
+  onNextLine?: () => void;
+  hasNextLine?: boolean;
   /** موقعیتِ زنده‌ی پخشِ ضبطِ کاربر (ثانیه)، برای هایلایتِ کلمه‌به‌کلمه. */
   recordingPositionSeconds?: number;
   /** true وقتی همین حالا همین ضبط در حال پخش است. */
   isPlayingRecording?: boolean;
   rtl?: boolean;
   t: (key: string) => string;
-}> = ({ evaluation, evalState, evalError, onRetry, recordingPositionSeconds, isPlayingRecording, rtl = false, t }) => {
+}> = ({
+  evaluation,
+  evalState,
+  evalError,
+  onRetry,
+  onPlayOriginal,
+  onPlayMyRecording,
+  hasRecordingForCurrentLine,
+  onNextLine,
+  hasNextLine,
+  recordingPositionSeconds,
+  isPlayingRecording,
+  rtl = false,
+  t,
+}) => {
   if (evalState === 'scoring') {
     return (
       <View style={feedbackCardStyles.feedbackCard}>
@@ -76,34 +95,18 @@ export const PronunciationFeedback: React.FC<{
   }
 
   return (
-    <View style={feedbackCardStyles.feedbackCard}>
-      <View style={[styles.scoreRow, rtl && styles.rowReverse]}>
-        <ScorePill label={t('scoreOverall')} value={evaluation.overall_score} />
-        <ScorePill label={t('scorePronunciation')} value={evaluation.pronunciation_score} />
-        <ScorePill label={t('scoreFluency')} value={evaluation.fluency_score} />
-      </View>
-
-      {!!evaluation.words?.length && (
-        <ScoredDialogueText
-          words={evaluation.words}
-          currentTimeSeconds={isPlayingRecording ? recordingPositionSeconds : undefined}
-        />
-      )}
-
-      {!!evaluation.transcript && (
-        <Text style={styles.transcriptText} numberOfLines={2}>
-          {t('weHeard')} «{evaluation.transcript}»
-        </Text>
-      )}
-
-      <ProsodyFeedbackCard
-        targetText={evaluation.target_text}
-        words={evaluation.words}
-        fluencyScore={evaluation.fluency_score}
-        overallScore={evaluation.overall_score}
-        rtl={rtl}
-      />
-    </View>
+    <ProsodyFeedbackCard
+      targetText={evaluation.target_text}
+      words={evaluation.words}
+      fluencyScore={evaluation.fluency_score}
+      overallScore={evaluation.overall_score}
+      onPlayOriginal={onPlayOriginal}
+      onPlayMyRecording={onPlayMyRecording}
+      hasRecordingForCurrentLine={hasRecordingForCurrentLine}
+      onNextLine={onNextLine}
+      hasNextLine={hasNextLine}
+      rtl={rtl}
+    />
   );
 };
 

@@ -20,6 +20,8 @@ export const CompareAudioSection: React.FC<{
   hasRecordingForCurrentLine: boolean;
   onPlayOriginal: () => void;
   onPlayMyRecording: () => void;
+  onNextLine?: () => void;
+  hasNextLine?: boolean;
   evaluation?: EvaluationResult;
   evalState: 'idle' | 'scoring' | 'done' | 'error';
   evalError: string | null;
@@ -34,6 +36,8 @@ export const CompareAudioSection: React.FC<{
   hasRecordingForCurrentLine,
   onPlayOriginal,
   onPlayMyRecording,
+  onNextLine,
+  hasNextLine,
   evaluation,
   evalState,
   evalError,
@@ -44,36 +48,6 @@ export const CompareAudioSection: React.FC<{
   t,
 }) => (
   <>
-    <View style={styles.abCard}>
-    <TouchableOpacity style={[styles.abRow, rtl && styles.rowReverse]} onPress={onPlayOriginal}>
-      <View style={styles.abPlayCircle}>
-        <Play size={18} color={COLORS.white} fill={COLORS.white} />
-      </View>
-      <Text style={styles.compareLabel}>{t('masterAudio')}</Text>
-      <View style={styles.abRowBody}>
-        <WaveBars active color={COLORS.audioOriginal} />
-      </View>
-    </TouchableOpacity>
-
-    <TouchableOpacity
-      style={[styles.abRow, rtl && styles.rowReverse, hasRecordingForCurrentLine ? null : styles.abRowDisabled]}
-      disabled={!hasRecordingForCurrentLine}
-      onPress={onPlayMyRecording}
-    >
-      <View style={[styles.abPlayCircle, styles.abPlayCircleMine]}>
-        <Play size={18} color={COLORS.white} fill={COLORS.white} />
-      </View>
-      <Text style={styles.compareLabel}>{t('yourRecording')}</Text>
-      <View style={styles.abRowBody}>
-        {hasRecordingForCurrentLine ? (
-          <WaveBars active color={COLORS.audioMine} />
-        ) : (
-          <Text style={styles.abEmptyHint}>{t('noRecordingForLine')}</Text>
-        )}
-      </View>
-    </TouchableOpacity>
-    </View>
-
     {hasRecordingForCurrentLine && !evaluation && evalState !== 'scoring' && (
       <TouchableOpacity style={styles.scoreBtn} onPress={onScoreCurrentLine}>
         <Sparkles size={14} color={COLORS.white} />
@@ -87,6 +61,11 @@ export const CompareAudioSection: React.FC<{
         evalState={evalState}
         evalError={evalError}
         onRetry={onScoreCurrentLine}
+        onPlayOriginal={onPlayOriginal}
+        onPlayMyRecording={onPlayMyRecording}
+        hasRecordingForCurrentLine={hasRecordingForCurrentLine}
+        onNextLine={onNextLine}
+        hasNextLine={hasNextLine}
         recordingPositionSeconds={recordingPositionSeconds}
         isPlayingRecording={isPlayingRecording}
         rtl={rtl}
@@ -102,11 +81,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     paddingHorizontal: 16,
     paddingVertical: 12,
     elevation: 2,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -124,23 +103,23 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   abPlayCircle: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.audioOriginal,
+    backgroundColor: '#181615',
   },
   abPlayCircleMine: {
-    backgroundColor: COLORS.audioMine,
+    backgroundColor: '#FF4D15',
   },
   abEmptyHint: {
-    color: COLORS.muted,
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
   },
   compareLabel: {
-    color: COLORS.text,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
   },
@@ -150,9 +129,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: 999,
-    backgroundColor: '#2F6B57',
+    backgroundColor: '#0E7C5B',
   },
   scoreBtnText: {
     color: COLORS.white,

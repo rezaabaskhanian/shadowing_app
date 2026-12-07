@@ -261,8 +261,8 @@ export const PodcastSeriesDetailScreen: React.FC = () => {
 
               {hasProgress && (
                 <View style={[styles.metaItem, rtl && styles.rowReverse]}>
-                  <RotateCcw size={10} color="#FF6422" />
-                  <Text style={[styles.metaText, { color: '#FF6422', fontFamily: FONT_FAMILY.bold }]}>
+                  <RotateCcw size={10} color="#FF4D15" />
+                  <Text style={[styles.metaText, { color: '#FF4D15', fontFamily: FONT_FAMILY.bold }]}>
                     {formatDuration(Math.round(progressMs / 1000))}
                   </Text>
                 </View>
@@ -353,7 +353,7 @@ export const PodcastSeriesDetailScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   rowReverse: {
     flexDirection: 'row-reverse',
@@ -371,14 +371,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 16,
-    color: '#191C21',
+    color: '#181615',
   },
   headerContainer: {
     marginBottom: SPACING.m,
@@ -449,13 +449,13 @@ const styles = StyleSheet.create({
   seriesTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 21,
-    color: '#191C21',
+    color: '#181615',
     lineHeight: 30,
   },
   seriesDescription: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13.5,
-    color: '#697082',
+    color: '#66605B',
     lineHeight: 22,
   },
   startSeriesBtn: {
@@ -463,12 +463,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     borderRadius: 16,
     paddingVertical: 13,
     paddingHorizontal: 20,
     marginTop: 6,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -488,7 +488,7 @@ const styles = StyleSheet.create({
   episodesHeaderTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
-    color: '#191C21',
+    color: '#181615',
     marginBottom: 4,
   },
   listContent: {
@@ -499,7 +499,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderRadius: 16,
     borderWidth: 1.2,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 12,
     overflow: 'hidden',
   },
@@ -512,9 +512,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 12,
-    backgroundColor: '#FFF0EA',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -525,7 +525,7 @@ const styles = StyleSheet.create({
   epNumberText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   epInfo: {
     flex: 1,
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
   epTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13.5,
-    color: '#191C21',
+    color: '#181615',
   },
   epMetaRow: {
     flexDirection: 'row',
@@ -570,9 +570,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#FFF4EE',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FCD7C7',
+    borderColor: '#FFCCBC',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -582,14 +582,14 @@ const styles = StyleSheet.create({
   },
   episodeProgressBarTrack: {
     height: 3,
-    backgroundColor: '#F0EBE3',
+    backgroundColor: '#EFECE6',
     borderRadius: 1.5,
     marginTop: 8,
     overflow: 'hidden',
   },
   episodeProgressBarFill: {
     height: '100%',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     borderRadius: 1.5,
   },
   center: {
@@ -601,13 +601,13 @@ const styles = StyleSheet.create({
   errorText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 14,
-    color: '#697082',
+    color: '#66605B',
   },
   retryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 16,

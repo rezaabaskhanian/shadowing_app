@@ -1,17 +1,23 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ChevronDown, ChevronUp, Sparkles, Activity, Music, Target } from 'lucide-react-native';
-import { COLORS } from '../../../theme/colors';
+import { ArrowLeft, ArrowRight, BarChart2, RotateCcw, Volume2 } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { SHADOWS } from '../../../theme/elevation';
-import { evaluateShadowingProsody, type ProsodyEvaluation } from '../../../utils/prosody';
+import { evaluateShadowingProsody } from '../../../utils/prosody';
 import type { WordScore } from '../../../api/shadowing';
+
+const toFa = (n: number) => String(Math.round(n)).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 interface ProsodyFeedbackCardProps {
   targetText: string;
   words?: WordScore[];
   fluencyScore?: number;
   overallScore?: number;
+  onPlayOriginal?: () => void;
+  onPlayMyRecording?: () => void;
+  hasRecordingForCurrentLine?: boolean;
+  onNextLine?: () => void;
+  hasNextLine?: boolean;
   rtl?: boolean;
 }
 
@@ -20,121 +26,145 @@ export const ProsodyFeedbackCard: React.FC<ProsodyFeedbackCardProps> = ({
   words,
   fluencyScore = 75,
   overallScore = 75,
+  onPlayOriginal,
+  onPlayMyRecording,
+  hasRecordingForCurrentLine = false,
+  onNextLine,
+  hasNextLine = false,
   rtl = true,
 }) => {
-  const [expanded, setExpanded] = useState(true);
-
   if (!targetText) return null;
 
   const prosody = evaluateShadowingProsody(targetText, words, fluencyScore, overallScore);
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return '#10B981'; // Green
-    if (score >= 60) return '#F59E0B'; // Amber
-    return '#EF4444'; // Red
+    if (score >= 80) return '#0E7C5B';
+    if (score >= 50) return '#FF4D15';
+    return '#DC2626';
   };
 
   return (
     <View style={styles.cardContainer}>
-      <TouchableOpacity
-        style={[styles.headerRow, rtl && styles.rowReverse]}
-        onPress={() => setExpanded(!expanded)}
-        activeOpacity={0.8}
-      >
+      <View style={[styles.headerRow, rtl && styles.rowReverse]}>
         <View style={[styles.headerTitleWrap, rtl && styles.rowReverse]}>
-          <Sparkles size={16} color="#6366F1" />
-          <Text style={styles.headerTitle}>ارزیابی سه‌گانه شادوئینگ (علمی)</Text>
-        </View>
-        <View style={styles.headerRight}>
-          <Text style={styles.badgeLabel}>
-            {prosody.stressScore >= 75 && prosody.pauseAndLinkingScore >= 75 ? 'عالی 🌟' : 'نیاز به تمرین 💡'}
+          <View style={styles.headerIconPill}>
+            <BarChart2 size={15} color="#FF4D15" />
+          </View>
+          <Text style={styles.headerTitle}>
+            {rtl ? 'ارزیابی سه‌گانه شادوئینگ' : '3-Axis Shadowing Score'}
           </Text>
-          {expanded ? <ChevronUp size={16} color="#64748B" /> : <ChevronDown size={16} color="#64748B" />}
         </View>
-      </TouchableOpacity>
+      </View>
 
-      {expanded && (
-        <View style={styles.body}>
-          {/* ۱. مکث و پیوستگی (Pauses & Linking) */}
-          <View style={styles.factorItem}>
-            <View style={[styles.factorHeader, rtl && styles.rowReverse]}>
-              <View style={[styles.factorNameWrap, rtl && styles.rowReverse]}>
-                <Activity size={14} color="#0EA5E9" />
-                <Text style={styles.factorTitle}>مکث و پیوستگی گفتار (Pauses & Liaison)</Text>
-              </View>
-              <Text style={[styles.factorScore, { color: getScoreColor(prosody.pauseAndLinkingScore) }]}>
-                {prosody.pauseAndLinkingScore}٪
-              </Text>
-            </View>
-            <View style={styles.progressBarTrack}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: `${prosody.pauseAndLinkingScore}%`,
-                    backgroundColor: getScoreColor(prosody.pauseAndLinkingScore),
-                  },
-                ]}
-              />
-            </View>
-            <Text style={[styles.factorFeedback, rtl && styles.textRight]}>
-              {prosody.pauseAndLinkingFeedback}
+      <View style={styles.body}>
+        {/* ۱. مکث و پیوستگی */}
+        <View style={styles.factorItem}>
+          <View style={[styles.factorHeader, rtl && styles.rowReverse]}>
+            <Text style={styles.factorTitle}>
+              {rtl ? 'مکث و پیوستگی گفتار' : 'Pauses & Linking'}
+            </Text>
+            <Text style={styles.factorScore}>
+              {rtl ? `${toFa(prosody.pauseAndLinkingScore)}٪` : `${prosody.pauseAndLinkingScore}%`}
             </Text>
           </View>
+          <View style={[styles.progressBarTrack, rtl && styles.rowReverse]}>
+            <View
+              style={[
+                styles.progressBarFill,
+                {
+                  width: `${prosody.pauseAndLinkingScore}%`,
+                  backgroundColor: getScoreColor(prosody.pauseAndLinkingScore),
+                },
+              ]}
+            />
+          </View>
+        </View>
 
-          {/* ۲. تکیه روی کلمات کلیدی (Sentence Stress) */}
-          <View style={styles.factorItem}>
-            <View style={[styles.factorHeader, rtl && styles.rowReverse]}>
-              <View style={[styles.factorNameWrap, rtl && styles.rowReverse]}>
-                <Target size={14} color="#8B5CF6" />
-                <Text style={styles.factorTitle}>تکیه روی کلمات کلیدی (Sentence Stress)</Text>
-              </View>
-              <Text style={[styles.factorScore, { color: getScoreColor(prosody.stressScore) }]}>
-                {prosody.stressScore}٪
-              </Text>
-            </View>
-            <View style={styles.progressBarTrack}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: `${prosody.stressScore}%`,
-                    backgroundColor: getScoreColor(prosody.stressScore),
-                  },
-                ]}
-              />
-            </View>
-            <Text style={[styles.factorFeedback, rtl && styles.textRight]}>
-              {prosody.stressFeedback}
+        {/* ۲. تکیه روی کلمات کلیدی */}
+        <View style={styles.factorItem}>
+          <View style={[styles.factorHeader, rtl && styles.rowReverse]}>
+            <Text style={styles.factorTitle}>
+              {rtl ? 'تکیه روی کلمات کلیدی' : 'Sentence Stress'}
+            </Text>
+            <Text style={styles.factorScore}>
+              {rtl ? `${toFa(prosody.stressScore)}٪` : `${prosody.stressScore}%`}
             </Text>
           </View>
+          <View style={[styles.progressBarTrack, rtl && styles.rowReverse]}>
+            <View
+              style={[
+                styles.progressBarFill,
+                {
+                  width: `${prosody.stressScore}%`,
+                  backgroundColor: getScoreColor(prosody.stressScore),
+                },
+              ]}
+            />
+          </View>
+        </View>
 
-          {/* ۳. ریتم و لحن پایان جمله (Intonation) */}
-          <View style={[styles.factorItem, styles.factorItemLast]}>
-            <View style={[styles.factorHeader, rtl && styles.rowReverse]}>
-              <View style={[styles.factorNameWrap, rtl && styles.rowReverse]}>
-                <Music size={14} color="#EC4899" />
-                <Text style={styles.factorTitle}>لحن و فراز و فرود صدا (Intonation)</Text>
-              </View>
-              <Text style={[styles.factorScore, { color: getScoreColor(prosody.intonationScore) }]}>
-                {prosody.intonationScore}٪
-              </Text>
-            </View>
-            <View style={styles.progressBarTrack}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: `${prosody.intonationScore}%`,
-                    backgroundColor: getScoreColor(prosody.intonationScore),
-                  },
-                ]}
-              />
-            </View>
-            <Text style={[styles.factorFeedback, rtl && styles.textRight]}>
-              {prosody.intonationFeedback}
+        {/* ۳. لحن و فراز و فرود صدا */}
+        <View style={styles.factorItem}>
+          <View style={[styles.factorHeader, rtl && styles.rowReverse]}>
+            <Text style={styles.factorTitle}>
+              {rtl ? 'لحن و فراز و فرود صدا' : 'Intonation'}
+            </Text>
+            <Text style={styles.factorScore}>
+              {rtl ? `${toFa(prosody.intonationScore)}٪` : `${prosody.intonationScore}%`}
             </Text>
           </View>
+          <View style={[styles.progressBarTrack, rtl && styles.rowReverse]}>
+            <View
+              style={[
+                styles.progressBarFill,
+                {
+                  width: `${prosody.intonationScore}%`,
+                  backgroundColor: '#0E7C5B',
+                },
+              ]}
+            />
+          </View>
+        </View>
+      </View>
+
+      {/* دکمه‌های مقایسه سریع پایین کارت */}
+      {(onPlayOriginal || onPlayMyRecording || (onNextLine && hasNextLine)) && (
+        <View style={[styles.actionsFooter, rtl && styles.rowReverse]}>
+          {onPlayOriginal && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[styles.softActionPill, rtl && styles.rowReverse]}
+              onPress={onPlayOriginal}
+            >
+              <RotateCcw size={13} color="#181615" />
+              <Text style={styles.softActionText}>{rtl ? 'تکرار جمله' : 'Replay'}</Text>
+            </TouchableOpacity>
+          )}
+          {onPlayMyRecording && (
+            <TouchableOpacity
+              activeOpacity={0.8}
+              disabled={!hasRecordingForCurrentLine}
+              style={[
+                styles.softActionPill,
+                rtl && styles.rowReverse,
+                !hasRecordingForCurrentLine && { opacity: 0.45 },
+              ]}
+              onPress={onPlayMyRecording}
+            >
+              <Volume2 size={13} color="#181615" />
+              <Text style={styles.softActionText}>{rtl ? 'صدای من' : 'My Voice'}</Text>
+            </TouchableOpacity>
+          )}
+          {onNextLine && hasNextLine && (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              style={[styles.darkNextPill, rtl && styles.rowReverse]}
+              onPress={onNextLine}
+            >
+              <Text style={styles.darkNextText}>{rtl ? 'جمله بعدی' : 'Next Line'}</Text>
+              {rtl ? <ArrowLeft size={13} color="#FFFFFF" /> : <ArrowRight size={13} color="#FFFFFF" />}
+            </TouchableOpacity>
+          )}
         </View>
       )}
     </View>
@@ -143,11 +173,11 @@ export const ProsodyFeedbackCard: React.FC<ProsodyFeedbackCardProps> = ({
 
 const styles = StyleSheet.create({
   cardContainer: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginTop: 10,
+    borderColor: '#EFECE6',
+    marginTop: 0,
     overflow: 'hidden',
     ...SHADOWS.level1,
   },
@@ -155,84 +185,121 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F4F0EA',
+    backgroundColor: '#FFFFFF',
   },
   headerTitleWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+  },
+  headerIconPill: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFF0EB',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   headerTitle: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12.5,
-    color: '#334155',
+    fontSize: 13,
+    color: '#181615',
   },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
+  badgePill: {
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+  },
   badgeLabel: {
-    fontFamily: FONT_FAMILY.medium,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 11,
-    color: '#64748B',
+    color: '#0E7C5B',
   },
   body: {
-    padding: 12,
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
     gap: 12,
   },
   factorItem: {
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#EDF2F7',
-  },
-  factorItemLast: {
-    paddingBottom: 0,
-    borderBottomWidth: 0,
+    gap: 6,
   },
   factorHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 5,
-  },
-  factorNameWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
   },
   factorTitle: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 11.5,
-    color: '#1E293B',
+    fontSize: 12.5,
+    color: '#181615',
   },
   factorScore: {
-    fontFamily: FONT_FAMILY.bold,
+    fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
+    color: '#6B6560',
   },
   progressBarTrack: {
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: '#E2E8F0',
+    flexDirection: 'row',
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#F2EDE4',
     overflow: 'hidden',
-    marginBottom: 5,
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: 4,
   },
-  factorFeedback: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 11,
-    lineHeight: 16,
-    color: '#475569',
+  actionsFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F4F0EA',
+  },
+  softActionPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#F5F2EC',
+    borderRadius: 999,
+    paddingVertical: 9,
+  },
+  softActionText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#181615',
+  },
+  darkNextPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    backgroundColor: '#181615',
+    borderRadius: 999,
+    paddingVertical: 9,
+  },
+  darkNextText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#FFFFFF',
   },
   rowReverse: {
     flexDirection: 'row-reverse',
-  },
-  textRight: {
-    textAlign: 'right',
   },
 });

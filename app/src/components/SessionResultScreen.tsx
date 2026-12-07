@@ -75,29 +75,31 @@ export function SessionResultScreen({
         </Text>
 
         {hasRecordings ? (
-          <>
+          <View style={styles.heroScoreCard}>
             <View style={styles.ringWrapper}>
-              <ProgressRing percent={score} size={160} strokeWidth={12} color={tier.color}>
-                <Text style={styles.ringScore}>{score}</Text>
-                <Text style={styles.ringOutOf}>/ 100</Text>
+              <ProgressRing percent={score} size={136} strokeWidth={11} color={tier.color}>
+                <Text style={styles.ringScore}>{score}%</Text>
+                <Text style={styles.ringOutOf}>{rtl ? 'نمره کل' : 'Total'}</Text>
               </ProgressRing>
             </View>
 
-            <View style={[styles.statsRow, row]}>
-              <View style={styles.statCard}>
+            <View style={[styles.statsStrip, row]}>
+              <View style={styles.statStripCell}>
                 <Text style={styles.statValue}>{pronunciation}%</Text>
                 <Text style={styles.statLabel}>{t('pronunciation')}</Text>
               </View>
-              <View style={styles.statCard}>
+              <View style={styles.statStripDivider} />
+              <View style={styles.statStripCell}>
                 <Text style={styles.statValue}>{fluency}%</Text>
                 <Text style={styles.statLabel}>{t('fluency')}</Text>
               </View>
-              <View style={styles.statCard}>
+              <View style={styles.statStripDivider} />
+              <View style={styles.statStripCell}>
                 <Text style={styles.statValue}>{rhythm}%</Text>
                 <Text style={styles.statLabel}>{t('rhythm')}</Text>
               </View>
             </View>
-          </>
+          </View>
         ) : (
           <View style={styles.noRecordCard}>
             <Text style={styles.noRecordTitle}>
@@ -159,7 +161,7 @@ export function SessionResultScreen({
             <Text style={styles.secondaryBtnText}>{t('practiceAgain')}</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.primaryBtn} onPress={onFinishLesson}>
-            <GradientFill from="#E8572F" to="#E2703F" horizontal />
+            <GradientFill from="#FF4D15" to="#FF7043" horizontal />
             <Text style={styles.primaryBtnText}>{t('finishLesson')}</Text>
             <ArrowRight size={18} color={COLORS.white} />
           </TouchableOpacity>
@@ -177,10 +179,10 @@ const styles = StyleSheet.create({
   bottomSpace: { height: 40 },
   container: {
     flex: 1,
-    backgroundColor: '#FAF8F4',
+    backgroundColor: '#F9F7F4',
   },
   scroll: {
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     paddingTop: 48,
   },
   badge: {
@@ -191,71 +193,86 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#E9F7F1',
     marginBottom: 10,
   },
-  badgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.primary },
-  badgeText: { color: COLORS.primary, fontFamily: FONT_FAMILY.semiBold, fontSize: 11 },
+  badgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#0E7C5B' },
+  badgeText: { color: '#0E7C5B', fontFamily: FONT_FAMILY.bold, fontSize: 11.5 },
   title: {
-    color: COLORS.primary,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 28,
+    fontSize: 24,
     textAlign: 'center',
   },
   sub: {
-    color: COLORS.textSecondary,
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 14,
+    fontSize: 13.5,
     textAlign: 'center',
     marginTop: 6,
-    marginBottom: 24,
+    marginBottom: 20,
+  },
+  heroScoreCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 20,
+    marginBottom: 20,
+    shadowColor: '#181615',
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   ringWrapper: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 18,
   },
   ringScore: {
-    color: COLORS.text,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 40,
+    fontSize: 32,
   },
   ringOutOf: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 13,
+    color: '#6B6560',
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
   },
-  statsRow: {
+  statsStrip: {
     flexDirection: 'row',
-    gap: 10,
-    marginBottom: 20,
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#F4F1EB',
-    borderRadius: 18,
-    paddingVertical: 18,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ECE8E0',
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#F4F0EA',
+  },
+  statStripCell: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statStripDivider: {
+    width: 1,
+    height: 30,
+    backgroundColor: '#EFECE6',
   },
   statValue: {
-    color: COLORS.text,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 20,
+    fontSize: 18,
   },
   statLabel: {
-    color: COLORS.textSecondary,
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 12,
-    marginTop: 4,
+    fontSize: 11.5,
+    marginTop: 3,
   },
   card: {
-    backgroundColor: '#F4F1EB',
-    borderRadius: 18,
-    padding: 18,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 16,
     borderWidth: 1,
-    borderColor: '#ECE8E0',
-    marginBottom: 20,
+    borderColor: '#EFECE6',
+    marginBottom: 14,
   },
   cardTitleRow: {
     flexDirection: 'row',
@@ -329,15 +346,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 54,
-    borderRadius: 18,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E4E0D8',
+    borderColor: '#EFECE6',
     backgroundColor: COLORS.white,
   },
   secondaryBtnText: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 15,
+    color: '#181615',
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14.5,
   },
   primaryBtn: {
     flex: 1,
@@ -346,11 +363,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 54,
-    borderRadius: 18,
+    borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FF4D15',
     elevation: 6,
-    shadowColor: COLORS.primary,
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.35,
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },

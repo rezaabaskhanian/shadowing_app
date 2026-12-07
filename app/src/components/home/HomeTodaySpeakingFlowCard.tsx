@@ -1,10 +1,16 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { CheckCircle2, ChevronLeft, ChevronRight, Mic, Sparkles, Zap } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Lock, Mic, Sparkles, Zap } from 'lucide-react-native';
 
-import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import type { DailyFlowState } from '../../data/dailyFlow';
+
+const CORAL = '#FF4D15';
+const CORAL_SOFT = '#FFF0EB';
+const EMERALD = '#0E7C5B';
+const INK = '#181615';
+const MUTED = '#66605B';
+const BORDER = '#EFECE6';
 
 interface HomeTodaySpeakingFlowCardProps {
   flow: DailyFlowState;
@@ -29,234 +35,265 @@ export const HomeTodaySpeakingFlowCard: React.FC<HomeTodaySpeakingFlowCardProps>
   const steps = [
     {
       key: 'shadowing' as const,
+      num: '۰۱',
       done: flow.shadowing,
       Icon: Mic,
-      title: rtl ? '۱. بشنو و با صدای بلند تکرار کن' : '1. Listen & Shadow Out Loud',
-      sub: sceneTitle
+      shortTitle: rtl ? 'بشنو و تکرار کن' : 'Shadow',
+      actionTitle: sceneTitle
         ? rtl
-          ? `صحنه امروز: ${sceneTitle}`
-          : `Today's scene: ${sceneTitle}`
+          ? `تکرار صحنه: ${sceneTitle}`
+          : `Shadow: ${sceneTitle}`
         : rtl
-        ? 'اولین تمرین ضبط صدا (زیر ۲ دقیقه)'
-        : 'Voice shadowing practice (<2 min)',
+        ? 'بشنو و با صدای بلند تکرار کن'
+        : 'Listen & Shadow Out Loud',
       onPress: onStartShadowing,
     },
     {
       key: 'lab' as const,
+      num: '۰۲',
       done: flow.lab,
       Icon: Sparkles,
-      title: rtl ? '۲. جمله رو پله‌به‌پله بساز' : '2. Build Fluency Step-by-Step',
-      sub: rtl ? 'تمرین هرم جمله در آزمایشگاه زبان' : 'Sentence pyramid drill in Language Lab',
+      shortTitle: rtl ? 'جمله‌سازی' : 'Build',
+      actionTitle: rtl ? 'جمله رو پله‌به‌پله بساز' : 'Build Sentences Step-by-Step',
       onPress: onStartLab,
     },
     {
       key: 'recall' as const,
+      num: '۰۳',
       done: flow.recall,
       Icon: Zap,
-      title: rtl ? '۳. بدون نگاه به متن بگو' : '3. Speak Without Reading Text',
-      sub: rtl ? 'تثبیت در ذهن با یادآوری فعال' : 'Lock it into memory with Active Recall',
+      shortTitle: rtl ? 'بدون متن بگو' : 'Recall',
+      actionTitle: rtl ? 'بدون نگاه به متن بگو' : 'Speak Without Reading Text',
       onPress: onStartRecall,
     },
   ];
 
   const doneCount = steps.filter((s) => s.done).length;
-  const pct = Math.round((doneCount / steps.length) * 100);
-  const firstPendingKey = steps.find((s) => !s.done)?.key;
+  const activeStep = steps.find((s) => !s.done) || steps[steps.length - 1];
+  const activeIndex = steps.findIndex((s) => s.key === activeStep.key);
+  const ActiveIcon = activeStep.Icon;
 
   return (
-    <View style={styles.card}>
+    <View style={styles.section}>
+      {/* Top Section Header directly on cream canvas */}
       <View style={[styles.headerRow, rr]}>
-        <View style={rtl ? styles.alignEnd : styles.alignStart}>
-          <Text style={styles.title}>
-            {rtl ? 'مسیر ۳ مرحله‌ای مکالمه امروز' : "Today's 3-Step Speaking Flow"}
-          </Text>
-          <Text style={styles.subtitle}>
-            {doneCount === 3
-              ? rtl
-                ? 'آفرین! هر ۳ مرحله مکالمه امروز کامل شد'
-                : 'Awesome! All 3 speaking steps completed today'
-              : rtl
-              ? `${doneCount} از ۳ مرحله انجام شده — به ترتیب پیش برو`
-              : `${doneCount} of 3 steps done — follow in order`}
-          </Text>
-        </View>
-        <View style={[styles.countPill, doneCount === 3 && styles.countPillDone]}>
-          <Text style={[styles.countText, doneCount === 3 && styles.countTextDone]}>
-            {doneCount}/3
-          </Text>
-        </View>
+        <Text style={styles.title}>
+          {rtl ? 'مسیر ۳ مرحله‌ای امروز' : "Today's 3-Step Flow"}
+        </Text>
+        <Text style={styles.stageLabel}>
+          {doneCount === 3
+            ? rtl
+              ? '۳ از ۳ تکمیل شد ✓'
+              : '3 of 3 done ✓'
+            : rtl
+            ? `مرحله ${Math.min(doneCount + 1, 3)} از ۳`
+            : `Step ${Math.min(doneCount + 1, 3)} of 3`}
+        </Text>
       </View>
 
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${pct}%` }]} />
-      </View>
+      {/* Connected 3-Circle Stepper */}
+      <View style={[styles.stepperWrap, rr]}>
+        {steps.map((st, idx) => {
+          const isCurrent = st.key === activeStep.key && doneCount < 3;
+          const isLocked = !st.done && idx > activeIndex;
+          const StepIcon = st.Icon;
+          const showConnector = idx < steps.length - 1;
+          const connectorDone = st.done;
 
-      <View style={styles.stepsList}>
-        {steps.map(({ key, done, Icon, title, sub, onPress }) => {
-          const isNext = key === firstPendingKey;
           return (
-            <TouchableOpacity
-              key={key}
-              style={[
-                styles.stepRow,
-                rr,
-                done && styles.stepRowDone,
-                isNext && styles.stepRowNext,
-              ]}
-              onPress={onPress}
-              activeOpacity={0.82}
-            >
-              <View
-                style={[
-                  styles.stepIconWrap,
-                  done
-                    ? { backgroundColor: '#DCFCE7' }
-                    : isNext
-                    ? { backgroundColor: COLORS.primaryLight }
-                    : { backgroundColor: '#F3F4F6' },
-                ]}
+            <React.Fragment key={st.key}>
+              <TouchableOpacity
+                style={styles.stepItem}
+                onPress={st.onPress}
+                activeOpacity={0.8}
               >
-                {done ? (
-                  <CheckCircle2 size={17} color="#16A34A" />
-                ) : (
-                  <Icon size={17} color={isNext ? COLORS.primary : '#64748B'} />
-                )}
-              </View>
-              <View style={[styles.stepTexts, rtl ? styles.alignEnd : styles.alignStart]}>
+                <View
+                  style={[
+                    styles.circle,
+                    st.done && styles.circleDone,
+                    isCurrent && styles.circleActive,
+                  ]}
+                >
+                  {st.done ? (
+                    <Check size={15} color="#FFFFFF" strokeWidth={2.8} />
+                  ) : isLocked ? (
+                    <Lock size={14} color={MUTED} />
+                  ) : (
+                    <StepIcon size={15} color={isCurrent ? '#FFFFFF' : MUTED} />
+                  )}
+                </View>
                 <Text
                   style={[
-                    styles.stepTitle,
-                    done && { color: '#166534' },
-                    isNext && { color: COLORS.primary },
+                    styles.stepLabel,
+                    st.done && { color: INK },
+                    isCurrent && { color: CORAL, fontFamily: FONT_FAMILY.bold },
                   ]}
                   numberOfLines={1}
                 >
-                  {title}
+                  {st.shortTitle}
                 </Text>
-                <Text style={styles.stepSub} numberOfLines={1}>
-                  {sub}
-                </Text>
-              </View>
-              <Chevron size={17} color={isNext ? COLORS.primary : COLORS.muted} />
-            </TouchableOpacity>
+              </TouchableOpacity>
+
+              {showConnector && (
+                <View
+                  style={[
+                    styles.connector,
+                    connectorDone && { backgroundColor: EMERALD },
+                  ]}
+                />
+              )}
+            </React.Fragment>
           );
         })}
       </View>
+
+      {/* Focused White Action Card */}
+      <TouchableOpacity
+        style={[styles.focusCard, rr]}
+        onPress={activeStep.onPress}
+        activeOpacity={0.88}
+      >
+        <View style={styles.focusIconWrap}>
+          <ActiveIcon size={18} color={doneCount === 3 ? EMERALD : CORAL} />
+        </View>
+        <View style={[styles.focusTexts, rtl ? styles.alignEnd : styles.alignStart]}>
+          <Text style={[styles.focusKicker, doneCount === 3 && { color: EMERALD }]}>
+            {doneCount === 3
+              ? rtl
+                ? 'برنامه امروز تکمیل شد'
+                : 'Daily flow complete'
+              : rtl
+              ? `گام ${activeStep.num} در حال انجام`
+              : `Step ${activeIndex + 1} in progress`}
+          </Text>
+          <Text style={styles.focusTitle} numberOfLines={1}>
+            {activeStep.actionTitle}
+          </Text>
+        </View>
+        <View style={[styles.focusArrowBtn, doneCount === 3 && { backgroundColor: EMERALD }]}>
+          <Chevron size={16} color="#FFFFFF" />
+        </View>
+      </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#EFECE6',
-    padding: 15,
-    marginBottom: 14,
-    gap: 10,
-    shadowColor: '#1A1D26',
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+  section: {
+    marginHorizontal: 16,
+    marginBottom: 16,
+    gap: 14,
   },
-  rowReverse: {
-    flexDirection: 'row-reverse',
-  },
-  alignEnd: {
-    alignItems: 'flex-end',
-  },
-  alignStart: {
-    alignItems: 'flex-start',
-  },
+  rowReverse: { flexDirection: 'row-reverse' },
+  alignEnd: { alignItems: 'flex-end' },
+  alignStart: { alignItems: 'flex-start' },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
   },
   title: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-    color: COLORS.text,
+    fontSize: 15,
+    color: INK,
   },
-  subtitle: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 11.5,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  countPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: COLORS.primaryLight,
-  },
-  countPillDone: {
-    backgroundColor: '#DCFCE7',
-  },
-  countText: {
+  stageLabel: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
-    color: COLORS.primary,
+    color: CORAL,
   },
-  countTextDone: {
-    color: '#166534',
-  },
-  progressTrack: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: '#F3F0EA',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 999,
-    backgroundColor: COLORS.primary,
-  },
-  stepsList: {
-    gap: 8,
-  },
-  stepRow: {
+  stepperWrap: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingHorizontal: 6,
+  },
+  stepItem: {
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 11,
-    paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: '#FAF9F6',
-    borderWidth: 1,
-    borderColor: '#EFECE6',
+    gap: 6,
+    width: 86,
   },
-  stepRowNext: {
-    backgroundColor: '#FFF9F5',
-    borderColor: '#FAD8C7',
-  },
-  stepRowDone: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
-  },
-  stepIconWrap: {
+  circle: {
     width: 34,
     height: 34,
-    borderRadius: 11,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E8E3DC',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepTexts: {
+  circleDone: {
+    backgroundColor: EMERALD,
+    borderColor: EMERALD,
+  },
+  circleActive: {
+    backgroundColor: CORAL,
+    borderColor: '#FFCCBC',
+    borderWidth: 3,
+    shadowColor: CORAL,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  connector: {
     flex: 1,
+    height: 2,
+    backgroundColor: '#E8E3DC',
+    marginTop: 16,
+    marginHorizontal: -6,
   },
-  stepTitle: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 12.5,
-    color: COLORS.text,
-  },
-  stepSub: {
-    fontFamily: FONT_FAMILY.regular,
+  stepLabel: {
+    fontFamily: FONT_FAMILY.medium,
     fontSize: 11,
-    color: COLORS.textSecondary,
-    marginTop: 1,
+    color: MUTED,
+    textAlign: 'center',
+  },
+  focusCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: BORDER,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    shadowColor: '#181615',
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  focusIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: CORAL_SOFT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  focusTexts: {
+    flex: 1,
+    gap: 2,
+  },
+  focusKicker: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: CORAL,
+  },
+  focusTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: INK,
+  },
+  focusArrowBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: CORAL,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
-

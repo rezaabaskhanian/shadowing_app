@@ -553,7 +553,7 @@ export const PodcastListScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     paddingHorizontal: SPACING.l,
   },
   rowReverse: {
@@ -586,11 +586,11 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 20,
-    color: '#191C21',
+    color: '#181615',
     letterSpacing: -0.3,
   },
   countBadge: {
-    backgroundColor: '#FFF3ED',
+    backgroundColor: '#FFF0EB',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -599,7 +599,7 @@ const styles = StyleSheet.create({
   countText: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 11,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   headerSpacer: {
     width: 40,
@@ -613,7 +613,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#16A34A',
+    backgroundColor: '#0E7C5B',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
@@ -629,19 +629,19 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   tabActive: {
-    backgroundColor: '#FFF3ED',
-    borderColor: '#FF6422',
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF4D15',
   },
   tabText: {
-    color: '#697082',
+    color: '#66605B',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
   },
   tabTextActive: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
   },
   center: {
@@ -665,7 +665,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 20,
@@ -738,7 +738,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 10,
@@ -766,7 +766,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 10,
@@ -786,7 +786,7 @@ const styles = StyleSheet.create({
   },
   cardProgressBarFill: {
     height: '100%',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     borderRadius: 2,
   },
   playButtonOverlay: {
@@ -796,17 +796,17 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.35,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
     elevation: 4,
   },
   playButtonLocked: {
-    backgroundColor: '#191C21',
+    backgroundColor: '#181615',
   },
   cardBody: {
     padding: 16,
@@ -856,7 +856,7 @@ const styles = StyleSheet.create({
   actionText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12.5,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   seriesShelfSection: {
     marginBottom: 20,

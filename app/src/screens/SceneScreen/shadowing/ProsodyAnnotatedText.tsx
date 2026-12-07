@@ -52,7 +52,7 @@ export const ProsodyAnnotatedText: React.FC<{
             token.isStressed ? styles.stressedWord : styles.unstressedWord,
             isActive && [
               styles.activeWord,
-              { color: highlightColor, backgroundColor: hexToRgba(highlightColor, 0.15) },
+              { color: '#FF4D15', backgroundColor: '#FFF0EB' },
             ],
           ];
 
@@ -94,29 +94,12 @@ export const ProsodyAnnotatedText: React.FC<{
 
       {/* راهنمای بصری زیر جمله در حالت غیرفشرده */}
       {!compact && (
-        <View style={styles.legendRow}>
-          <View style={styles.legendItem}>
-            <View style={[styles.legendDot, { backgroundColor: '#111827' }]} />
-            <Text style={styles.legendText}>کلمات تیره: تکیه صدا (Stress)</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <Text style={styles.legendLinkIcon}>‿</Text>
-            <Text style={styles.legendText}>اتصال صداها (Linking)</Text>
-          </View>
-          <View style={styles.legendItem}>
-            <Text
-              style={[
-                styles.legendIntonationIcon,
-                analysis.intonation === 'rising' ? { color: '#059669' } : { color: '#D97706' },
-              ]}
-            >
-              {analysis.intonationSymbol}
-            </Text>
-            <Text style={styles.legendText}>
-              {analysis.intonation === 'rising' ? 'لحن خیزان (Rising)' : 'لحن افتان (Falling)'}
-            </Text>
-          </View>
-        </View>
+        <Text style={styles.legendLine}>
+          <Text style={styles.legendLinkIcon}>‿</Text>
+          {' اتصال صداها • پررنگ: تکیه • '}
+          <Text style={styles.legendIntonationIcon}>{analysis.intonationSymbol}</Text>
+          {analysis.intonation === 'rising' ? ' خیز لحن' : ' افت لحن'}
+        </Text>
       )}
     </View>
   );
@@ -124,20 +107,22 @@ export const ProsodyAnnotatedText: React.FC<{
 
 const styles = StyleSheet.create({
   container: {
-    alignItems: 'center',
+    alignItems: 'stretch',
     width: '100%',
   },
   dialogueText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 20,
-    lineHeight: 32,
-    textAlign: 'center',
-    marginBottom: 6,
-    color: COLORS.text,
+    fontSize: 17,
+    lineHeight: 28,
+    textAlign: 'left',
+    writingDirection: 'ltr',
+    marginBottom: 8,
+    color: '#181615',
   },
   dialogueTextCompact: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 14.5,
+    lineHeight: 22,
+    textAlign: 'center',
     marginBottom: 0,
   },
   baseWord: {
@@ -145,81 +130,61 @@ const styles = StyleSheet.create({
   },
   // کلمات دارای استرس: پررنگ و برجسته
   stressedWord: {
-    fontWeight: '800',
-    color: '#0F172A',
+    fontFamily: FONT_FAMILY.bold,
+    color: '#181615',
   },
-  // کلمات گرامری کم‌اهمیت‌تر: ملایم‌تر
+  // کلمات گرامری کم‌اهمیت‌تر: خوانا و یکدست
   unstressedWord: {
-    fontWeight: '500',
-    color: '#64748B',
+    fontFamily: FONT_FAMILY.medium,
+    color: '#181615',
   },
   activeWord: {
-    fontWeight: '900',
-    borderRadius: 6,
+    fontFamily: FONT_FAMILY.bold,
+    borderRadius: 8,
   },
   punct: {
-    color: '#334155',
-    fontWeight: '600',
+    color: '#181615',
+    fontFamily: FONT_FAMILY.semiBold,
   },
   // علامت اتصال صوتی
   linkingSymbol: {
-    color: '#3B82F6',
+    color: '#FF4D15',
     fontWeight: '900',
-    fontSize: 18,
+    fontSize: 16,
   },
   // علامت مکث
   pauseSymbol: {
-    color: '#94A3B8',
+    color: '#8E877F',
     fontWeight: '700',
-    fontSize: 16,
+    fontSize: 15,
   },
   // فلش لحن صدا
   intonationBadge: {
     fontWeight: '900',
-    fontSize: 20,
+    fontSize: 17,
   },
   risingBadge: {
-    color: '#059669', // سبز برای خیزان
+    color: '#0E7C5B',
   },
   fallingBadge: {
-    color: '#D97706', // کهربایی/نارنجی برای افتان
+    color: '#FF4D15',
   },
-  // نوار راهنمای ریتم
-  legendRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    backgroundColor: 'rgba(241, 245, 249, 0.7)',
-    borderRadius: 8,
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  legendDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+  legendLine: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11,
+    color: '#6B6560',
+    textAlign: 'right',
+    marginTop: 2,
   },
   legendLinkIcon: {
-    color: '#3B82F6',
+    color: '#6B6560',
     fontWeight: '900',
     fontSize: 12,
   },
   legendIntonationIcon: {
+    color: '#6B6560',
     fontWeight: '900',
     fontSize: 12,
-  },
-  legendText: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 10,
-    color: '#64748B',
   },
 });
 

@@ -83,7 +83,7 @@ export const SceneExploreMode: React.FC<SceneExploreModeProps> = ({
       </View>
 
       <TouchableOpacity activeOpacity={0.88} style={styles.startShadowingCtaBtn} onPress={onStartShadowing}>
-        <GradientFill from="#E8572F" to="#E2703F" horizontal />
+        <GradientFill from="#FF4D15" to="#FF7043" horizontal />
         <View style={[styles.ctaInner, row]}>
           <Mic size={20} color={COLORS.white} />
           <Text style={styles.startShadowingCtaText}>{t('startFourStepPractice')}</Text>

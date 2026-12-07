@@ -31,13 +31,13 @@ export const PinnedCurrentLine: React.FC<{
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
-    paddingTop: 6,
-    paddingBottom: 2,
+    paddingTop: 4,
+    paddingBottom: 8,
   },
   text: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 15,
+    color: '#181615',
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14.5,
     lineHeight: 20,
     textAlign: 'center',
     writingDirection: 'ltr',
