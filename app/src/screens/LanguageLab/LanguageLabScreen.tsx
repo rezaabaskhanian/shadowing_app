@@ -59,10 +59,10 @@ const STORAGE_KEY = '@language_lab_mastered_v1';
 type PauseSpeed = 'short' | 'medium' | 'long';
 type PracticePhase = 'idle' | 'listen' | 'repeat' | 'paused' | 'pack_done';
 
-const PAUSE_MULTIPLIER: Record<PauseSpeed, number> = {
-  short: 0.36,
-  medium: 0.52,
-  long: 0.72,
+const PAUSE_CONFIG: Record<PauseSpeed, { perWordMs: number; baseMs: number; minMs: number }> = {
+  short: { perWordMs: 450, baseMs: 1200, minMs: 2800 },
+  medium: { perWordMs: 700, baseMs: 1800, minMs: 4000 },
+  long: { perWordMs: 1050, baseMs: 2600, minMs: 5500 },
 };
 
 const LEVEL_BADGE: Record<LabLevel, { bg: string; labelKey: string }> = {
@@ -220,7 +220,8 @@ export const LanguageLabScreen: React.FC = () => {
       if (runTokenRef.current !== token) return;
 
       const words = step.text.trim().split(/\s+/).length;
-      const repeatMs = Math.max(2200, Math.round(words * PAUSE_MULTIPLIER[pauseSpeed] * 1000) + 900);
+      const cfg = PAUSE_CONFIG[pauseSpeed];
+      const repeatMs = Math.max(cfg.minMs, words * cfg.perWordMs + cfg.baseMs);
 
       setPhase('repeat');
       repeatBarAnim.setValue(1);

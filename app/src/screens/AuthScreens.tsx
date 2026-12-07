@@ -51,29 +51,48 @@ export const AuthScreens = ({
 }) => {
   const [mode, setMode] = useState<AuthMode>(initialMode);
 
-  if (mode === 'demo') {
-    return (
+  const content =
+    mode === 'demo' ? (
       <GuestDemoScreen
         onClose={() => (onClose ? onClose() : setMode('login'))}
         onStartRegister={() => setMode('register')}
       />
+    ) : mode === 'register' ? (
+      <RegisterScreen onBack={() => setMode('login')} />
+    ) : mode === 'reset' ? (
+      <ResetPasswordScreen onBack={() => setMode('login')} />
+    ) : (
+      <LoginScreen
+        onRegister={() => setMode('register')}
+        onReset={() => setMode('reset')}
+        onTryDemo={() => setMode('demo')}
+      />
     );
-  }
 
-  if (mode === 'register') {
-    return <RegisterScreen onBack={() => (onClose ? onClose() : setMode('login'))} />;
-  }
-
-  if (mode === 'reset') {
-    return <ResetPasswordScreen onBack={() => setMode('login')} />;
-  }
+  if (!onClose) return content;
 
   return (
-    <LoginScreen
-      onRegister={() => setMode('register')}
-      onReset={() => setMode('reset')}
-      onTryDemo={() => setMode('demo')}
-    />
+    <View style={{ flex: 1 }}>
+      {content}
+      <TouchableOpacity
+        onPress={onClose}
+        activeOpacity={0.8}
+        style={{
+          position: 'absolute',
+          top: 48,
+          right: 20,
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          backgroundColor: 'rgba(0,0,0,0.06)',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 20,
+        }}
+      >
+        <Text style={{ fontSize: 18, color: '#475569', fontWeight: '700' }}>✕</Text>
+      </TouchableOpacity>
+    </View>
   );
 };
 

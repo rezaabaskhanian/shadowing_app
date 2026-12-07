@@ -29,6 +29,7 @@ import {
   GraduationCap,
   Headphones,
   HelpCircle,
+  Layers,
   LayoutGrid,
   Lightbulb,
   LogOut,
@@ -320,6 +321,19 @@ export const AppDrawer = ({
                 <Zap color="#475569" size={18} />
               </View>
               <Text style={[styles.rowText, ta]}>{t('activeRecallTitle')}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.row, rtl && styles.rowReverse]}
+              activeOpacity={0.7}
+              onPress={() => go('Leitner')}
+            >
+              <View style={styles.neutralIconWrap}>
+                <Layers color="#475569" size={18} />
+              </View>
+              <Text style={[styles.rowText, ta]}>
+                {rtl ? 'جعبه لایتنر' : 'Leitner Box'}
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity

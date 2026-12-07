@@ -14,7 +14,7 @@ import { BookmarkPlus, Check, Eye, Volume2, X } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { lookupDictionaryWord, type DictionaryEntry } from '../api/dictionary';
-import { addWord } from '../api/leitner';
+import { useVocab } from '../data/VocabContext';
 
 const { SystemTts } = NativeModules;
 
@@ -40,6 +40,7 @@ export const WordDictionaryModal: React.FC<WordDictionaryModalProps> = ({
   const [showPersian, setShowPersian] = useState(defaultShowPersian);
   const [savingLeitner, setSavingLeitner] = useState(false);
   const [savedLeitner, setSavedLeitner] = useState(false);
+  const { add: addToVocab, has: hasInVocab } = useVocab();
 
   const memoryCacheRef = useRef<Record<string, DictionaryEntry>>({});
 
@@ -49,7 +50,7 @@ export const WordDictionaryModal: React.FC<WordDictionaryModalProps> = ({
     if (!clean) return;
 
     setShowPersian(defaultShowPersian);
-    setSavedLeitner(false);
+    setSavedLeitner(hasInVocab(clean));
     setError('');
 
     const cached = memoryCacheRef.current[clean];
@@ -90,15 +91,13 @@ export const WordDictionaryModal: React.FC<WordDictionaryModalProps> = ({
     }
   };
 
-  const handleAddLeitner = async () => {
+  const handleAddLeitner = () => {
     if (!entry || savingLeitner || savedLeitner) return;
     setSavingLeitner(true);
     try {
       const meaning = entry.meaning_fa || entry.definition_en;
-      await addWord(entry.word, meaning);
+      addToVocab({ word: entry.word, meaning });
       setSavedLeitner(true);
-    } catch {
-      // ignore duplicate or transient error
     } finally {
       setSavingLeitner(false);
     }
@@ -169,7 +168,7 @@ export const WordDictionaryModal: React.FC<WordDictionaryModalProps> = ({
                       >
                         <Eye color={COLORS.primary} size={16} />
                         <Text style={styles.revealBtnText}>
-                          {rtl ? 'نفهمیدم؟ نمایش معنی فارسی' : 'Show Persian meaning'}
+                          {rtl ? 'نمایش معنی فارسی' : 'Show Persian meaning'}
                         </Text>
                       </TouchableOpacity>
                     )

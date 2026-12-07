@@ -26,14 +26,112 @@ export interface LabPack {
   sentences: LabSentence[];
 }
 
+function makeLabSentence(id: string, en: string, translationFa: string, tipFa: string): LabSentence {
+  const words = en.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= 2) {
+    return { id, translationFa, tipFa, steps: [{ text: en.trim(), addedText: en.trim() }] };
+  }
+  const cutPoints: number[] =
+    words.length <= 4
+      ? [Math.ceil(words.length / 2), words.length]
+      : words.length <= 7
+      ? [2, Math.ceil(words.length * 0.65), words.length]
+      : [
+          Math.max(2, Math.ceil(words.length * 0.28)),
+          Math.ceil(words.length * 0.52),
+          Math.ceil(words.length * 0.76),
+          words.length,
+        ];
+  const uniqueCuts = Array.from(new Set(cutPoints.filter((n) => n > 0 && n <= words.length)));
+  if (uniqueCuts[uniqueCuts.length - 1] !== words.length) uniqueCuts.push(words.length);
+  let prev = 0;
+  const steps = uniqueCuts.map((cut) => {
+    const chunkText = words.slice(0, cut).join(' ');
+    const addedText = words.slice(prev, cut).join(' ');
+    prev = cut;
+    return { text: chunkText, addedText };
+  });
+  return { id, translationFa, tipFa, steps };
+}
+
 export const LAB_PACKS: LabPack[] = [
+  {
+    id: 'airplane_flight',
+    emoji: '✈️',
+    level: 'beginner',
+    titleEn: 'Airplane & In-Flight (Complete)',
+    titleFa: 'هواپیما و داخل پرواز (۱۰ موقعیت کامل)',
+    subtitleFa: 'تمام سوالات و درخواست‌های واقعی از گیت سوارشدن تا تحویل بار',
+    sentences: [
+      makeLabSentence(
+        'air_1',
+        'Excuse me, could I have a window seat if one is available?',
+        'ببخشید، اگر صندلی کنار پنجره خالی هست ممکنه به من بدهید؟',
+        '«if one is available» یک عبارت طلایی و مودبانه برای هر درخواست در سفر است.'
+      ),
+      makeLabSentence(
+        'air_2',
+        'Where should I drop off my checked luggage before security?',
+        'چمدان تحویلی‌ام را قبل از بازرسی امنیتی کجا باید تحویل بدهم؟',
+        '«drop off» برای تحویل دادن بار و «checked luggage» برای چمدان داخل بار هواپیماست.'
+      ),
+      makeLabSentence(
+        'air_3',
+        'Excuse me, is there any space left in this overhead bin?',
+        'ببخشید، توی این محفظه بالای سر هنوز جا هست؟',
+        '«overhead bin» یعنی کمد بالای سر داخل کابین هواپیما.'
+      ),
+      makeLabSentence(
+        'air_4',
+        'Could you please help me switch seats so we can sit together?',
+        'ممکنه لطفاً کمک کنید صندلی‌مان را عوض کنیم تا کنار هم بنشینیم؟',
+        '«switch seats» یعنی جابه‌جا کردن صندلی؛ بسیار محترمانه با «Could you please».'
+      ),
+      makeLabSentence(
+        'air_5',
+        'Could I have a cup of water and some apple juice, please?',
+        'لطفاً یک لیوان آب و کمی آب سیب می‌دهید؟',
+        'در هواپیما همیشه با «Could I have... please?» سفارش بدهید.'
+      ),
+      makeLabSentence(
+        'air_6',
+        'I am feeling a bit cold; could you bring me a blanket?',
+        'کمی سردم شده؛ ممکنه یک پتو برایم بیاورید؟',
+        '«a bit cold» لحن نرم و طبیعی‌تری نسبت به «I am cold» دارد.'
+      ),
+      makeLabSentence(
+        'air_7',
+        'My screen is not working properly; could you restart it for me?',
+        'صفحه‌نمایش من درست کار نمی‌کند؛ می‌توانید برایم ریستارتش کنید؟',
+        '«working properly» یعنی درست و بی‌نقص کار کردن.'
+      ),
+      makeLabSentence(
+        'air_8',
+        'Could you give me a pen to fill out the customs declaration form?',
+        'می‌توانید یک خودکار بدهید تا فرم اظهارنامه گمرکی را پر کنم؟',
+        '«fill out» یعنی پر کردن فرم؛ با «customs form» همیشه می‌آید.'
+      ),
+      makeLabSentence(
+        'air_9',
+        'I have a tight connection; which gate does my next flight leave from?',
+        'زمان ترانزیتم خیلی کم است؛ پرواز بعدی‌ام از کدام گیت می‌پرد؟',
+        '«tight connection» یعنی فاصله کم بین دو پرواز.'
+      ),
+      makeLabSentence(
+        'air_10',
+        'My suitcase did not arrive on the belt; where is the lost baggage desk?',
+        'چمدانم روی نوار نقاله نیامد؛ میز پیگیری بار گم‌شده کجاست؟',
+        '«did not arrive on the belt» جمله دقیق هنگام تاخیر یا گم‌شدن بار است.'
+      ),
+    ],
+  },
   {
     id: 'cafe_basics',
     emoji: '☕',
     level: 'starter',
-    titleEn: 'Café & Quick Orders',
-    titleFa: 'کافه و سفارش سریع',
-    subtitleFa: 'ساختن جمله‌های سفارش از ۲ کلمه تا یک درخواست کامل و مؤدبانه',
+    titleEn: 'Café & Restaurant (Complete)',
+    titleFa: 'کافه و رستوران (۱۰ موقعیت کامل)',
+    subtitleFa: 'از رزرو میز و سفارش قهوه تا تغییر غذا و تقسیم صورت‌حساب',
     sentences: [
       {
         id: 'cafe_1',
@@ -79,6 +177,42 @@ export const LAB_PACKS: LabPack[] = [
           { text: 'My friend and I would like to split the bill, please.', addedText: 'My friend and I would' },
         ],
       },
+      makeLabSentence(
+        'cafe_5',
+        'Do you have a table for two near the window?',
+        'میز دونفره نزدیک پنجره دارید؟',
+        '«A table for two» استانداردترین عبارت هنگام ورود به رستوران است.'
+      ),
+      makeLabSentence(
+        'cafe_6',
+        'What do you recommend for someone who likes spicy food?',
+        'برای کسی که غذای تند دوست دارد چه چیزی پیشنهاد می‌کنید؟',
+        '«What do you recommend...» همیشه بهترین جواب گارسون را می‌گیرد.'
+      ),
+      makeLabSentence(
+        'cafe_7',
+        'Excuse me, I ordered this medium rare, not well done.',
+        'ببخشید، من این را نیم‌پز سفارش داده بودم، نه کاملاً پخته.',
+        'در رستوران با لحن آرام و «Excuse me» اشتباه سفارش را اطلاع بدهید.'
+      ),
+      makeLabSentence(
+        'cafe_8',
+        'Could we have some extra napkins and a glass of water, please?',
+        'ممکنه لطفاً چند تا دستمال اضافه و یک لیوان آب بیاورید؟',
+        '«extra napkins» یعنی دستمال اضافه.'
+      ),
+      makeLabSentence(
+        'cafe_9',
+        'I am allergic to peanuts, so does this sauce contain any nuts?',
+        'من به بادام‌زمینی حساسیت دارم؛ آیا داخل این سس مغزیجات وجود دارد؟',
+        '«allergic to» برای بیان حساسیت غذایی در رستوران ضروری است.'
+      ),
+      makeLabSentence(
+        'cafe_10',
+        'Could you pack the rest of this in a takeaway box, please?',
+        'ممکنه لطفاً بقیه این غذا را در جعبه بیرون‌بر بگذارید؟',
+        '«takeaway box» (بریتانیایی) یا «to-go box» (آمریکایی) برای بردن باقی غذاست.'
+      ),
     ],
   },
   {
@@ -193,9 +327,9 @@ export const LAB_PACKS: LabPack[] = [
     id: 'shopping_clothes',
     emoji: '🛍️',
     level: 'intermediate',
-    titleEn: 'Shopping & Clothing',
-    titleFa: 'خرید و فروشگاه لباس',
-    subtitleFa: 'ساختن جملات طبیعی برای سایز، جنس پارچه، تخفیف و تعویض کالا',
+    titleEn: 'Shopping & Stores (Complete)',
+    titleFa: 'خرید و فروشگاه (۱۰ موقعیت کامل)',
+    subtitleFa: 'سایز، اتاق پرو، تخفیف، پرداخت، تعویض و مرجوعی کالا',
     sentences: [
       {
         id: 'shop_1',
@@ -241,6 +375,112 @@ export const LAB_PACKS: LabPack[] = [
           { text: 'Does this jacket shrink when washed, or should I wash it cold?', addedText: 'this jacket ... when washed,' },
         ],
       },
+      makeLabSentence(
+        'shop_5',
+        'Excuse me, where are the fitting rooms? I would like to try this on.',
+        'ببخشید، اتاق پرو کجاست؟ می‌خواهم این را بپوشم و امتحان کنم.',
+        '«try this on» یعنی پرو کردن لباس.'
+      ),
+      makeLabSentence(
+        'shop_6',
+        'No thanks, I am just browsing right now, I will let you know if I need help.',
+        'ممنون، فعلاً فقط دارم نگاه می‌کنم؛ اگر کمکی خواستم صدایتان می‌زنم.',
+        'وقتی فروشنده می‌آید جلو و فعلاً فقط نگاه می‌کنید، این جمله عالی است.'
+      ),
+      makeLabSentence(
+        'shop_7',
+        'Is this item on sale, or is the price tag the final price?',
+        'این کالا شامل تخفیف می‌شود یا قیمت روی اتیکت قیمت نهایی است؟',
+        '«on sale» یعنی در حراج/تخفیف بودن.'
+      ),
+      makeLabSentence(
+        'shop_8',
+        'Could I get a refund on this? It turns out it does not fit me.',
+        'میشه پول این را پس بگیرم؟ معلوم شد اندازه‌ام نیست.',
+        '«get a refund» یعنی پس گرفتن مبلغ کالا.'
+      ),
+      makeLabSentence(
+        'shop_9',
+        'Can I pay by contactless card, and do you offer gift wrapping?',
+        'می‌تونم با کارت بی‌تماس پرداخت کنم و بسته‌بندی هدیه هم دارید؟',
+        '«gift wrapping» یعنی کادو کردن هدیه.'
+      ),
+      makeLabSentence(
+        'shop_10',
+        'Could you check if another branch nearby has this pair in stock?',
+        'می‌تونید چک کنید ببینید شعبه نزدیک دیگری این جفت را موجود دارد؟',
+        '«in stock» یعنی موجود بودن در انبار فروشگاه.'
+      ),
+    ],
+  },
+  {
+    id: 'fitness_gym',
+    emoji: '🏋️',
+    level: 'beginner',
+    titleEn: 'Gym, Fitness & Weight Loss',
+    titleFa: 'باشگاه، تناسب اندام و کاهش وزن (۱۰ موقعیت کامل)',
+    subtitleFa: 'ثبت‌نام باشگاه، مشاوره کاهش وزن، رژیم، دستگاه‌ها و تمرین روزانه',
+    sentences: [
+      makeLabSentence(
+        'gym_1',
+        'Hi, I want to sign up for a monthly membership with a free trial day.',
+        'سلام، می‌خواهم برای عضویت ماهانه همراه با یک روز تست رایگان ثبت‌نام کنم.',
+        '«sign up for» برای ثبت‌نام در باشگاه و کلاس‌ها استفاده می‌شود.'
+      ),
+      makeLabSentence(
+        'gym_2',
+        'My main goal is to lose weight steadily and build lean muscle.',
+        'هدف اصلی من این است که اصولی وزن کم کنم و عضله خالص بسازم.',
+        '«lose weight steadily» یعنی کاهش وزن پیوسته و سالم.'
+      ),
+      makeLabSentence(
+        'gym_3',
+        'Could a coach help me build a beginner workout plan for fat loss?',
+        'ممکنه یک مربی کمکم کند برنامه تمرینی مبتدی برای چربی‌سوزی بچینم؟',
+        '«workout plan» یعنی برنامه تمرین و «fat loss» یعنی چربی‌سوزی.'
+      ),
+      makeLabSentence(
+        'gym_4',
+        'How many minutes should I warm up on the treadmill before lifting weights?',
+        'قبل از وزنه زدن چند دقیقه باید روی تردمیل گرم کنم؟',
+        '«warm up» گرم کردن و «lifting weights» یعنی وزنه زدن.'
+      ),
+      makeLabSentence(
+        'gym_5',
+        'Excuse me, are you still using this bench, or can we alternate sets?',
+        'ببخشید، هنوز از این نیمکت استفاده می‌کنید یا می‌تونیم نوبتی ست بزنیم؟',
+        '«alternate sets» یا «work in» اصطلاح واقعی داخل باشگاه برای نوبتی کار کردن است.'
+      ),
+      makeLabSentence(
+        'gym_6',
+        'Could you check my posture on this squat so I do not hurt my lower back?',
+        'می‌تونید فرم بدنم را روی این اسکات چک کنید تا کمرم آسیب نبیند؟',
+        '«check my posture / form» یعنی اصلاح فرم حرکت ورزشی.'
+      ),
+      makeLabSentence(
+        'gym_7',
+        'How much protein and how many calories should I eat per day to slim down?',
+        'برای لاغر شدن روزی چقدر پروتئین و چند کالری باید بخورم؟',
+        '«slim down» یعنی لاغرتر شدن و فرم گرفتن بدن.'
+      ),
+      makeLabSentence(
+        'gym_8',
+        'My legs are really sore today; should I rest or do light stretching?',
+        'پاهایم امروز خیلی گرفته و درد می‌کند؛ استراحت کنم یا کشش سبک انجام بدهم؟',
+        '«sore» یعنی کوفتگی عضله بعد از تمرین.'
+      ),
+      makeLabSentence(
+        'gym_9',
+        'Where are the lockers and showers, and do I need to bring my own padlock?',
+        'کمدها و دوش‌ها کجا هستند و آیا باید قفل شخصی خودم را بیاورم؟',
+        '«locker» کمد باشگاه و «padlock» یعنی قفل آویز.'
+      ),
+      makeLabSentence(
+        'gym_10',
+        'Can I freeze my membership for two weeks while I am out of town?',
+        'می‌تونم وقتی دو هفته در سفر هستم عضویتم را موقتاً فریز کنم؟',
+        '«freeze my membership» یعنی نگه داشتن/تمدید زمانی عضویت هنگام سفر.'
+      ),
     ],
   },
   {
