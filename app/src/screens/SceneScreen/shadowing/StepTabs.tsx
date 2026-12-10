@@ -129,7 +129,6 @@ export const StepTabs: React.FC<{
                 const stepIdx = st.num - 1;
                 const active = activeStepIndex === stepIdx;
                 const done = completedSteps.includes(stepIdx);
-                const accentColor = STEP_ACCENT_COLOR[stepIdx] ?? COLORS.primary;
 
                 return (
                   <TouchableOpacity

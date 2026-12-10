@@ -165,7 +165,7 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
   countdownNum = 3,
   onConfirmReady,
   onStartMumbling,
-  language = 'fa',
+  language: _language = 'fa',
   rtl = true,
   isShadowingMode = false,
   onFinishAndReport,
@@ -493,7 +493,7 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
                 onPress={onConfirmReady}
               >
                 <Sparkles size={15} color="#FFF" />
-                <Text style={styles.sceneReadyBtnText}>
+                <Text style={styles.sceneReadyBtnText} numberOfLines={1} adjustsFontSizeToFit>
                   {rtl ? 'آماده‌ام! شروع تکرار 🚀' : "I'm Ready! Let's Go 🚀"}
                 </Text>
               </TouchableOpacity>
@@ -503,8 +503,8 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
                   style={styles.sceneMumbleBtn}
                   onPress={onStartMumbling}
                 >
-                  <Volume2 size={14} color="#7C3AED" />
-                  <Text style={styles.sceneMumbleBtnText}>
+                  <Volume2 size={14} color="#FFF" />
+                  <Text style={styles.sceneMumbleBtnText} numberOfLines={1} adjustsFontSizeToFit>
                     {rtl ? '🗣️ گرم‌کردن با زمزمه' : '🗣️ Mumble Warm-up'}
                   </Text>
                 </TouchableOpacity>
@@ -793,13 +793,18 @@ const styles = StyleSheet.create({
   },
   heroActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
     width: '100%',
     marginTop: 4,
   },
   sceneReadyBtn: {
-    flex: 1.2,
+    flexGrow: 1,
+    flexBasis: '48%',
+    minWidth: 155,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -807,7 +812,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     borderRadius: 14,
     paddingVertical: 11,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     ...SHADOWS.level1,
   },
   sceneReadyBtnText: {
@@ -816,17 +821,20 @@ const styles = StyleSheet.create({
     color: '#FFF',
   },
   sceneMumbleBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '44%',
+    minWidth: 140,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 5,
     backgroundColor: 'rgba(255, 255, 255, 0.15)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
     borderRadius: 14,
     paddingVertical: 11,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
   },
   sceneMumbleBtnText: {
     fontFamily: FONT_FAMILY.bold,

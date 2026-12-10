@@ -1,17 +1,18 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { AlignLeft, Eye, EyeOff, MessageCircle, Music, Sparkles, User, Zap } from 'lucide-react-native';
+import { Eye, EyeOff, Sparkles, Zap } from 'lucide-react-native';
 
-import { COLORS, BORDER_RADIUS } from '../../../theme/colors';
+import { BORDER_RADIUS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { SHADOWS } from '../../../theme/elevation';
 import type { DialogueItem } from '../../../data/scenarios';
 import type { EvaluationResult } from '../../../api/shadowing';
-import { usePracticeSettings, type TextDisplayMode } from '../../../data/PracticeSettingsContext';
+import type { TextDisplayMode } from '../../../data/PracticeSettingsContext';
 import { DialogueSentenceContent } from './DialogueSentenceContent';
 import { DialogueVocabChips } from './DialogueVocabChips';
 import { DialoguePhrases } from './DialoguePhrases';
 import { DialogueVerbTags } from './DialogueVerbTags';
+import { WordDictionaryModal } from '../../../components/WordDictionaryModal';
 
 /**
  * جعبه‌ی متن دیالوگ در استودیوی شدویینگ (Editorial Polish)
@@ -40,7 +41,7 @@ export const DialogueSentenceBox: React.FC<{
   onOpenLeitner,
   masterPositionSeconds,
   textDisplayMode,
-  onChangeTextDisplayMode,
+  onChangeTextDisplayMode: _onChangeTextDisplayMode,
   accentColor,
   accentLightColor,
   evaluation,
@@ -48,8 +49,8 @@ export const DialogueSentenceBox: React.FC<{
   rtl = false,
   t,
 }) => {
-  const { showProsodyGuide, setShowProsodyGuide } = usePracticeSettings();
   const speakerName = currentDialogue.speaker || '';
+  const [sentenceWord, setSentenceWord] = React.useState<string | null>(null);
 
   return (
     <View style={styles.cardContainer}>
@@ -121,6 +122,7 @@ export const DialogueSentenceBox: React.FC<{
                   masterPositionSeconds={masterPositionSeconds}
                   evaluation={evaluation}
                   recordingPositionSeconds={recordingPositionSeconds}
+                  onPressWord={setSentenceWord}
                 />
               </View>
               <View style={styles.cardDivider} />
@@ -158,6 +160,7 @@ export const DialogueSentenceBox: React.FC<{
       {activeStepIndex !== 2 && (
         <DialogueVocabChips
           words={currentDialogue.words}
+          contextSentence={currentDialogue.dialogue}
           onOpenLeitner={onOpenLeitner}
           accentColor={accentColor}
           accentLightColor={accentLightColor}
@@ -195,6 +198,14 @@ export const DialogueSentenceBox: React.FC<{
           </Text>
         </View>
       )}
+
+      <WordDictionaryModal
+        word={sentenceWord}
+        contextSentence={currentDialogue.dialogue}
+        defaultShowPersian={false}
+        rtl={rtl}
+        onClose={() => setSentenceWord(null)}
+      />
     </View>
   );
 };

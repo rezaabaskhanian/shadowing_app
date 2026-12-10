@@ -6,7 +6,6 @@ import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { EvaluationResult } from '../../../api/shadowing';
 import { ScorePill } from './ScorePill';
-import { ScoredDialogueText } from './ScoredDialogueText';
 import { ProsodyFeedbackCard } from './ProsodyFeedbackCard';
 import { feedbackCardStyles } from './sharedStyles';
 
@@ -44,8 +43,8 @@ export const PronunciationFeedback: React.FC<{
   hasRecordingForCurrentLine,
   onNextLine,
   hasNextLine,
-  recordingPositionSeconds,
-  isPlayingRecording,
+  recordingPositionSeconds: _recordingPositionSeconds,
+  isPlayingRecording: _isPlayingRecording,
   rtl = false,
   t,
 }) => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BookmarkPlus,
   BookMarked,
-  BookOpen,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -29,10 +28,9 @@ import {
   Search,
   Sparkles,
   X,
-  Zap,
 } from 'lucide-react-native';
 
-import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
+import { COLORS, SPACING } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { useAuth } from '../../data/AuthContext';
@@ -709,7 +707,7 @@ export const FourThousandWordsScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F9F7F4',
   },
   flex1: {
     flex: 1,
@@ -736,7 +734,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -748,12 +746,12 @@ const styles = StyleSheet.create({
   topTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 17,
-    color: '#0F172A',
+    color: '#181615',
   },
   topSubtitle: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
-    color: '#64748B',
+    color: '#6B6560',
     marginTop: 2,
   },
   bookSelectorWrap: {
@@ -764,18 +762,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bookChip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    borderRadius: 18,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     alignItems: 'center',
   },
   bookChipTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
-    color: '#334155',
+    color: '#181615',
   },
   bookChipTitleActive: {
     color: '#FFFFFF',
@@ -783,7 +781,7 @@ const styles = StyleSheet.create({
   bookChipSub: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 10,
-    color: '#94A3B8',
+    color: '#6B6560',
     marginTop: 2,
   },
   bookChipSubActive: {
@@ -795,8 +793,8 @@ const styles = StyleSheet.create({
   },
   tabBarInner: {
     flexDirection: 'row',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 14,
+    backgroundColor: '#EFECE6',
+    borderRadius: 999,
     padding: 4,
     gap: 4,
   },
@@ -806,12 +804,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: 999,
     gap: 6,
   },
   tabButtonActive: {
     backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 2,
@@ -819,11 +817,11 @@ const styles = StyleSheet.create({
   tabButtonText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
-    color: '#64748B',
+    color: '#6B6560',
   },
   tabButtonTextActive: {
     fontFamily: FONT_FAMILY.bold,
-    color: COLORS.primary,
+    color: '#FF4D15',
   },
   searchBoxWrap: {
     flexDirection: 'row',
@@ -831,18 +829,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     marginHorizontal: 16,
     marginVertical: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#EFECE6',
     gap: 8,
   },
   searchInput: {
     flex: 1,
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
-    color: '#0F172A',
+    color: '#181615',
     padding: 0,
   },
   listContainer: {
@@ -852,12 +850,12 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    padding: 14,
+    borderColor: '#EFECE6',
+    padding: 16,
     gap: 10,
-    shadowColor: '#000',
+    shadowColor: '#181615',
     shadowOpacity: 0.03,
     shadowRadius: 6,
     elevation: 2,
@@ -890,17 +888,15 @@ const styles = StyleSheet.create({
   },
   cardImage: {
     width: '100%',
-    height: 120,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
+    height: 140,
+    borderRadius: 16,
+    backgroundColor: '#F2EFE9',
   },
   vocabSnippetBox: {
-    backgroundColor: '#FFFBEB',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    padding: 8,
-    gap: 6,
+    backgroundColor: '#F2EFE9',
+    borderRadius: 16,
+    padding: 10,
+    gap: 8,
   },
   vocabSnippetHeader: {
     flexDirection: 'row',
@@ -910,41 +906,42 @@ const styles = StyleSheet.create({
   vocabSnippetHeaderText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11,
-    color: '#B45309',
+    color: '#6B6560',
   },
   vocabPillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 4,
+    gap: 6,
   },
   vocabPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 6,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#FCD34D',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    gap: 3,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    gap: 4,
   },
   vocabPillWord: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 10,
-    color: '#92400E',
+    fontSize: 11,
+    color: '#181615',
   },
   vocabPillMeaning: {
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 9,
-    color: '#78350F',
+    fontSize: 10,
+    color: '#6B6560',
   },
   vocabPillMore: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FFCCBC',
   },
   vocabPillMoreText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 10,
-    color: '#B45309',
+    fontSize: 10.5,
+    color: '#FF4D15',
   },
   cardActionsRow: {
     flexDirection: 'row',
@@ -956,10 +953,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#181615',
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     gap: 6,
   },
   primaryActionBtnText: {
@@ -970,18 +967,18 @@ const styles = StyleSheet.create({
   secondaryActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: '#EFECE6',
     paddingVertical: 10,
     paddingHorizontal: 12,
-    borderRadius: 12,
+    borderRadius: 999,
     gap: 4,
   },
   secondaryActionBtnText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 12,
-    color: '#B45309',
+    color: '#181615',
   },
   podcastCoverWrap: {
     width: 48,
@@ -1151,18 +1148,16 @@ const styles = StyleSheet.create({
   freeBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    borderRadius: 8,
-    paddingHorizontal: 7,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 999,
+    paddingHorizontal: 9,
     paddingVertical: 3,
     gap: 3,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
   },
   freeBadgeText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 10,
-    color: '#059669',
+    fontSize: 10.5,
+    color: '#FF4D15',
   },
   lockedActionBtn: {
     backgroundColor: '#D97706',

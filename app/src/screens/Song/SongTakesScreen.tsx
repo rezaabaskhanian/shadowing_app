@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: FONT_FAMILY.regular, fontSize: 12, color: COLORS.muted, textAlign: 'center', marginTop: 4, marginBottom: SPACING.m },
   actionsDivider: { height: 1, backgroundColor: '#F2EEE8' },
   actionDanger: { backgroundColor: '#FDF0F0' },
-  container: { flex: 1, backgroundColor: '#FDFBF7', paddingHorizontal: SPACING.l },
+  container: { flex: 1, backgroundColor: '#F9F7F4', paddingHorizontal: SPACING.l },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: SPACING.s },
   closeBtn: {
     width: 40,

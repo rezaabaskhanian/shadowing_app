@@ -15,13 +15,14 @@ import { WordDictionaryModal } from '../../../components/WordDictionaryModal';
  */
 export const DialogueVocabChips: React.FC<{
   words?: WordEntry[];
+  contextSentence?: string;
   onOpenLeitner: () => void;
   /** رنگ اختصاصیِ مرحله‌ی فعلی. */
   accentColor: string;
   accentLightColor: string;
   rtl?: boolean;
   t: (key: string) => string;
-}> = ({ words, onOpenLeitner, accentColor, accentLightColor, rtl = false, t }) => {
+}> = ({ words, contextSentence, onOpenLeitner, accentColor: _accentColor, accentLightColor: _accentLightColor, rtl = false, t }) => {
   const row = rtl && styles.rowReverse;
   const { has, add, remove, box } = useVocab();
   const [lookupWord, setLookupWord] = useState<string | null>(null);
@@ -34,30 +35,42 @@ export const DialogueVocabChips: React.FC<{
         {words.map((w, idx) => {
           const added = has(w.word);
           return (
-            <TouchableOpacity
+            <View
               key={`${w.word}-${idx}`}
-              activeOpacity={0.8}
               style={[styles.vocabChip, row, added ? styles.vocabChipAdded : null]}
-              onPress={() => (added ? remove(w.word) : add(w))}
-              onLongPress={() => setLookupWord(w.word)}
             >
-              {added ? (
-                <Check size={12} color="#0E7C5B" />
-              ) : (
-                <Plus size={12} color="#181615" />
-              )}
-              <Text style={[styles.vocabChipWord, added ? styles.vocabChipWordAdded : null]}>
-                {w.word}
-              </Text>
-              <Text style={styles.vocabChipDot}>·</Text>
-              <Text style={styles.vocabChipMeaning}>{w.meaning}</Text>
-            </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                hitSlop={6}
+                onPress={() => (added ? remove(w.word) : add(w))}
+                style={styles.leitnerToggleBtn}
+              >
+                {added ? (
+                  <Check size={12} color="#0E7C5B" />
+                ) : (
+                  <Plus size={12} color="#181615" />
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                activeOpacity={0.75}
+                style={[styles.vocabWordBtn, row]}
+                onPress={() => setLookupWord(w.word)}
+              >
+                <BookOpen size={11} color="#FF4D15" />
+                <Text style={[styles.vocabChipWord, added ? styles.vocabChipWordAdded : null]}>
+                  {w.word}
+                </Text>
+                <Text style={styles.vocabChipDot}>·</Text>
+                <Text style={styles.vocabChipMeaning}>{w.meaning}</Text>
+              </TouchableOpacity>
+            </View>
           );
         })}
       </View>
 
       <WordDictionaryModal
         word={lookupWord}
+        contextSentence={contextSentence}
         defaultShowPersian={false}
         rtl={rtl}
         onClose={() => setLookupWord(null)}
@@ -119,6 +132,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     paddingHorizontal: 11,
     paddingVertical: 6,
+  },
+  leitnerToggleBtn: {
+    padding: 2,
+  },
+  vocabWordBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   vocabChipDot: {
     fontFamily: FONT_FAMILY.bold,

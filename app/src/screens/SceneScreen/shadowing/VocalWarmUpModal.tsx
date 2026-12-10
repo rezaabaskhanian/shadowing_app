@@ -9,20 +9,21 @@ import {
 } from 'react-native';
 import {
   Award,
-  Check,
   ChevronLeft,
   ChevronRight,
   Flame,
+  Lightbulb,
   Pause,
   Play,
   RotateCcw,
+  Smile,
   Sparkles,
   Volume2,
+  Wind,
   X,
-  Zap,
 } from 'lucide-react-native';
+import Svg, { Circle } from 'react-native-svg';
 
-import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { SHADOWS } from '../../../theme/elevation';
 
@@ -98,6 +99,10 @@ export const WARM_UP_STEPS: WarmUpStep[] = [
     proTipFa: 'تصور کنید برای فردی که لب‌خوانی می‌کند صحبت می‌کنید!',
   },
 ];
+
+const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
+const STEP_ICONS = [Smile, Wind, Sparkles, Volume2];
 
 interface VocalWarmUpModalProps {
   visible: boolean;
@@ -221,17 +226,15 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
           </View>
 
           {/* Segmented Progress Bar */}
-          <View style={styles.progressRow}>
+          <View style={[styles.progressRow, row]}>
             {WARM_UP_STEPS.map((s, idx) => {
-              const active = idx === stepIdx && !isFinished;
-              const completed = idx < stepIdx || isFinished;
+              const completed = idx <= stepIdx || isFinished;
               return (
                 <View
                   key={s.id}
                   style={[
                     styles.progressSegment,
                     completed && { backgroundColor: '#0E7C5B' },
-                    active && { backgroundColor: '#FF4D15' },
                   ]}
                 />
               );
@@ -276,36 +279,31 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
             ) : (
               // کارت تمرین فعلی
               <View style={styles.exerciseCard}>
-                {/* Step Badge & Target Muscle */}
+                {/* Step Meta Row */}
                 <View style={[styles.stepMetaRow, row]}>
-                  <View style={styles.muscleBadge}>
-                    <Text style={styles.muscleBadgeText}>
-                      {currentStep.targetMuscleFa}
-                    </Text>
-                  </View>
+                  <Text style={styles.muscleLabelText}>
+                    {currentStep.targetMuscleFa}
+                  </Text>
                   <Text style={styles.stepCounterText}>
                     {rtl
-                      ? `تمرین ${stepIdx + 1} از ${WARM_UP_STEPS.length}`
+                      ? `تمرین ${toFa(stepIdx + 1)} از ${toFa(WARM_UP_STEPS.length)}`
                       : `Exercise ${stepIdx + 1} of ${WARM_UP_STEPS.length}`}
                   </Text>
                 </View>
 
-                {/* Big Emoji Illustration */}
+                {/* Center Soft Coral Icon */}
                 <View style={styles.emojiWrap}>
-                  <Text style={styles.emojiText}>{currentStep.emoji}</Text>
+                  {(() => {
+                    const StepIcon = STEP_ICONS[stepIdx] || Wind;
+                    return <StepIcon size={26} color="#FF4D15" />;
+                  })()}
                 </View>
 
                 {/* Exercise Title */}
-                <Text style={[styles.exerciseTitle, ta]}>{currentStep.titleFa}</Text>
+                <Text style={styles.exerciseTitle}>{currentStep.titleFa}</Text>
 
-                {/* Big Circular Timer */}
+                {/* SVG Countdown Ring + Pause/Play */}
                 <View style={styles.timerWrap}>
-                  <View style={styles.timerCircle}>
-                    <Text style={styles.timerDigits}>
-                      {secondsLeft}
-                    </Text>
-                    <Text style={styles.timerUnit}>{rtl ? 'ثانیه' : 'sec'}</Text>
-                  </View>
                   <TouchableOpacity
                     style={styles.timerToggleBtn}
                     onPress={() => setIsRunning((prev) => !prev)}
@@ -317,6 +315,38 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
                       <Play size={16} color="#FF4D15" fill="#FF4D15" />
                     )}
                   </TouchableOpacity>
+                  <View style={styles.timerSvgBox}>
+                    <Svg width={88} height={88} viewBox="0 0 88 88">
+                      <Circle
+                        cx={44}
+                        cy={44}
+                        r={38}
+                        stroke="#EFECE6"
+                        strokeWidth={5}
+                        fill="#FFFFFF"
+                      />
+                      <Circle
+                        cx={44}
+                        cy={44}
+                        r={38}
+                        stroke="#FF4D15"
+                        strokeWidth={5}
+                        fill="none"
+                        strokeLinecap="round"
+                        strokeDasharray={2 * Math.PI * 38}
+                        strokeDashoffset={
+                          2 * Math.PI * 38 * (1 - secondsLeft / Math.max(1, currentStep.durationSec))
+                        }
+                        transform="rotate(-90 44 44)"
+                      />
+                    </Svg>
+                    <View style={styles.timerCenterOverlay}>
+                      <Text style={styles.timerDigits}>
+                        {rtl ? toFa(secondsLeft) : secondsLeft}
+                      </Text>
+                      <Text style={styles.timerUnit}>{rtl ? 'ثانیه' : 'sec'}</Text>
+                    </View>
+                  </View>
                 </View>
 
                 {/* Instruction Box */}
@@ -326,18 +356,16 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
 
                 {/* Why it works */}
                 <View style={styles.whyBox}>
-                  <View style={[styles.whyHeader, row]}>
-                    <Zap size={13} color="#FF4D15" />
-                    <Text style={styles.whyHeaderText}>
-                      {rtl ? 'چرا این تمرین موثر است؟' : 'Why it works:'}
-                    </Text>
-                  </View>
+                  <Text style={[styles.whyHeaderText, ta]}>
+                    {rtl ? 'چرا این تمرین موثر است؟' : 'Why it works:'}
+                  </Text>
                   <Text style={[styles.whyText, ta]}>{currentStep.whyFa}</Text>
                 </View>
 
                 {/* Pro tip */}
                 <View style={[styles.proTipBox, row]}>
-                  <Text style={styles.proTipText}>💡 {currentStep.proTipFa}</Text>
+                  <Lightbulb size={15} color="#0E7C5B" style={{ marginTop: 2 }} />
+                  <Text style={[styles.proTipText, ta, { flex: 1 }]}>{currentStep.proTipFa}</Text>
                 </View>
               </View>
             )}
@@ -357,19 +385,24 @@ export const VocalWarmUpModal: React.FC<VocalWarmUpModalProps> = ({
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.primaryActionBtn, styles.flex1, { backgroundColor: '#FF4D15' }]}
+                style={[styles.primaryActionBtn, styles.flex1, { backgroundColor: '#FF4D15' }, row]}
                 activeOpacity={0.88}
                 onPress={handleNextStep}
               >
                 <Text style={styles.primaryActionBtnText}>
                   {stepIdx === WARM_UP_STEPS.length - 1
                     ? rtl
-                      ? 'اتمام و آماده‌ام ✨'
-                      : 'Finish ✨'
+                      ? 'اتمام و آماده‌ام'
+                      : 'Finish'
                     : rtl
-                    ? 'تمرین بعدی ❯'
-                    : 'Next ❯'}
+                    ? 'تمرین بعدی'
+                    : 'Next'}
                 </Text>
+                {rtl ? (
+                  <ChevronLeft size={17} color="#FFFFFF" />
+                ) : (
+                  <ChevronRight size={17} color="#FFFFFF" />
+                )}
               </TouchableOpacity>
             </View>
           )}
@@ -474,15 +507,9 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 12,
   },
-  muscleBadge: {
-    backgroundColor: '#FFF0EB',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  muscleBadgeText: {
+  muscleLabelText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
+    fontSize: 11.5,
     color: '#FF4D15',
   },
   stepCounterText: {
@@ -515,15 +542,16 @@ const styles = StyleSheet.create({
     gap: 12,
     marginBottom: 16,
   },
-  timerCircle: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    borderWidth: 4,
-    borderColor: '#FF4D15',
-    justifyContent: 'center',
+  timerSvgBox: {
+    width: 88,
+    height: 88,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+  },
+  timerCenterOverlay: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   timerDigits: {
     fontFamily: FONT_FAMILY.bold,
@@ -567,16 +595,11 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 10,
   },
-  whyHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 4,
-  },
   whyHeaderText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
     color: '#FF4D15',
+    marginBottom: 4,
   },
   whyText: {
     fontFamily: FONT_FAMILY.regular,
@@ -589,6 +612,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#E9F7F1',
     borderRadius: 16,
     padding: 12,
+    gap: 8,
+    alignItems: 'flex-start',
   },
   proTipText: {
     fontFamily: FONT_FAMILY.medium,

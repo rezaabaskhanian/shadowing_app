@@ -8,11 +8,9 @@ import {
   View,
 } from 'react-native';
 import {
-  Calendar,
   Check,
   Headphones,
   HelpCircle,
-  Layers,
   Mic,
   Sparkles,
   Volume2,
@@ -115,50 +113,50 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
     {
       num: 1,
       icon: Headphones,
-      color: '#2563EB',
-      bgColor: 'rgba(37, 99, 235, 0.1)',
+      color: '#181615',
+      bgColor: '#F2EFE9',
       titleFa: '۱. شنیدن داستان (Listen)',
       titleEn: '1. Listen to Story',
       descFa:
-        'ابتدا سناریو را پیوسته بشنوید تا گوش شما با ریتم، لحن و مکث‌های طبیعی گویندگان هماهنگ شود.',
+        'ابتدا سناریو را پیوسته بشنوید تا گوش شما با ریتم و لحن طبیعی گویندگان هماهنگ شود.',
       descEn:
         'Listen to the scene continuously to familiarize your ears with natural pronunciation, pace, and pauses.',
     },
     {
       num: 2,
       icon: Volume2,
-      color: '#F97316',
-      bgColor: 'rgba(249, 115, 22, 0.1)',
-      titleFa: '۲. پخش جمله و آماده‌سازی (با زمزمه)',
+      color: '#FF4D15',
+      bgColor: '#FFF0EB',
+      titleFa: '۲. پخش جمله و آماده‌سازی با زمزمه',
       titleEn: '2. Sentence & Warm-up (Mumbling)',
       descFa:
-        'هر جمله جداگانه پخش می‌شود. می‌توانید با دکمه «🗣️ گرم‌کردن با زمزمه» ابتدا بدون استرس زیر لب ریتم جمله را زمزمه کنید، یا مستقیماً «آماده‌ام! 🚀» را لمس کنید.',
+        'با «گرم‌کردن با زمزمه» ابتدا بدون استرس زیر لب ریتم جمله را تکرار کنید.',
       descEn:
-        'Each sentence plays separately. Tap "Mumbling Warm-up" to quietly murmur along first, or tap "I\'m Ready! 🚀" to start countdown.',
+        'Tap "Mumbling Warm-up" to quietly murmur along first, or tap "I\'m Ready!" to start.',
     },
     {
       num: 3,
       icon: Mic,
-      color: '#DC2626',
-      bgColor: 'rgba(220, 38, 38, 0.1)',
-      titleFa: '۳. سایه‌زنی و ضبط هم‌زمان',
+      color: '#181615',
+      bgColor: '#FFF0EB',
+      titleFa: '۳. سایه‌زنی و ضبط همزمان',
       titleEn: '3. Shadow & Speak',
       descFa:
-        'بدون نیاز به فشردن دکمه ضبط، جمله را با صدای رسا، ریتم و لحن گوینده تکرار کنید.',
+        'جمله را با صدای رسا، ریتم و لحن گوینده همزمان تکرار کنید.',
       descEn:
         'Recording starts automatically; speak aloud matching the native speaker\'s tone, stress, and cadence.',
     },
     {
       num: 4,
       icon: Sparkles,
-      color: '#059669',
-      bgColor: 'rgba(5, 150, 105, 0.1)',
+      color: '#0E7C5B',
+      bgColor: '#E9F7F1',
       titleFa: '۴. کارنامه و تحلیل آنی کلمات',
       titleEn: '4. Instant Word Feedback',
       descFa:
-        'هوش مصنوعی کلمات را با رنگ‌های سبز، زرد و قرمز بررسی کرده و سپس به طور روان به جمله بعدی می‌رود.',
+        'هوش مصنوعی کلمات را بررسی کرده و به جمله بعدی می‌رود.',
       descEn:
-        'AI evaluates your pronunciation word-by-word with colored highlights, then advances smoothly to the next sentence.',
+        'AI evaluates your pronunciation word-by-word, then advances smoothly to the next sentence.',
     },
   ];
 
@@ -254,10 +252,6 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
               ]}
               onPress={() => handleTabChange('smart_flow')}
             >
-              <Sparkles
-                size={14}
-                color={activeTab === 'smart_flow' ? '#059669' : '#6B7280'}
-              />
               <Text
                 style={[
                   styles.tabBtnText,
@@ -267,7 +261,7 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
                 adjustsFontSizeToFit
                 minimumFontScale={0.8}
               >
-                {isRtl ? 'سایه‌زنی هوشمند ✨' : 'Smart Flow ✨'}
+                {isRtl ? 'سایه‌زنی هوشمند' : 'Smart Flow'}
               </Text>
             </TouchableOpacity>
 
@@ -279,10 +273,6 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
               ]}
               onPress={() => handleTabChange('classic_steps')}
             >
-              <Layers
-                size={14}
-                color={activeTab === 'classic_steps' ? '#2563EB' : '#6B7280'}
-              />
               <Text
                 style={[
                   styles.tabBtnText,
@@ -304,10 +294,6 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
               ]}
               onPress={() => handleTabChange('routine_challenge')}
             >
-              <Calendar
-                size={14}
-                color={activeTab === 'routine_challenge' ? '#6366F1' : '#6B7280'}
-              />
               <Text
                 style={[
                   styles.tabBtnText,
@@ -363,27 +349,29 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
                 })}
               </View>
             ) : (
-              currentSteps.map((item) => {
-                const IconComp = item.icon;
-                return (
-                  <View
-                    key={item.num}
-                    style={[styles.stepItem, isRtl && styles.rowReverse]}
-                  >
-                    <View style={[styles.stepIconWrap, { backgroundColor: item.bgColor }]}>
-                      <IconComp size={20} color={item.color} />
-                    </View>
-                    <View style={[styles.stepTexts, isRtl && { alignItems: 'flex-end' }]}>
-                      <Text style={[styles.stepTitle, { color: item.color }]}>
-                        {isRtl ? item.titleFa : item.titleEn}
-                      </Text>
-                      <Text style={[styles.stepDesc, isRtl && { textAlign: 'right' }]}>
-                        {isRtl ? item.descFa : item.descEn}
-                      </Text>
-                    </View>
-                  </View>
-                );
-              })
+              <View style={styles.groupedStepsCard}>
+                {currentSteps.map((item, idx) => {
+                  const IconComp = item.icon;
+                  return (
+                    <React.Fragment key={item.num}>
+                      {idx > 0 && <View style={styles.groupedDivider} />}
+                      <View style={[styles.groupedStepRow, isRtl && styles.rowReverse]}>
+                        <View style={[styles.stepIconWrap, { backgroundColor: item.bgColor }]}>
+                          <IconComp size={18} color={item.color} />
+                        </View>
+                        <View style={[styles.stepTexts, isRtl && { alignItems: 'flex-end' }]}>
+                          <Text style={[styles.stepTitle, { color: item.color }]}>
+                            {isRtl ? item.titleFa : item.titleEn}
+                          </Text>
+                          <Text style={[styles.stepDesc, isRtl && { textAlign: 'right' }]}>
+                            {isRtl ? item.descFa : item.descEn}
+                          </Text>
+                        </View>
+                      </View>
+                    </React.Fragment>
+                  );
+                })}
+              </View>
             )}
           </ScrollView>
 
@@ -398,9 +386,9 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
                   onOpenWarmUp();
                 }}
               >
-                <Flame size={16} color="#EA580C" />
+                <Flame size={16} color="#FF4D15" />
                 <Text style={styles.warmUpGuideBtnText}>
-                  {isRtl ? '🔥 گرم کردن ۳۰ ثانیه‌ای فک و دهان' : '🔥 30s Vocal & Jaw Warm-up'}
+                  {isRtl ? 'گرم کردن ۳۰ ثانیه‌ای فک و دهان' : '30s Vocal & Jaw Warm-up'}
                 </Text>
               </TouchableOpacity>
             )}
@@ -410,9 +398,9 @@ export const ShadowingGuideModal: React.FC<ShadowingGuideModalProps> = ({
               onPress={onClose}
               activeOpacity={0.85}
             >
-              <Check size={18} color="#FFF" />
+              <Check size={17} color="#FFF" />
               <Text style={styles.confirmBtnText}>
-                {isRtl ? 'متوجه شدم! شروع تمرین 🚀' : 'Got it! Start Practice 🚀'}
+                {isRtl ? 'متوجه شدم! شروع تمرین' : 'Got it! Start Practice'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -575,6 +563,24 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingBottom: 8,
   },
+  groupedStepsCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    overflow: 'hidden',
+  },
+  groupedDivider: {
+    height: 1,
+    backgroundColor: '#EFECE6',
+    marginHorizontal: 14,
+  },
+  groupedStepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+  },
   stepItem: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -618,6 +624,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     backgroundColor: '#FFF0EB',
+    borderWidth: 1,
+    borderColor: '#FFCCBC',
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 11,

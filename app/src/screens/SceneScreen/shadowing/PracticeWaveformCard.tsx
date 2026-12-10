@@ -140,7 +140,7 @@ export const PracticeWaveformCard: React.FC<{
                 activeOpacity={0.85}
               >
                 <Sparkles size={14} color="#FFF" />
-                <Text style={styles.readyPrimaryBtnText}>
+                <Text style={styles.readyPrimaryBtnText} numberOfLines={1} adjustsFontSizeToFit>
                   {rtl ? 'آماده‌ام! شروع تکرار 🚀' : "I'm Ready! Let's Go 🚀"}
                 </Text>
               </TouchableOpacity>
@@ -151,7 +151,7 @@ export const PracticeWaveformCard: React.FC<{
                   activeOpacity={0.85}
                 >
                   <Volume2 size={13} color="#7C3AED" />
-                  <Text style={styles.readyMumbleBtnText}>
+                  <Text style={styles.readyMumbleBtnText} numberOfLines={1} adjustsFontSizeToFit>
                     {rtl ? '🗣️ گرم‌کردن با زمزمه' : '🗣️ Mumble Warm-up'}
                   </Text>
                 </TouchableOpacity>
@@ -726,12 +726,17 @@ const styles = StyleSheet.create({
   },
   readyActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
     marginTop: 4,
   },
   readyPrimaryBtn: {
-    flex: 1.2,
+    flexGrow: 1,
+    flexBasis: '48%',
+    minWidth: 155,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -739,6 +744,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     borderRadius: 12,
     paddingVertical: 10,
+    paddingHorizontal: 14,
     ...SHADOWS.level1,
   },
   readyPrimaryBtnText: {
@@ -747,7 +753,10 @@ const styles = StyleSheet.create({
     color: '#FFF',
   },
   readyMumbleBtn: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '44%',
+    minWidth: 140,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -757,6 +766,7 @@ const styles = StyleSheet.create({
     borderColor: '#DDD6FE',
     borderRadius: 12,
     paddingVertical: 10,
+    paddingHorizontal: 12,
   },
   readyMumbleBtnText: {
     fontFamily: FONT_FAMILY.bold,

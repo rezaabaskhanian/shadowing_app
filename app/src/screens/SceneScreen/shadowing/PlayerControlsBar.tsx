@@ -43,7 +43,7 @@ export const PlayerControlsBar: React.FC<{
   flowMode?: PracticeFlowMode;
 }> = ({
   activeStepIndex,
-  accentColor,
+  accentColor: _accentColor,
   playing,
   actionCommand,
   onStartRecord,

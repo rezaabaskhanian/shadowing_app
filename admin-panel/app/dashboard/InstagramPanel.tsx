@@ -6,11 +6,13 @@ import {
   listInstagramLessons,
   buildCustomInstagramPost,
   listVideoClips,
+  listScenes,
+  getScene,
   startCinematicPoc,
   getCinematicPocStatus,
   updateSetting,
 } from "@/lib/api";
-import type { InstagramLesson, VideoClip, CinematicPocStatus } from "@/lib/types";
+import type { InstagramLesson, VideoClip, CinematicPocStatus, SceneResp } from "@/lib/types";
 
 const DEFAULT_FALLBACK_LESSON: InstagramLesson = {
   id: 1,
@@ -298,6 +300,12 @@ export default function InstagramPanel({
 }) {
   const [lessons, setLessons] = useState<InstagramLesson[]>([DEFAULT_FALLBACK_LESSON]);
   const [videoClips, setVideoClips] = useState<VideoClip[]>([]);
+  const [scenes, setScenes] = useState<SceneResp[]>([]);
+  const [selectedSceneId, setSelectedSceneId] = useState<string>("");
+  const [selectedSceneDetail, setSelectedSceneDetail] = useState<SceneResp | null>(null);
+  const [selectedHotspotId, setSelectedHotspotId] = useState<string>("");
+  const [selectedDialogueIdx, setSelectedDialogueIdx] = useState<number>(0);
+  const [sceneLoading, setSceneLoading] = useState(false);
   const [currentLesson, setCurrentLesson] = useState<InstagramLesson>(DEFAULT_FALLBACK_LESSON);
   const [loading, setLoading] = useState(false);
 
@@ -351,10 +359,11 @@ export default function InstagramPanel({
     let mounted = true;
     async function init() {
       try {
-        const [today, list, clips] = await Promise.all([
+        const [today, list, clips, sceneList] = await Promise.all([
           getInstagramPost(0).catch(() => null),
           listInstagramLessons().catch(() => []),
           listVideoClips().catch(() => []),
+          listScenes().catch(() => []),
         ]);
 
         if (!mounted) return;
@@ -371,6 +380,16 @@ export default function InstagramPanel({
           setVideoClips(clips);
           if (clips.length > 0) {
             setSelectedClipId(clips[0].id);
+          }
+        }
+        if (Array.isArray(sceneList) && sceneList.length > 0) {
+          setScenes(sceneList);
+          setSelectedSceneId(sceneList[0].id);
+          const detail = await getScene(sceneList[0].id).catch(() => null);
+          if (mounted && detail) {
+            setSelectedSceneDetail(detail);
+            const firstHs = detail.hotspots?.[0];
+            if (firstHs) setSelectedHotspotId(firstHs.id);
           }
         }
       } catch (err: any) {
@@ -1913,6 +1932,77 @@ export default function InstagramPanel({
     }
   }
 
+  async function handleSelectSceneForReel(sceneId: string) {
+    setSelectedSceneId(sceneId);
+    setSelectedDialogueIdx(0);
+    setSceneLoading(true);
+    try {
+      const detail = await getScene(sceneId);
+      setSelectedSceneDetail(detail);
+      const firstHs = detail.hotspots?.[0];
+      setSelectedHotspotId(firstHs?.id || "");
+    } catch (err: any) {
+      notify(err?.message || "خطا در دریافت جزئیات صحنه", "err");
+    } finally {
+      setSceneLoading(false);
+    }
+  }
+
+  async function handleApplyHotspotToReel() {
+    const scene = selectedSceneDetail || scenes.find((s) => s.id === selectedSceneId);
+    if (!scene) {
+      notify("لطفاً ابتدا یک صحنه انتخاب کنید.", "err");
+      return;
+    }
+    const hotspots = scene.hotspots || [];
+    const hotspot = hotspots.find((h) => h.id === selectedHotspotId) || hotspots[0];
+    const dialogues = hotspot?.dialogues || [];
+    if (dialogues.length === 0) {
+      notify("این هات‌اسپات هنوز دیالوگی ندارد.", "err");
+      return;
+    }
+
+    const lineA = dialogues[selectedDialogueIdx] || dialogues[0];
+    const lineB = dialogues[selectedDialogueIdx + 1] || dialogues[1] || lineA;
+    const keyWord = lineA.words?.[0]?.word || lineA.phrases?.[0]?.phrase || lineA.original_text;
+    const keyMean = lineA.words?.[0]?.meaning || lineA.phrases?.[0]?.meaning || lineA.translation;
+
+    const draft: InstagramLesson = {
+      id: Date.now(),
+      theme: `صحنه واقعی · ${scene.title}${hotspot?.name ? ` (${hotspot.name})` : ""}`,
+      hook_title: `در «${scene.title}» چی بگی؟ 🎯`,
+      subtitle: `${hotspot?.name ? `${hotspot.name} · ` : ""}این جمله رو تو ۵ ثانیه از حفظ بگو!`,
+      key_phrase: keyWord,
+      phonetic: "",
+      persian_mean: keyMean,
+      dialogue_a: lineA.original_text,
+      dialogue_a_fa: lineA.translation,
+      dialogue_b: lineB.original_text,
+      dialogue_b_fa: lineB.translation,
+      tip: `برگرفته از صحنه‌ی «${scene.title}» (${scene.difficulty || "کاربردی"}) — کل این هات‌اسپات رو با صدای نیتیو و بدون نمره توی اپلیکیشن لینگوفلو تمرین کن.`,
+      app_practice: `تمرین کامل هات‌اسپات «${hotspot?.name || scene.title}» در اپلیکیشن لینگوفلو`,
+      app_cta: "دانلود رایگان اپلیکیشن «لینگوفلو» از لینک بیو",
+      caption: `🎯 در موقعیت «${scene.title}» چی بگی؟\n\n🇬🇧 ${lineA.original_text}\n🇮🇷 ${lineA.translation}\n\n💬 ادامه مکالمه:\n${lineB.original_text}\n↳ ${lineB.translation}\n\n🎙️ کل این هات‌اسپات رو توی اپلیکیشن «لینگوفلو» تمرین و حفظ کن!\n#آموزش_انگلیسی #مکالمه_واقعی #لینگوفلو #شادوئینگ`,
+      reel_caption: `🔥 تو «${scene.title}» گیر افتادی؟ این جمله نجاتت میده!\n\n🇬🇧 ${lineA.original_text}\n🇮🇷 ${lineA.translation}\n\n👇 معنیش رو یادت بود؟ کل مکالمه رو توی اپلیکیشن «لینگوفلو» تمرین کن!\n#ریلز_آموزشی #مکالمه_انگلیسی #لینگوفلو`,
+      hashtags: "#آموزش_انگلیسی #مکالمه_واقعی #لینگوفلو #شادوئینگ",
+    };
+
+    try {
+      const built = await buildCustomInstagramPost(draft).catch(() => draft);
+      setCurrentLesson(built);
+      setLessons((prev) => [built, ...prev]);
+      setMode("reel");
+      setReelTime(0);
+      setIsPlayingReel(false);
+      notify(`محتوای ریلز از صحنه «${scene.title}» آماده شد 🎬`, "ok");
+    } catch {
+      setCurrentLesson(draft);
+      setMode("reel");
+      setReelTime(0);
+      setIsPlayingReel(false);
+    }
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       {/* Top Banner & Mode Switcher */}
@@ -2075,6 +2165,117 @@ export default function InstagramPanel({
           </span>
         </button>
       </div>
+
+      {/* ========================================================= */}
+      {/* SCENE & HOTSPOT REEL BUILDER (Direct from App Content)    */}
+      {/* ========================================================= */}
+      {mode !== "cinematic_poc" && scenes.length > 0 && (
+        <div
+          className="card"
+          style={{
+            padding: 16,
+            borderRadius: 14,
+            border: "1px solid var(--border)",
+            background: "var(--surface-1)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 18 }}>🎬</span>
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>
+                  ساخت مستقیم ریلز و پست از صحنه‌ها و هات‌اسپات‌های اپ
+                </div>
+                <div style={{ fontSize: 12, color: "var(--text-2)" }}>
+                  صحنه و هات‌اسپات واقعی را انتخاب کنید تا متن مکالمه، هوک و کپشن ریلز خودکار پر شود
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn"
+              disabled={sceneLoading}
+              onClick={handleApplyHotspotToReel}
+              style={{
+                background: "linear-gradient(135deg, #FF4D15 0%, #f97316 100%)",
+                color: "#fff",
+                padding: "9px 16px",
+                borderRadius: 10,
+                fontWeight: 700,
+                fontSize: 13,
+                border: "none",
+                cursor: sceneLoading ? "wait" : "pointer",
+              }}
+            >
+              {sceneLoading ? "در حال بارگذاری..." : "⚡ ساخت ریلز از این هات‌اسپات"}
+            </button>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 10,
+            }}
+          >
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
+              <span style={{ color: "var(--text-2)", fontWeight: 600 }}>۱. انتخاب صحنه:</span>
+              <select
+                className="input"
+                value={selectedSceneId}
+                onChange={(e) => handleSelectSceneForReel(e.target.value)}
+              >
+                {scenes.map((sc) => (
+                  <option key={sc.id} value={sc.id}>
+                    {sc.title} ({sc.difficulty})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
+              <span style={{ color: "var(--text-2)", fontWeight: 600 }}>۲. انتخاب هات‌اسپات:</span>
+              <select
+                className="input"
+                value={selectedHotspotId}
+                onChange={(e) => {
+                  setSelectedHotspotId(e.target.value);
+                  setSelectedDialogueIdx(0);
+                }}
+              >
+                {(selectedSceneDetail?.hotspots || []).map((hs, idx) => (
+                  <option key={hs.id} value={hs.id}>
+                    {idx + 1}. {hs.name || `Hotspot ${idx + 1}`} ({hs.dialogues?.length || 0} جمله)
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, fontSize: 12 }}>
+              <span style={{ color: "var(--text-2)", fontWeight: 600 }}>۳. جمله‌ی کانونی ریلز:</span>
+              <select
+                className="input"
+                value={selectedDialogueIdx}
+                onChange={(e) => setSelectedDialogueIdx(Number(e.target.value))}
+              >
+                {(
+                  selectedSceneDetail?.hotspots?.find((h) => h.id === selectedHotspotId)?.dialogues ||
+                  selectedSceneDetail?.hotspots?.[0]?.dialogues ||
+                  []
+                ).map((dlg, idx) => (
+                  <option key={dlg.id || idx} value={idx}>
+                    {idx + 1}. {dlg.original_text.slice(0, 48)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+      )}
 
       {/* ========================================================= */}
       {/* MODE 1: CAROUSEL STUDIO (1080x1080)                       */}

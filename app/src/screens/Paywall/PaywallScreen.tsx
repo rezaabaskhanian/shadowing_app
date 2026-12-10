@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   textRight: { textAlign: 'right' },
   screen: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   content: {
     paddingHorizontal: 20,
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   planCardActive: {
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
     borderWidth: 1.5,
     backgroundColor: '#FFFDF9',
   },
@@ -383,13 +383,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioActive: {
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   planInfo: {
     flex: 1,
@@ -401,12 +401,12 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   planName: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
   },
   planNameActive: {
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   planSub: {
     color: '#9AA0AC',
@@ -494,12 +494,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FF6422',
-    borderRadius: 18,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
     height: 54,
     paddingHorizontal: 28,
     marginTop: 4,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

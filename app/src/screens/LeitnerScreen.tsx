@@ -208,7 +208,7 @@ export const LeitnerScreen = () => {
 
             {!revealed ? (
               <TouchableOpacity style={styles.revealBtn} onPress={() => setRevealed(true)} activeOpacity={0.85}>
-                <Eye color={COLORS.text} size={18} />
+                <Eye color="#FFFFFF" size={18} />
                 <Text style={styles.revealText}>{t('leitnerShowAnswer')}</Text>
               </TouchableOpacity>
             ) : (
@@ -384,14 +384,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 54,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: '#E8E1D3',
-    backgroundColor: '#F3EFE6',
+    height: 52,
+    borderRadius: 999,
+    backgroundColor: '#181615',
     marginTop: 18,
   },
-  revealText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: COLORS.text },
+  revealText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#FFFFFF' },
   backWord: { fontFamily: FONT_FAMILY.bold, fontSize: 16, color: COLORS.textSecondary, marginBottom: 8, textAlign: 'center' },
   screen: { flex: 1, backgroundColor: '#F9F7F4' },
   scrollContent: {
@@ -437,14 +435,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 4,
     marginBottom: 18,
-    backgroundColor: '#F3EFE6',
-    borderRadius: 18,
+    backgroundColor: '#EFECE6',
+    borderRadius: 999,
     padding: 4,
   },
   filterTab: {
     flex: 1,
-    height: 38,
-    borderRadius: 14,
+    height: 36,
+    borderRadius: 999,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -456,8 +454,8 @@ const styles = StyleSheet.create({
   },
   filterTabActive: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -465,8 +463,8 @@ const styles = StyleSheet.create({
   },
   filterTabActiveGreen: {
     backgroundColor: '#FFFFFF',
-    borderColor: '#F0EBE3',
-    shadowColor: '#1A1D26',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -556,11 +554,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderRadius: 26,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },

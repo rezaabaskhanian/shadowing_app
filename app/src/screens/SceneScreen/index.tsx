@@ -20,7 +20,7 @@ import { useToast } from '../../data/ToastContext';
 import { usePracticeSettings } from '../../data/PracticeSettingsContext';
 import { saveRecording, listRecordings } from '../../services/RecordingsService';
 import { evaluateRecording, type EvaluationResult } from '../../api/shadowing';
-import { SceneLockedError, isSceneLockedError, is4000WordsItem } from '../../api/scenes';
+import { isSceneLockedError, is4000WordsItem } from '../../api/scenes';
 import { getUserStreak, recordDialogueProgress } from '../../api/progress';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../data/AuthContext';
@@ -29,8 +29,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SceneIntroScreen } from './SceneIntroScreen';
 import { SceneCameraHero } from './SceneCameraHero';
 import { SceneExploreMode } from './SceneExploreMode';
-import { ShadowingPracticePanel, PlayerControlsBar, PinnedCurrentLine, VocalWarmUpModal, PracticeSettingsModal } from './shadowing';
+import { ShadowingPracticePanel, PlayerControlsBar, VocalWarmUpModal, PracticeSettingsModal } from './shadowing';
 import { ShadowingGuideModal } from './shadowing/ShadowingGuideModal';
+import { FullSceneSelfCheckModal } from '../../components/FullSceneSelfCheckModal';
 import { DialogueSentenceContent } from './shadowing/DialogueSentenceContent';
 import { STEP_ACCENT_COLOR, STEP_ACCENT_LIGHT_COLOR } from './shadowing/StepTabs';
 import { playbackReducer, initialPlaybackState, isAutoStep as stepIsAuto } from './playbackReducer';
@@ -38,13 +39,6 @@ import { track } from '../../services/analytics';
 import { getPodcasts } from '../../api/podcasts';
 import { prefetchAudio, type PrefetchProgress } from '../../services/audio/audioCache';
 import { markTodayChallengeCompleted } from '../CurriculumMap/ShadowingChallengeModal';
-
-// امتیازهای پایان جلسه وقتی کاربر هیچ ضبطی نکرده باشد. اگر ضبطی ارزیابی شده
-// باشد، میانگین نمره‌های واقعی جایشان می‌نشیند.
-const SESSION_SCORE = 85;
-const SESSION_PRONUNCIATION = 80;
-const SESSION_FLUENCY = 92;
-const SESSION_RHYTHM = 83;
 
 // AUTO_REPEAT_STEPS در playbackReducer تعریف شده تا خودِ reducer هم بداند
 // کدام مرحله با تعویضِ مرحله باید پخش را شروع کند و کدام نه:
@@ -353,6 +347,7 @@ export const SceneScreen = () => {
   // مرحله‌هایی که کاربر تا آخر رفته (دورهای پیشنهادی را کامل کرده یا خودش
   // اعلام پایان کرده). فقط برای نشان‌دادن تیک روی تب است، نه قفل‌کردن مسیر.
   const [completedSteps, setCompletedSteps] = useState<number[]>([]);
+  const [hotspotSelfCheckOpen, setHotspotSelfCheckOpen] = useState(false);
 
   // آیا مرحله‌ی فعلی دور خودکار دارد یا دست خود کاربر است.
   const isAutoStep = stepIsAuto(activeStepIndex);
@@ -392,18 +387,6 @@ export const SceneScreen = () => {
     () => Object.keys(recordings).map(Number),
     [recordings]
   );
-
-  // اولین جمله‌ای که هنوز ضبط ندارد. در مرحله‌ی مقایسه هیچ جمله‌ای از این
-  // اندیس به بعد قابل‌دسترس نیست — حتی اگر خودش جدا ضبط شده باشد (مثلاً ۳ و
-  // ۵ ضبط شده‌اند ولی ۴ نه)؛ وگرنه پرشِ ناپیوسته معنیِ «مقایسه‌ی کامل مسیر
-  // خودت» را زیر سؤال می‌برد. اگر همه‌چیز ضبط شده باشد برابر طول لیست است،
-  // یعنی هیچ محدودیتی نمی‌ماند.
-  const firstUnrecordedLineIndex = useMemo(() => {
-    for (let i = 0; i < dialogueItems.length; i++) {
-      if (!recordings[i]) return i;
-    }
-    return dialogueItems.length;
-  }, [recordings, dialogueItems]);
 
   // برچسب کوتاه هر جمله برای لیست؛ خودِ متن‌ها ممکن است بلند باشند و لیست را
   // شلوغ کنند، پس در همان‌جا کوتاه می‌شوند.
@@ -511,7 +494,7 @@ export const SceneScreen = () => {
   const [shadowPromptState, setShadowPromptState] = useState<
     'idle' | 'waiting_ready' | 'mumbling' | 'countdown' | 'recording' | 'feedback'
   >('idle');
-  const [hasConfirmedReady, setHasConfirmedReady] = useState<boolean>(false);
+  const [, setHasConfirmedReady] = useState<boolean>(false);
   const [countdownNum, setCountdownNum] = useState<number>(3);
   const countdownTimerRef = useRef<any>(null);
   const feedbackTimerRef = useRef<any>(null);
@@ -792,6 +775,7 @@ export const SceneScreen = () => {
     playDialogueAt,
     goToNextStep,
     flowMode,
+    activeStepIndex,
   ]);
 
   const handlePrevDialogue = useCallback(() => {
@@ -963,6 +947,10 @@ export const SceneScreen = () => {
       scenario?.title,
       currentDialogue.dialogue,
       scoreLine,
+      activeStepIndex,
+      dialogueItems.length,
+      flowMode,
+      playDialogueAt,
     ]
   );
 
@@ -1650,6 +1638,20 @@ export const SceneScreen = () => {
         >
           <View style={styles.dragHandle} />
 
+          {isShadowingMode && !jumpInOpen && dialogueItems.length > 0 && (
+            <TouchableOpacity
+              activeOpacity={0.82}
+              style={styles.hotspotSelfCheckBar}
+              onPress={() => setHotspotSelfCheckOpen(true)}
+            >
+              <Text style={styles.hotspotSelfCheckText}>
+                {language === 'fa'
+                  ? `حفظ کل هات‌اسپات ${activeHotspotIndex + 1} (بدون نمره)`
+                  : `Memorize Spot ${activeHotspotIndex + 1} (No Score)`}
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* موقتاً غیرفعال شده: دکمه ورود به صحنه و مشارکت زنده با AI
           {dialogueItems.length > 0 && !jumpInOpen && (
             <TouchableOpacity
@@ -1851,6 +1853,38 @@ export const SceneScreen = () => {
         onOpenGuide={handleOpenGuide}
         onOpenWarmUp={() => setWarmUpVisible(true)}
       />
+
+      <FullSceneSelfCheckModal
+        visible={hotspotSelfCheckOpen}
+        onClose={() => setHotspotSelfCheckOpen(false)}
+        title={scenario?.title}
+        lines={dialogueItems.map((d, idx) => ({
+          id: d.id || String(idx),
+          speaker: d.speaker,
+          english: d.dialogue,
+          persian: d.translation,
+          audioUrl: d.audioUrl,
+        }))}
+        hotspots={sceneHotspots
+          .map((hs, idx) => ({
+            id: hs.id || String(idx),
+            title:
+              hs.speaker ||
+              (language === 'fa' ? `هات‌اسپات ${idx + 1}` : `Spot ${idx + 1}`),
+            lines: dialogueItems
+              .filter((d) => d.hotspotId === hs.id)
+              .map((d, li) => ({
+                id: d.id || `${hs.id}-${li}`,
+                speaker: d.speaker,
+                english: d.dialogue,
+                persian: d.translation,
+                audioUrl: d.audioUrl,
+              })),
+          }))
+          .filter((g) => g.lines.length > 0)}
+        initialHotspotIndex={activeHotspotIndex}
+        rtl={language === 'fa'}
+      />
     </View>
   );
 };
@@ -1927,5 +1961,18 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12,
     color: COLORS.primary,
+  },
+  hotspotSelfCheckBar: {
+    alignSelf: 'center',
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginBottom: 8,
+  },
+  hotspotSelfCheckText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#0E7C5B',
   },
 });

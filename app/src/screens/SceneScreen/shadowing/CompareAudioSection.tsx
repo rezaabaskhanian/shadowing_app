@@ -1,11 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Play, Sparkles } from 'lucide-react-native';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Sparkles } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { EvaluationResult } from '../../../api/shadowing';
-import { WaveBars } from './WaveBars';
 import { PronunciationFeedback } from './PronunciationFeedback';
 
 /**

@@ -16,15 +16,12 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BookOpen,
-  ChevronDown,
-  ChevronUp,
   Clapperboard,
   Clock,
   Film,
   Flame,
   Globe,
   Headphones,
-  LayoutGrid,
   Menu,
   Mic,
   PenLine,
@@ -176,7 +173,6 @@ export const HomeScreen = () => {
   const [coachAdvice, setCoachAdvice] = React.useState<CoachAdvice | null>(null);
   const [coachModalVisible, setCoachModalVisible] = React.useState(false);
   const [coachFirstVisit, setCoachFirstVisit] = React.useState(false);
-  const [toolsExpanded, setToolsExpanded] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -681,11 +677,11 @@ export const HomeScreen = () => {
     }),
   };
 
-  // مسیری که کاربر شروع کرده؛ وگرنه مسیر سطح خودش (یا اولین مسیر) به‌عنوان دعوت.
+  // اولویت با مسیرِ هم‌سطح با سطح فعلی کاربر؛ وگرنه مسیرِ شروع‌شده‌ی قبلی.
   const pathList = paths ?? [];
   const homePath =
-    pathList.find((p) => p.started) ||
     pathList.find((p) => p.level === myLevel?.scene_level) ||
+    pathList.find((p) => p.started) ||
     pathList.find((p) => p.level === 'starter') ||
     pathList[0];
   const pathLevels = pathList.map((p) => p.level);
@@ -1088,54 +1084,23 @@ export const HomeScreen = () => {
           />
         )}
 
-        {/* 5. ابزارهای بیشتر و کتابخانه: پیش‌فرض بسته تا صفحه اول خلوت و متمرکز بماند */}
-        <TouchableOpacity
-          style={[styles.moreToolsToggle, rtl && styles.rowReverse]}
-          activeOpacity={0.85}
-          onPress={() => setToolsExpanded((v) => !v)}
-        >
-          <View style={[styles.moreToolsLeft, rtl && styles.rowReverse]}>
-            <View style={styles.moreToolsIconBox}>
-              <LayoutGrid size={18} color={COLORS.primary} />
-            </View>
-            <View style={rtl ? styles.alignEnd : styles.alignStart}>
-              <Text style={styles.moreToolsTitle}>
-                {rtl ? 'کتابخانه و ابزارهای بیشتر' : 'Library & More Tools'}
-              </Text>
-              <Text style={styles.moreToolsSub}>
-                {rtl
-                  ? 'پادکست، داستان، ۴۰۰۰ واژه، لایتنر، ویدیو و مکالمه'
-                  : 'Podcasts, stories, 4000 words, Leitner & more'}
-              </Text>
-            </View>
-          </View>
-          {toolsExpanded ? (
-            <ChevronUp size={18} color={COLORS.textSecondary} />
-          ) : (
-            <ChevronDown size={18} color={COLORS.textSecondary} />
-          )}
-        </TouchableOpacity>
-
-        {toolsExpanded && (
-          <>
-            <HomeQuickAccess
-              onOpenShadowing={() => navigation.navigate('CurriculumMap')}
-              onOpenVocabulary={() => navigation.navigate('Leitner')}
-              onOpenPractice={() => navigation.navigate('LanguageHabit')}
-              onOpenProgress={() => setXpInfoVisible(true)}
-              rtl={rtl}
-            />
-            <HomeExploreCard
-              onOpenPodcasts={() => navigation.navigate('PodcastList')}
-              onOpenStories={() => navigation.navigate('StoryList')}
-              onOpenVideos={() => navigation.navigate('VideoClipList')}
-              onOpenSongs={() => navigation.navigate('SongList')}
-              onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
-              onOpenAll={() => setDrawerVisible(true)}
-              rtl={rtl}
-            />
-          </>
-        )}
+        {/* 5. ابزارهای هوشمند یادگیری و کتابخانه جامع انگلیسی */}
+        <HomeQuickAccess
+          onOpenShadowing={() => navigation.navigate('CurriculumMap')}
+          onOpenVocabulary={() => navigation.navigate('Leitner')}
+          onOpenPractice={() => navigation.navigate('LanguageHabit')}
+          onOpenProgress={() => setXpInfoVisible(true)}
+          rtl={rtl}
+        />
+        <HomeExploreCard
+          onOpenPodcasts={() => navigation.navigate('PodcastList')}
+          onOpenStories={() => navigation.navigate('StoryList')}
+          onOpenVideos={() => navigation.navigate('VideoClipList')}
+          onOpenSongs={() => navigation.navigate('SongList')}
+          onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
+          onOpenAll={() => setDrawerVisible(true)}
+          rtl={rtl}
+        />
       </ScrollView>
 
       <PathStartSheet

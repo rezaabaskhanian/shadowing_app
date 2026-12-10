@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Dimensions,
   Modal,
   ScrollView,
   StyleSheet,
@@ -10,25 +9,16 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  Award,
-  Calendar,
   Check,
-  ChevronLeft,
-  ChevronRight,
-  EyeOff,
   Flame,
-  Headphones,
-  Lock,
   Play,
   RotateCcw,
   Sparkles,
   Trophy,
-  Volume2,
   X,
   Zap,
 } from 'lucide-react-native';
 
-import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 

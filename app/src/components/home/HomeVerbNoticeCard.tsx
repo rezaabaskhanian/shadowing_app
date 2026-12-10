@@ -9,7 +9,7 @@ import {
   TrendingUp,
 } from 'lucide-react-native';
 import { type VerbPending } from '../../api/verbs';
-import { COLORS, SPACING } from '../../theme/colors';
+import { SPACING } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 
@@ -99,48 +99,56 @@ export const HomeRetestNoticeCard: React.FC<HomeRetestNoticeCardProps> = ({
   onPress,
   rtl,
 }) => {
-  const ChevronIcon = rtl ? ChevronLeft : ChevronRight;
-
   return (
     <TouchableOpacity
-      style={[styles.card, { borderColor: '#E0EEFE' }]}
+      style={[styles.card, { borderColor: '#EFECE6', borderRadius: 24, shadowColor: '#181615' }]}
       onPress={onPress}
       activeOpacity={0.9}
     >
       <View style={[styles.topRow, rtl && styles.rowReverse]}>
-        <View style={[styles.badgePill, { backgroundColor: '#EFF6FF' }, rtl && styles.rowReverse]}>
-          <TrendingUp size={12} color="#2563EB" strokeWidth={2.4} />
-          <Text style={[styles.badgeText, { color: '#2563EB' }]}>
+        <View style={[styles.badgePill, { backgroundColor: '#FFF0EB', borderRadius: 999 }, rtl && styles.rowReverse]}>
+          <TrendingUp size={12} color="#FF4D15" strokeWidth={2.4} />
+          <Text style={[styles.badgeText, { color: '#FF4D15' }]}>
             {rtl ? 'ارزیابی رشد گفتاری' : 'Progress Retest'}
           </Text>
         </View>
+        <Text style={{ fontFamily: FONT_FAMILY.medium, fontSize: 11, color: '#6B6560' }}>
+          {rtl ? '۲۸ روز گذشته' : '28 days ago'}
+        </Text>
       </View>
 
       <View style={[styles.mainRow, rtl && styles.rowReverse]}>
-        <View style={[styles.iconCircle, { backgroundColor: '#EFF6FF' }]}>
-          <TrendingUp size={22} color="#2563EB" strokeWidth={2.2} />
+        <View style={[styles.iconCircle, { backgroundColor: '#E9F7F1' }]}>
+          <TrendingUp size={22} color="#0E7C5B" strokeWidth={2.2} />
         </View>
 
         <View style={[styles.textCol, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-          <Text style={[styles.title, { textAlign: rtl ? 'right' : 'left' }]}>
+          <Text style={[styles.title, { color: '#181615', textAlign: rtl ? 'right' : 'left' }]}>
             {rtl ? 'زمان سنجش مجدد سطح گفتاری شماست' : 'Time for a Speaking Retest'}
           </Text>
-          <Text style={[styles.subtitle, { textAlign: rtl ? 'right' : 'left' }]}>
+          <Text style={[styles.subtitle, { color: '#6B6560', textAlign: rtl ? 'right' : 'left' }]}>
             {rtl
-              ? '۲۸ روز از آخرین آزمون گذشته است؛ مهارت گفتاری خود را دوباره بسنجید.'
-              : '28 days since your last test; measure your speaking improvements.'}
+              ? 'مهارت گفتاری خود را پس از یک ماه تمرین دوباره بسنجید.'
+              : 'Measure your speaking improvements after a month of practice.'}
           </Text>
         </View>
       </View>
 
-      <View style={[styles.footerRow, rtl && styles.rowReverse]}>
-        <View style={[styles.actionBtn, { backgroundColor: '#EFF6FF' }, rtl && styles.rowReverse]}>
-          <Play size={11} color="#2563EB" fill="#2563EB" />
-          <Text style={[styles.actionBtnText, { color: '#2563EB' }]}>
-            {rtl ? 'شروع تست مجدد' : 'Start Retest'}
-          </Text>
-          <ChevronIcon size={13} color="#2563EB" strokeWidth={2.4} />
-        </View>
+      <View
+        style={{
+          flexDirection: rtl ? 'row-reverse' : 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          backgroundColor: '#FF4D15',
+          borderRadius: 999,
+          height: 46,
+        }}
+      >
+        <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
+        <Text style={{ fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#FFFFFF' }}>
+          {rtl ? 'شروع تست مجدد' : 'Start Retest'}
+        </Text>
       </View>
     </TouchableOpacity>
   );

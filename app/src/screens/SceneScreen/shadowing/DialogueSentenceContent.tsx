@@ -24,6 +24,7 @@ export const DialogueSentenceContent: React.FC<{
   recordingPositionSeconds?: number;
   /** برای جای‌گیری داخل حباب کوچکِ بالای شخصیت. */
   compact?: boolean;
+  onPressWord?: (word: string) => void;
 }> = ({
   activeStepIndex,
   currentDialogue,
@@ -32,6 +33,7 @@ export const DialogueSentenceContent: React.FC<{
   evaluation,
   recordingPositionSeconds,
   compact,
+  onPressWord,
 }) => {
   const { showProsodyGuide } = usePracticeSettings();
 
@@ -71,6 +73,7 @@ export const DialogueSentenceContent: React.FC<{
       wordTimings={currentDialogue.wordTimings}
       currentTimeSeconds={masterPositionSeconds}
       compact={compact}
+      onPressWord={onPressWord}
     />
   );
 };

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Dimensions, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Crown, Flame, Lock, Play, Trophy, Zap } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Flame, Lock, Play, Trophy, Zap } from 'lucide-react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { COLORS, hexToRgba } from '../../theme/colors';

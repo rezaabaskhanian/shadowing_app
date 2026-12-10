@@ -22,6 +22,9 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clapperboard,
+  FlaskConical,
+  Layers,
   Lightbulb,
   Mic,
   Pause,
@@ -40,6 +43,7 @@ import { useScenes } from '../../data/ScenesContext';
 import { absUrl } from '../../api/config';
 import { markDailyFlowStep } from '../../data/dailyFlow';
 import { WordDictionaryModal } from '../../components/WordDictionaryModal';
+import { FullSceneSelfCheckModal } from '../../components/FullSceneSelfCheckModal';
 import { is4000WordsItem } from '../../api/scenes';
 import {
   expandScenarioToDialogueItems,
@@ -133,6 +137,7 @@ export const LanguageLabScreen: React.FC = () => {
   const [pauseSpeed, setPauseSpeed] = useState<PauseSpeed>('medium');
   const [autoRunning, setAutoRunning] = useState(false);
   const [lookupWord, setLookupWord] = useState<string | null>(null);
+  const [selfCheckOpen, setSelfCheckOpen] = useState(false);
 
   const runTokenRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -438,7 +443,20 @@ export const LanguageLabScreen: React.FC = () => {
           </TouchableOpacity>
           <View style={[styles.headerTextCol, rtl && styles.alignEnd]}>
             <Text style={styles.headerTitle}>{t('languageLabTitle')}</Text>
-            <Text style={styles.headerSub}>{t('languageLabSub')}</Text>
+            <Text style={styles.headerSub}>
+              {activeTab === 'scenes'
+                ? rtl
+                  ? 'تکرار پله‌به‌پله از دل صحنه‌های واقعی'
+                  : 'Step-by-step drills from real scenes'
+                : t('languageLabSub')}
+            </Text>
+          </View>
+          <View style={styles.headerBadgeCircle}>
+            {activeTab === 'scenes' ? (
+              <Clapperboard color="#FF4D15" size={18} />
+            ) : (
+              <FlaskConical color="#FF4D15" size={18} />
+            )}
           </View>
         </View>
 
@@ -531,6 +549,17 @@ export const LanguageLabScreen: React.FC = () => {
             </>
           ) : (
             <>
+              <View style={[styles.sceneIntroBanner, rtl && styles.rowReverse]}>
+                <View style={styles.sceneIntroIconCircle}>
+                  <Sparkles color="#0E7C5B" size={18} />
+                </View>
+                <Text style={[styles.sceneIntroText, { textAlign: rtl ? 'right' : 'left' }]}>
+                  {rtl
+                    ? 'جملات طولانی هر صحنه شادوئینگ را قبل از تمرین اصلی، پله‌به‌پله در دهان بچرخان.'
+                    : 'Practice long lines from real scenes step by step before full shadowing.'}
+                </Text>
+              </View>
+
               <View style={[styles.searchBox, rtl && styles.rowReverse]}>
                 <Search color={COLORS.muted} size={17} />
                 <TextInput
@@ -550,6 +579,8 @@ export const LanguageLabScreen: React.FC = () => {
               {regularScenes.slice(0, 60).map((sc) => {
                 const lvl = (sc.level || 'beginner').toLowerCase() as LabLevel;
                 const badge = LEVEL_BADGE[lvl] || LEVEL_BADGE.beginner;
+                const isSoftCoral = lvl === 'starter' || lvl === 'beginner';
+                const linesCount = sc.sentencesCount || 0;
                 const imgSource =
                   typeof sc.imageUri === 'string' && sc.imageUri.trim().length > 0
                     ? { uri: absUrl(sc.imageUri) }
@@ -571,29 +602,45 @@ export const LanguageLabScreen: React.FC = () => {
                           <Text style={styles.packEmoji}>🎬</Text>
                         </View>
                       )}
-                      <View style={[styles.packBody, rtl && styles.alignEnd]}>
-                        <View style={[styles.packTitleRow, rtl && styles.rowReverse]}>
-                          <Text style={[styles.packTitle, { flexShrink: 1 }]} numberOfLines={1}>
-                            {sc.title}
-                          </Text>
-                          <View style={[styles.levelPill, { backgroundColor: badge.bg }]}>
-                            <Text style={styles.levelPillText}>{t(badge.labelKey)}</Text>
-                          </View>
-                        </View>
-                        {!!sc.description && (
-                          <Text
-                            style={[styles.packSubtitle, { textAlign: rtl ? 'right' : 'left' }]}
-                            numberOfLines={2}
+                      <View style={[styles.packBody, { gap: 6 }]}>
+                        <View style={[styles.sceneMetaRow, rtl && styles.rowReverse]}>
+                          <View
+                            style={[
+                              styles.sceneLevelPill,
+                              { backgroundColor: isSoftCoral ? '#FFF0EB' : '#E9F7F1' },
+                            ]}
                           >
-                            {sc.description}
+                            <Text
+                              style={[
+                                styles.sceneLevelPillText,
+                                { color: isSoftCoral ? '#FF4D15' : '#0E7C5B' },
+                              ]}
+                            >
+                              {t(badge.labelKey)}
+                            </Text>
+                          </View>
+                          {linesCount > 0 && (
+                            <Text style={styles.sceneLineCount}>
+                              {rtl ? `${linesCount} جمله` : `${linesCount} lines`}
+                            </Text>
+                          )}
+                        </View>
+
+                        <Text style={styles.packTitle} numberOfLines={1}>
+                          {sc.title}
+                        </Text>
+
+                        <View style={[styles.sceneActionRow, rtl && styles.rowReverse]}>
+                          <Text style={styles.sceneStartText}>
+                            {rtl ? 'شروع تمرین پله‌ای' : 'Start pyramid drill'}
                           </Text>
-                        )}
+                          {rtl ? (
+                            <ChevronLeft color="#6B6560" size={16} />
+                          ) : (
+                            <ChevronRight color="#6B6560" size={16} />
+                          )}
+                        </View>
                       </View>
-                      {rtl ? (
-                        <ChevronLeft color={COLORS.muted} size={20} />
-                      ) : (
-                        <ChevronRight color={COLORS.muted} size={20} />
-                      )}
                     </View>
                   </TouchableOpacity>
                 );
@@ -671,6 +718,20 @@ export const LanguageLabScreen: React.FC = () => {
         <View style={styles.masteredBadgeWrap}>
           {isMastered && <CheckCircle2 color={COLORS.success} size={20} />}
         </View>
+        <TouchableOpacity
+          style={styles.selfCheckPill}
+          onPress={() => {
+            stopPlayback();
+            setAutoRunning(false);
+            setSelfCheckOpen(true);
+          }}
+          activeOpacity={0.8}
+        >
+          <Layers size={14} color="#0E7C5B" />
+          <Text style={styles.selfCheckPillText}>
+            {rtl ? 'گفتن کل صحنه' : 'Self-Check'}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Pause Speed Selector */}
@@ -812,7 +873,7 @@ export const LanguageLabScreen: React.FC = () => {
           </View>
         )}
 
-        {/* Controls */}
+        {/* Dark #181615 Controls Dock */}
         <View style={styles.controlsWrap}>
           <TouchableOpacity
             style={styles.primaryBtn}
@@ -820,9 +881,9 @@ export const LanguageLabScreen: React.FC = () => {
             activeOpacity={0.85}
           >
             {autoRunning ? (
-              <Pause color={COLORS.white} size={20} />
+              <Pause color="#FFFFFF" size={18} />
             ) : (
-              <Play color={COLORS.white} size={20} fill={COLORS.white} />
+              <Play color="#FFFFFF" size={18} fill="#FFFFFF" />
             )}
             <Text style={styles.primaryBtnText}>
               {autoRunning
@@ -843,7 +904,7 @@ export const LanguageLabScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.smallBtn} onPress={handleReplayStep}>
-              <RotateCcw color={COLORS.text} size={15} />
+              <RotateCcw color="#FFFFFF" size={14} />
               <Text style={styles.smallBtnText}>{t('labReplayStep')}</Text>
             </TouchableOpacity>
 
@@ -860,6 +921,18 @@ export const LanguageLabScreen: React.FC = () => {
         defaultShowPersian={selectedPack.level === 'starter' || selectedPack.level === 'beginner'}
         rtl={rtl}
         onClose={() => setLookupWord(null)}
+      />
+
+      <FullSceneSelfCheckModal
+        visible={selfCheckOpen}
+        onClose={() => setSelfCheckOpen(false)}
+        title={rtl ? selectedPack.titleFa : selectedPack.titleEn}
+        lines={selectedPack.sentences.map((s) => ({
+          id: s.id,
+          english: s.steps.length > 0 ? s.steps[s.steps.length - 1].text : '',
+          persian: s.translationFa,
+        }))}
+        rtl={rtl}
       />
     </View>
   );
@@ -891,7 +964,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E8ECF2',
+    borderColor: '#EFECE6',
+  },
+  selfCheckPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  selfCheckPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#0E7C5B',
   },
   headerTextCol: {
     flex: 1,
@@ -912,10 +999,10 @@ const styles = StyleSheet.create({
   },
   heroCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E8ECF2',
+    borderColor: '#EFECE6',
     marginBottom: 4,
   },
   heroTopRow: {
@@ -949,12 +1036,75 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.primary,
     borderRadius: 99,
   },
+  headerBadgeCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFF0EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sceneIntroBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 14,
+  },
+  sceneIntroIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#E9F7F1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sceneIntroText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12.5,
+    lineHeight: 20,
+    color: '#6B6560',
+  },
+  sceneMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  sceneLevelPill: {
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  sceneLevelPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+  },
+  sceneLineCount: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#6B6560',
+  },
+  sceneActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sceneStartText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
   packCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E8ECF2',
+    borderColor: '#EFECE6',
   },
   packRow: {
     flexDirection: 'row',
@@ -1115,16 +1265,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
+    borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderWidth: 1,
-    borderColor: '#E8ECF2',
+    borderColor: '#EFECE6',
   },
   stepCardActive: {
-    borderColor: COLORS.primary,
+    borderColor: '#FF4D15',
     borderWidth: 1.5,
-    backgroundColor: '#FFFDFB',
+    backgroundColor: '#FFFFFF',
   },
   stepCardPast: {
     backgroundColor: '#F7FBF8',
@@ -1134,15 +1284,15 @@ const styles = StyleSheet.create({
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#F0ECE4',
+    backgroundColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepBadgeActive: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#FF4D15',
   },
   stepBadgePast: {
-    backgroundColor: COLORS.success,
+    backgroundColor: '#0E7C5B',
   },
   stepBadgeNum: {
     fontFamily: FONT_FAMILY.bold,
@@ -1170,51 +1320,54 @@ const styles = StyleSheet.create({
   },
   translationBox: {
     backgroundColor: COLORS.white,
-    borderRadius: 16,
-    padding: 14,
+    borderRadius: 22,
+    padding: 15,
     borderWidth: 1,
-    borderColor: '#E8ECF2',
+    borderColor: '#EFECE6',
     gap: 10,
   },
   translationFa: {
-    fontFamily: FONT_FAMILY.semiBold,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
-    color: COLORS.text,
+    color: '#181615',
     textAlign: 'right',
     lineHeight: 22,
   },
   tipRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 6,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: '#EFECE6',
+    gap: 8,
+    backgroundColor: '#F5F2EC',
+    borderRadius: 14,
+    padding: 11,
   },
   tipText: {
     flex: 1,
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12.5,
-    color: COLORS.textSecondary,
+    color: '#6B6560',
     lineHeight: 19,
   },
   controlsWrap: {
-    gap: 10,
-    marginTop: 4,
+    backgroundColor: '#181615',
+    borderRadius: 24,
+    padding: 10,
+    gap: 8,
+    marginTop: 6,
   },
   primaryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primary,
-    borderRadius: 16,
-    paddingVertical: 15,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
+    height: 48,
   },
   primaryBtnText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 15,
-    color: COLORS.white,
+    fontSize: 14.5,
+    color: '#FFFFFF',
   },
   secondaryRow: {
     flexDirection: 'row',
@@ -1226,20 +1379,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: '#E8ECF2',
+    gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 999,
+    paddingVertical: 10,
   },
   smallBtnDisabled: {
-    opacity: 0.45,
+    opacity: 0.4,
   },
   smallBtnText: {
     fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 13,
-    color: COLORS.text,
+    fontSize: 12.5,
+    color: '#FFFFFF',
   },
   centerContainer: {
     justifyContent: 'center',
@@ -1290,29 +1441,31 @@ const styles = StyleSheet.create({
   },
   tabRow: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 12,
+    backgroundColor: '#EFECE6',
+    borderRadius: 999,
+    padding: 4,
+    gap: 4,
+    marginBottom: 14,
   },
   tabBtn: {
     flex: 1,
     paddingVertical: 10,
-    borderRadius: 14,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: '#E8ECF2',
+    borderRadius: 999,
+    backgroundColor: 'transparent',
     alignItems: 'center',
+    justifyContent: 'center',
   },
   tabBtnActive: {
-    backgroundColor: '#FFF0E8',
-    borderColor: COLORS.primary,
+    backgroundColor: '#181615',
   },
   tabBtnText: {
-    fontFamily: FONT_FAMILY.semiBold,
+    fontFamily: FONT_FAMILY.medium,
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: '#6B6560',
   },
   tabBtnTextActive: {
-    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.bold,
+    color: '#FFFFFF',
   },
   searchBox: {
     flexDirection: 'row',
@@ -1333,9 +1486,9 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   sceneThumb: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
+    width: 70,
+    height: 70,
+    borderRadius: 16,
     backgroundColor: '#F0ECE4',
   },
   wordTapSection: {
@@ -1355,14 +1508,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   wordTapChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    backgroundColor: '#F4EFE8',
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#EFECE6',
   },
   wordTapChipText: {
-    fontFamily: FONT_FAMILY.semiBold,
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 12.5,
-    color: COLORS.text,
+    color: '#181615',
   },
 });

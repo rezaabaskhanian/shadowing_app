@@ -27,8 +27,8 @@ import {
   X,
 } from 'lucide-react-native';
 
-import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
-import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
+import { COLORS, SPACING, hexToRgba } from '../../theme/colors';
+import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { absUrl } from '../../api/config';
 import { getPodcasts, getPodcastSeriesList, atOrBelowLevel, type Podcast, type PodcastSeries } from '../../api/podcasts';
@@ -306,7 +306,7 @@ export const PodcastListScreen: React.FC = () => {
         </TouchableOpacity>
       );
     },
-    [isSubscribed, savedProgress, rtl, t, navigation, ChevronIcon]
+    [isSubscribed, savedProgress, listenedIds, rtl, t, navigation, ChevronIcon]
   );
 
   const renderSeriesCard = useCallback(
@@ -570,11 +570,11 @@ const styles = StyleSheet.create({
     height: 40,
     borderRadius: 20,
     backgroundColor: COLORS.white,
-    borderWidth: 1.5,
-    borderColor: '#F0EBE3',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#2C2014',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 6,
     elevation: 2,
@@ -626,22 +626,22 @@ const styles = StyleSheet.create({
   tab: {
     paddingHorizontal: 18,
     paddingVertical: 7,
-    borderRadius: 20,
+    borderRadius: 999,
     backgroundColor: COLORS.white,
     borderWidth: 1,
     borderColor: '#EFECE6',
   },
   tabActive: {
-    backgroundColor: '#FFF0EB',
-    borderColor: '#FF4D15',
+    backgroundColor: '#181615',
+    borderColor: '#181615',
   },
   tabText: {
-    color: '#66605B',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
   },
   tabTextActive: {
-    color: '#FF4D15',
+    color: '#FFFFFF',
     fontFamily: FONT_FAMILY.bold,
   },
   center: {
@@ -681,11 +681,11 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.white,
-    borderRadius: 20,
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     overflow: 'hidden',
-    shadowColor: '#2C2014',
+    shadowColor: '#181615',
     shadowOpacity: 0.06,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -889,11 +889,11 @@ const styles = StyleSheet.create({
   seriesCard: {
     width: 220,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#EFEBE1',
+    borderColor: '#EFECE6',
     overflow: 'hidden',
-    shadowColor: '#191C21',
+    shadowColor: '#181615',
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },

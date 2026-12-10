@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { ChevronRight, Layers } from 'lucide-react-native';
 
-import { COLORS, BORDER_RADIUS } from '../theme/colors';
+import { COLORS } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
 import { listVerbs, type VerbListItem } from '../api/verbs';
@@ -161,28 +161,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: COLORS.surface,
-    borderRadius: BORDER_RADIUS.l,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#EFECE6',
     padding: 14,
   },
   iconWrap: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: '#FFF0EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
   lemma: {
-    color: COLORS.text,
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 17,
     textAlign: 'left',
   },
   sub: {
-    color: COLORS.textSecondary,
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
     marginTop: 2,
@@ -190,13 +190,13 @@ const styles = StyleSheet.create({
   track: {
     height: 5,
     borderRadius: 3,
-    backgroundColor: COLORS.borderLight,
+    backgroundColor: '#EFECE6',
     overflow: 'hidden',
     marginTop: 8,
   },
   fill: {
     height: '100%',
     borderRadius: 3,
-    backgroundColor: COLORS.tertiary,
+    backgroundColor: '#FF4D15',
   },
 });

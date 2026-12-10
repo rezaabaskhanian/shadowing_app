@@ -13,7 +13,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { CheckCircle2, ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, Lock, Phone, User as UserIcon } from 'lucide-react-native';
 
-import { COLORS, BORDER_RADIUS } from '../../theme/colors';
+import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { useAuth } from '../../data/AuthContext';
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
   textRight: { textAlign: 'right' },
   flex1: { flex: 1 },
-  screen: { flex: 1, backgroundColor: '#FDFBF7' },
+  screen: { flex: 1, backgroundColor: '#F9F7F4' },
   topBar: { flexDirection: 'row', paddingHorizontal: 20, paddingTop: 48, paddingBottom: 14 },
   backButton: {
     width: 38,
@@ -280,29 +280,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 50,
   },
-  inputReadonly: { backgroundColor: '#F3EFE6' },
-  input: { flex: 1, color: '#1A1D26', fontFamily: FONT_FAMILY.medium, fontSize: 15, paddingVertical: 0 },
-  phoneText: { flex: 1, color: '#716B62', fontFamily: FONT_FAMILY.medium, fontSize: 15, textAlign: 'left' },
+  inputReadonly: { backgroundColor: '#F2EDE4' },
+  input: { flex: 1, color: '#181615', fontFamily: FONT_FAMILY.medium, fontSize: 15, paddingVertical: 0 },
+  phoneText: { flex: 1, color: '#6B6560', fontFamily: FONT_FAMILY.medium, fontSize: 15, textAlign: 'left' },
   hint: { color: '#9AA0AC', fontFamily: FONT_FAMILY.regular, fontSize: 11, lineHeight: 18 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusText: { flex: 1, fontFamily: FONT_FAMILY.medium, fontSize: 12 },
-  statusOk: { color: '#059669' },
+  statusOk: { color: '#0E7C5B' },
   statusError: { color: COLORS.error },
   primaryBtn: {
     height: 50,
-    borderRadius: 16,
-    backgroundColor: '#FF6422',
+    borderRadius: 999,
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

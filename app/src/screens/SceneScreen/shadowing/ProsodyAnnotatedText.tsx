@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { COLORS, hexToRgba } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { WordTimingEntry } from '../../../data/scenarios';
 import { usePracticeSettings } from '../../../data/PracticeSettingsContext';
@@ -22,7 +21,7 @@ export const ProsodyAnnotatedText: React.FC<{
   currentTimeSeconds?: number;
   compact?: boolean;
 }> = ({ text, wordTimings, currentTimeSeconds = 0, compact }) => {
-  const { highlightColor } = usePracticeSettings();
+  usePracticeSettings();
 
   const analysis = useMemo(() => analyzeProsody(text), [text]);
   const tokens = analysis.tokens;

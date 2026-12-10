@@ -28,7 +28,8 @@ export const HighlightedDialogueText: React.FC<{
   currentTimeSeconds?: number;
   /** برای جای‌گیری داخل حباب کوچکِ بالای شخصیت (به‌جای کارتِ پایین). */
   compact?: boolean;
-}> = ({ text, wordTimings, currentTimeSeconds = 0, compact }) => {
+  onPressWord?: (word: string) => void;
+}> = ({ text, wordTimings, currentTimeSeconds = 0, compact, onPressWord }) => {
   const { highlightColor } = usePracticeSettings();
   const tokens = useMemo(() => text.split(/(\s+)/), [text]);
   // فقط توکن‌های واقعی کلمه (نه فاصله‌ها) باید با wordTimings جفت شوند.
@@ -61,15 +62,28 @@ export const HighlightedDialogueText: React.FC<{
 
   return (
     <Text style={textStyle}>
-      {tokens.map((token, i) =>
-        i === activeTokenIndex ? (
-          <Text key={i} style={highlightStyle}>
-            {token}
-          </Text>
-        ) : (
-          token
-        )
-      )}
+      {tokens.map((token, i) => {
+        const isWord = token.trim().length > 0;
+        if (i === activeTokenIndex) {
+          return (
+            <Text
+              key={i}
+              style={highlightStyle}
+              onPress={onPressWord && isWord ? () => onPressWord(token) : undefined}
+            >
+              {token}
+            </Text>
+          );
+        }
+        if (onPressWord && isWord) {
+          return (
+            <Text key={i} onPress={() => onPressWord(token)}>
+              {token}
+            </Text>
+          );
+        }
+        return token;
+      })}
     </Text>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -12,8 +12,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Headphones,
   Lock,
@@ -103,7 +101,6 @@ export const PodcastSeriesDetailScreen: React.FC = () => {
 
   useFocusEffect(load);
 
-  const ChevronIcon = rtl ? ChevronLeft : ChevronRight;
   const levelMeta = series ? LEVEL_META[series.level] ?? LEVEL_META.beginner : LEVEL_META.beginner;
 
   // پیدا کردن اولین قسمتی که کاربر ناتمام گذاشته یا قسمت اول

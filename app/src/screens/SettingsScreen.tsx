@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Alert,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Switch,
@@ -28,7 +27,7 @@ import {
   X,
 } from 'lucide-react-native';
 
-import { COLORS, BORDER_RADIUS, SPACING, hexToRgba } from '../theme/colors';
+import { COLORS, hexToRgba } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
 import { useAuth } from '../data/AuthContext';
@@ -227,7 +226,7 @@ export const SettingsScreen = () => {
             <Text style={[styles.langSegmentText, language === 'fa' && styles.langSegmentTextActive]}>
               فارسی (Persian)
             </Text>
-            {language === 'fa' && <Check size={14} color="#FF6422" strokeWidth={3} />}
+            {language === 'fa' && <Check size={14} color="#FF4D15" strokeWidth={3} />}
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.langSegment, language === 'en' && styles.langSegmentActive]}
@@ -237,7 +236,7 @@ export const SettingsScreen = () => {
             <Text style={[styles.langSegmentText, language === 'en' && styles.langSegmentTextActive]}>
               English (انگلیسی)
             </Text>
-            {language === 'en' && <Check size={14} color="#FF6422" strokeWidth={3} />}
+            {language === 'en' && <Check size={14} color="#FF4D15" strokeWidth={3} />}
           </TouchableOpacity>
         </View>
       </View>
@@ -316,7 +315,7 @@ export const SettingsScreen = () => {
           <Switch
             value={studyReminderEnabled}
             onValueChange={setStudyReminderEnabled}
-            trackColor={{ false: '#E3E5EA', true: '#FF6422' }}
+            trackColor={{ false: '#E3E5EA', true: '#FF4D15' }}
             thumbColor={COLORS.white}
           />
         </View>
@@ -351,7 +350,7 @@ export const SettingsScreen = () => {
                 style={[styles.addTimeBtn, rtl ? styles.selfEnd : styles.selfStart]}
                 onPress={() => setTimePickerOpen(true)}
               >
-                <Plus color="#FF6422" size={14} />
+                <Plus color="#FF4D15" size={14} />
                 <Text style={styles.addTimeText}>{t('addReminderTime')}</Text>
               </TouchableOpacity>
             )}
@@ -369,7 +368,7 @@ export const SettingsScreen = () => {
           <Switch
             value={contentNotificationEnabled}
             onValueChange={setContentNotificationEnabled}
-            trackColor={{ false: '#E3E5EA', true: '#FF6422' }}
+            trackColor={{ false: '#E3E5EA', true: '#FF4D15' }}
             thumbColor={COLORS.white}
           />
         </View>
@@ -496,7 +495,7 @@ export const SettingsScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FDFBF7' },
+  screen: { flex: 1, backgroundColor: '#F9F7F4' },
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 54,
@@ -516,16 +515,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 18,
   },
-  pageTitle: { color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 22, lineHeight: 32 },
-  pageSubTight: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 12, marginTop: 2 },
+  pageTitle: { color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 22, lineHeight: 32 },
+  pageSubTight: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 12, marginTop: 2 },
   settingCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 18,
     marginBottom: 14,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -533,7 +532,7 @@ const styles = StyleSheet.create({
   },
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
   cardIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  settingCardTitle: { color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 16 },
+  settingCardTitle: { color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 16 },
 
   // Full-width responsive language segmented pill
   langSegmented: {
@@ -567,7 +566,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   langSegmentTextActive: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
   },
 
@@ -606,8 +605,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   segmentText: { color: '#716B62', fontFamily: FONT_FAMILY.semiBold, fontSize: 13 },
-  segmentTextActive: { color: '#FF6422', fontFamily: FONT_FAMILY.bold },
-  dividerLine: { height: 1, backgroundColor: '#F0EBE3', marginVertical: 14 },
+  segmentTextActive: { color: '#FF4D15', fontFamily: FONT_FAMILY.bold },
+  dividerLine: { height: 1, backgroundColor: '#F4F0EA', marginVertical: 14 },
   colorSwatchRow: { flexDirection: 'row', gap: 10 },
   colorSwatchRing: {
     width: 44,
@@ -629,9 +628,9 @@ const styles = StyleSheet.create({
     marginTop: 14,
     padding: 14,
     borderRadius: 14,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   highlightPreviewEn: {
     fontFamily: FONT_FAMILY.semiBold,
@@ -666,7 +665,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 12,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   timeChipText: { color: '#FFFFFF', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
   addTimeBtn: {
@@ -676,26 +675,26 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 12,
-    backgroundColor: '#FFF4EE',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
   },
-  addTimeText: { color: '#FF6422', fontFamily: FONT_FAMILY.semiBold, fontSize: 12 },
+  addTimeText: { color: '#FF4D15', fontFamily: FONT_FAMILY.semiBold, fontSize: 12 },
   pillGroupVertical: { gap: 8, marginTop: 6 },
   pillBtnWide: {
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: '#F3EFE6',
+    backgroundColor: '#F2EDE4',
     borderWidth: 1,
     borderColor: 'transparent',
   },
   pillBtnWideActive: {
-    backgroundColor: '#FFF4EE',
-    borderColor: '#FAD8C7',
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FFCCBC',
   },
-  pillText: { color: '#716B62', fontFamily: FONT_FAMILY.medium, fontSize: 13, textAlign: 'center' },
-  pillTextActive: { color: '#FF6422', fontFamily: FONT_FAMILY.bold },
+  pillText: { color: '#6B6560', fontFamily: FONT_FAMILY.medium, fontSize: 13, textAlign: 'center' },
+  pillTextActive: { color: '#FF4D15', fontFamily: FONT_FAMILY.bold },
   testBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -704,11 +703,11 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingVertical: 11,
     borderRadius: 14,
-    backgroundColor: '#FFF4EE',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
   },
-  testBtnText: { color: '#FF6422', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
+  testBtnText: { color: '#FF4D15', fontFamily: FONT_FAMILY.bold, fontSize: 13 },
   linkRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -753,7 +752,7 @@ const styles = StyleSheet.create({
   timeModalPreview: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 32,
-    color: '#FF6422',
+    color: '#FF4D15',
     marginVertical: 10,
   },
   timeColumnRow: {
@@ -779,7 +778,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3EFE6',
   },
   timeCellActive: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   timeModalActions: {
     flexDirection: 'row',
@@ -795,6 +794,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   pillBtnActive: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
 });

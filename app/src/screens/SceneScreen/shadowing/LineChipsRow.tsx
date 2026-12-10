@@ -38,7 +38,7 @@ export const LineChipsRow: React.FC<{
   passedLines = [],
   activeLineIndex,
   onSelectLine,
-  accentColor = COLORS.primary,
+  accentColor: _accentColor = COLORS.primary,
   rtl = false,
 }) => {
   const scrollRef = useRef<ScrollView>(null);

@@ -10,10 +10,8 @@ import type { PracticeFlowMode, TextDisplayMode } from '../../../data/PracticeSe
 
 import { StepTabs } from './StepTabs';
 import { LineChipsRow } from './LineChipsRow';
-import { RepeatProgressRow } from './RepeatProgressRow';
 import { DialogueSentenceBox } from './DialogueSentenceBox';
 import { PracticeWaveformCard } from './PracticeWaveformCard';
-import { RecordingSaveStatus } from './RecordingSaveStatus';
 import { RecordingsList } from './RecordingsList';
 
 interface ShadowingPracticePanelProps {
@@ -138,9 +136,9 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   playing,
   actionCommand,
   onOpenLeitner,
-  onOpenRecordings,
-  saveState,
-  savedFileName,
+  onOpenRecordings: _onOpenRecordings,
+  saveState: _saveState,
+  savedFileName: _savedFileName,
   evaluation,
   evalState,
   evalError,
@@ -159,10 +157,10 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   onSelectLine,
   textRevealed,
   onToggleRevealText,
-  recordingUnavailable,
-  repeatCount,
-  totalRepeats,
-  autoRepeat,
+  recordingUnavailable: _recordingUnavailable,
+  repeatCount: _repeatCount,
+  totalRepeats: _totalRepeats,
+  autoRepeat: _autoRepeat,
   completedSteps,
   onNextStep,
   masterPositionSeconds,
@@ -183,7 +181,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   onNextLine,
   hasNextLine = false,
   onOpenGuide,
-  onOpenSettings,
+  onOpenSettings: _onOpenSettings,
 }) => {
   const rtl = language === 'fa';
   return (

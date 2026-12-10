@@ -1,8 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Dimensions,
   FlatList,
   Image,
   Modal,
@@ -17,23 +16,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  ArrowLeft,
-  ArrowRight,
   Award,
-  BookOpen,
-  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Compass,
   Eye,
-  Flame,
   HelpCircle,
   Languages,
   Lightbulb,
   MessageSquare,
   Mic,
-  Play,
   RotateCcw,
   Sparkles,
   Square,
@@ -169,22 +161,6 @@ export function getEnglishToEnglishQuestion(
   };
 }
 
-/**
- * ۲. یادآوری و برگردان سریع از فارسی به انگلیسی (Pimsleur Recall Mode)
- */
-function getPersianRecallPrompt(
-  item: DialogueItem | undefined,
-  index: number,
-  topicTitle?: string,
-): { enQuestion: string; contextFa: string } {
-  if (!item) return { enQuestion: '', contextFa: '' };
-  const cleanTopic = topicTitle || 'Everyday English';
-  return {
-    enQuestion: `To express this in "${cleanTopic}", how do you say in English:`,
-    contextFa: item.translation || '',
-  };
-}
-
 export const ActiveRecallScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -307,7 +283,7 @@ export const ActiveRecallScreen: React.FC = () => {
     } finally {
       setLoadingScene(false);
     }
-  }, [scenes, getScene]);
+  }, [getScene]);
 
   // ۲. شروع با چالش میکس روزانه از کل صحنه‌های سطح کاربر (۵ سوال کاربردی)
   const startQuickMix = useCallback(async () => {
@@ -498,7 +474,6 @@ export const ActiveRecallScreen: React.FC = () => {
   const prevDialogue = currentIndex > 0 ? dialogueList[currentIndex - 1] : undefined;
   const progressPercent = dialogueList.length > 0 ? ((currentIndex + 1) / dialogueList.length) * 100 : 0;
   const enToEnData = getEnglishToEnglishQuestion(currentDialogue, prevDialogue, currentIndex, selectedScenario?.title);
-  const faToEnData = getPersianRecallPrompt(currentDialogue, currentIndex, selectedScenario?.title);
 
   // مودال جامع راهنما و متدولوژی یادگیری فعال (Active Recall)
   const renderGuideModal = () => (
@@ -624,7 +599,7 @@ export const ActiveRecallScreen: React.FC = () => {
             <Text style={[styles.headerSub, tr]}>{t('activeRecallSubtitle') || 'روش پیمزلر: بگو قبل از شنیدن پاسخ نیتیو'}</Text>
           </View>
           <TouchableOpacity style={styles.guideBtn} onPress={() => setShowGuideModal(true)} activeOpacity={0.8}>
-            <HelpCircle size={22} color="#D97706" />
+            <HelpCircle size={20} color="#FF4D15" />
           </TouchableOpacity>
         </View>
 
@@ -660,7 +635,7 @@ export const ActiveRecallScreen: React.FC = () => {
                     activeOpacity={0.85}
                   >
                     <View style={[styles.modePickerIconWrap, mode === 'en_to_en' && styles.modePickerIconActive]}>
-                      <MessageSquare size={16} color={mode === 'en_to_en' ? '#FFF' : '#2563EB'} />
+                      <MessageSquare size={16} color={mode === 'en_to_en' ? '#FFFFFF' : '#181615'} />
                     </View>
                     <Text style={[styles.modePickerTitle, mode === 'en_to_en' && styles.modePickerTitleActive, tr]}>
                       {rtl ? 'سوال و جواب انگلیسی' : 'English Q&A'}
@@ -679,7 +654,7 @@ export const ActiveRecallScreen: React.FC = () => {
                     activeOpacity={0.85}
                   >
                     <View style={[styles.modePickerIconWrap, mode === 'fa_to_en' && styles.modePickerIconActive]}>
-                      <Languages size={16} color={mode === 'fa_to_en' ? '#FFF' : '#D97706'} />
+                      <Languages size={16} color={mode === 'fa_to_en' ? '#FFFFFF' : '#181615'} />
                     </View>
                     <Text style={[styles.modePickerTitle, mode === 'fa_to_en' && styles.modePickerTitleActive, tr]}>
                       {rtl ? 'یادآوری فارسی' : 'Persian Recall'}
@@ -704,7 +679,7 @@ export const ActiveRecallScreen: React.FC = () => {
                     میکس ۵ جمله تصادفی از سطحت؛ ۵ ثانیه فرصت پاسخ، بعد پخش نیتیو!
                   </Text>
                 </View>
-                <ChevronLeft size={20} color="#D97706" style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
+                <ChevronLeft size={20} color="#FFFFFF" style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }} />
               </TouchableOpacity>
 
               <Text style={[styles.sectionTitle, tr]}>
@@ -874,7 +849,7 @@ export const ActiveRecallScreen: React.FC = () => {
           </TouchableOpacity>
         )}
         <TouchableOpacity style={styles.guideSmallBtn} onPress={() => setShowGuideModal(true)} activeOpacity={0.8}>
-          <HelpCircle size={20} color="#D97706" />
+          <HelpCircle size={19} color="#FF4D15" />
         </TouchableOpacity>
       </View>
 
@@ -886,9 +861,8 @@ export const ActiveRecallScreen: React.FC = () => {
             onPress={() => handleSwitchMode('en_to_en')}
             activeOpacity={0.8}
           >
-            <MessageSquare size={13} color={mode === 'en_to_en' ? '#FFFFFF' : '#64748B'} />
             <Text style={[styles.modeToggleText, mode === 'en_to_en' && styles.modeToggleTextActive]}>
-              {rtl ? 'سوال و جواب انگلیسی 🇬🇧' : 'English Q&A 🇬🇧'}
+              {rtl ? 'سوال و جواب انگلیسی' : 'English Q&A'}
             </Text>
           </TouchableOpacity>
 
@@ -897,9 +871,8 @@ export const ActiveRecallScreen: React.FC = () => {
             onPress={() => handleSwitchMode('fa_to_en')}
             activeOpacity={0.8}
           >
-            <Languages size={13} color={mode === 'fa_to_en' ? '#FFFFFF' : '#64748B'} />
             <Text style={[styles.modeToggleText, mode === 'fa_to_en' && styles.modeToggleTextActive]}>
-              {rtl ? 'یادآوری فارسی 🇮🇷' : 'Persian Recall 🇮🇷'}
+              {rtl ? 'یادآوری فارسی' : 'Persian Recall'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -1207,7 +1180,7 @@ export const ActiveRecallScreen: React.FC = () => {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: '#F9F7F4',
   },
   flex1: {
     flex: 1,
@@ -1262,19 +1235,17 @@ const styles = StyleSheet.create({
   quickMixCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
-    borderRadius: 18,
+    backgroundColor: '#181615',
+    borderRadius: 22,
     padding: 16,
-    borderWidth: 1.5,
-    borderColor: '#FDE68A',
-    marginBottom: 24,
+    marginBottom: 22,
     gap: 12,
   },
   quickMixBadge: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    backgroundColor: '#F59E0B',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1282,38 +1253,38 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   quickMixTitle: {
-    fontSize: 15,
+    fontSize: 14.5,
     fontFamily: FONT_FAMILY.bold,
-    color: '#92400E',
+    color: '#FFFFFF',
   },
   quickMixDesc: {
-    fontSize: 12,
+    fontSize: 11.5,
     fontFamily: FONT_FAMILY.regular,
-    color: '#B45309',
+    color: '#B8B2A9',
     marginTop: 4,
     lineHeight: 18,
   },
   sectionTitle: {
-    fontSize: 14,
+    fontSize: 13.5,
     fontFamily: FONT_FAMILY.bold,
-    color: COLORS.text,
+    color: '#181615',
     marginBottom: 12,
   },
   sceneCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#EFECE6',
     gap: 12,
   },
   sceneImg: {
-    width: 52,
-    height: 52,
-    borderRadius: 12,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
   },
   scenePlaceholder: {
     backgroundColor: COLORS.surfaceLight,
@@ -1343,14 +1314,14 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     flex: 1,
-    height: 8,
+    height: 7,
     borderRadius: 4,
-    backgroundColor: COLORS.border,
+    backgroundColor: '#EFECE6',
     overflow: 'hidden',
   },
   progressBar: {
     height: '100%',
-    backgroundColor: '#F59E0B',
+    backgroundColor: '#FF4D15',
     borderRadius: 4,
   },
   stepCounter: {
@@ -1364,16 +1335,11 @@ const styles = StyleSheet.create({
     paddingBottom: 32,
   },
   challengeCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    padding: 20,
-    borderWidth: 1.5,
-    borderColor: '#FDE68A',
-    shadowColor: '#F59E0B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 3,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
   },
   topicBadgeRow: {
     flexDirection: 'row',
@@ -1415,36 +1381,36 @@ const styles = StyleSheet.create({
     marginTop: 36,
   },
   timerCircleWrap: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     borderWidth: 4,
-    borderColor: '#F59E0B',
+    borderColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FFFBEB',
+    backgroundColor: '#FFFFFF',
   },
   timerCircleDone: {
-    borderColor: '#10B981',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#0E7C5B',
+    backgroundColor: '#E9F7F1',
   },
   timerNumber: {
-    fontSize: 38,
+    fontSize: 36,
     fontFamily: FONT_FAMILY.bold,
-    color: '#D97706',
-    lineHeight: 42,
+    color: '#FF4D15',
+    lineHeight: 40,
   },
   timerNumberDone: {
-    color: '#059669',
+    color: '#0E7C5B',
   },
   timerSecLabel: {
     fontSize: 11,
     fontFamily: FONT_FAMILY.medium,
-    color: '#B45309',
+    color: '#6B6560',
     marginTop: -2,
   },
   timerSecLabelDone: {
-    color: '#047857',
+    color: '#0E7C5B',
   },
   thinkingHint: {
     fontSize: 15,
@@ -1469,28 +1435,21 @@ const styles = StyleSheet.create({
   revealNowBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    justifyContent: 'center',
+    backgroundColor: '#181615',
     paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 24,
-    marginTop: 24,
+    paddingHorizontal: 28,
+    borderRadius: 999,
+    marginTop: 12,
     gap: 8,
-    borderWidth: 1.5,
-    borderColor: '#FDE68A',
   },
   revealNowBtnHighlight: {
     backgroundColor: '#FF4D15',
-    borderColor: '#FF4D15',
-    shadowColor: '#FF4D15',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
   },
   revealNowText: {
     fontSize: 14,
     fontFamily: FONT_FAMILY.bold,
-    color: '#92400E',
+    color: '#FFFFFF',
   },
   revealNowTextHighlight: {
     color: '#FFFFFF',
@@ -1880,18 +1839,18 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   modePickerContainer: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
     padding: 14,
-    marginBottom: 16,
+    marginBottom: 14,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: '#EFECE6',
     gap: 10,
   },
   modePickerHeader: {
     fontSize: 13,
     fontFamily: FONT_FAMILY.bold,
-    color: COLORS.text,
+    color: '#181615',
   },
   modePickerRow: {
     flexDirection: 'row',
@@ -1899,8 +1858,8 @@ const styles = StyleSheet.create({
   },
   modePickerOption: {
     flex: 1,
-    backgroundColor: COLORS.surfaceLight,
-    borderRadius: 14,
+    backgroundColor: '#F2EFE9',
+    borderRadius: 18,
     padding: 12,
     borderWidth: 1.5,
     borderColor: 'transparent',
@@ -1908,45 +1867,43 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   modePickerOptionActive: {
-    backgroundColor: '#EFF6FF',
-    borderColor: '#3B82F6',
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF4D15',
   },
   modePickerIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#DBEAFE',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   modePickerIconActive: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#FF4D15',
   },
   modePickerTitle: {
-    fontSize: 12,
+    fontSize: 12.5,
     fontFamily: FONT_FAMILY.bold,
-    color: COLORS.text,
+    color: '#181615',
     textAlign: 'center',
   },
   modePickerTitleActive: {
-    color: '#1D4ED8',
+    color: '#FF4D15',
   },
   modePickerSubtitle: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontFamily: FONT_FAMILY.regular,
-    color: COLORS.muted,
+    color: '#6B6560',
     textAlign: 'center',
-    lineHeight: 14,
+    lineHeight: 15,
   },
   modeToggleBar: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderRadius: 14,
+    backgroundColor: '#EFECE6',
+    borderRadius: 999,
     padding: 4,
     marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 6,
+    gap: 4,
   },
   modeToggleTab: {
     flex: 1,
@@ -1955,16 +1912,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 9,
     paddingHorizontal: 8,
-    borderRadius: 10,
+    borderRadius: 999,
     gap: 6,
   },
   modeToggleTabActive: {
-    backgroundColor: '#2563EB',
+    backgroundColor: '#181615',
   },
   modeToggleText: {
     fontSize: 12,
-    fontFamily: FONT_FAMILY.bold,
-    color: COLORS.muted,
+    fontFamily: FONT_FAMILY.medium,
+    color: '#6B6560',
   },
   modeToggleTextActive: {
     color: '#FFFFFF',
@@ -2066,13 +2023,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FFF3EE',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#F6CDBE',
-    borderRadius: 16,
+    borderColor: '#FFCCBC',
+    borderRadius: 999,
     paddingHorizontal: 18,
-    paddingVertical: 11,
-    marginBottom: 8,
+    paddingVertical: 12,
+    marginTop: 14,
+    marginBottom: 4,
     alignSelf: 'stretch',
   },
   callRespBtnActive: {

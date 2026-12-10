@@ -11,12 +11,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
-  Compass,
   Headphones,
   Music,
-  Sparkles,
 } from 'lucide-react-native';
-import { COLORS, SPACING } from '../../theme/colors';
+import { SPACING } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 
@@ -49,6 +47,21 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
 
   return (
     <View style={styles.container}>
+      {/* Section Header */}
+      <View style={[styles.sectionHeadRow, rtl && styles.rowReverse]}>
+        <Text style={styles.sectionHeadTitle}>
+          {rtl ? 'کتابخانه جامع انگلیسی' : 'English Content Library'}
+        </Text>
+        <TouchableOpacity
+          style={[styles.allLinkTop, rtl && styles.rowReverse]}
+          onPress={onOpenAll}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.allLinkTopText}>{rtl ? 'مشاهده همه' : 'Explore All'}</Text>
+          <ChevronIcon size={13} color="#FF4D15" strokeWidth={2.4} />
+        </TouchableOpacity>
+      </View>
+
       {/* Editorial Image Banner Card */}
       <TouchableOpacity
         style={styles.bannerCard}
@@ -60,33 +73,17 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
           style={styles.bannerImage}
           resizeMode="cover"
         />
-
-        {/* Dark Gradient Overlay for rich contrast */}
         <View style={styles.bannerOverlay} />
-
         <View style={styles.bannerContent}>
-          {/* Top Pill: Category tag */}
           <View style={[styles.tagRow, rtl && styles.rowReverse]}>
             <View style={styles.tagPill}>
-              <Compass size={12} color="#FFFFFF" strokeWidth={2.4} />
+              <View style={styles.tagDot} />
               <Text style={styles.tagText}>
                 {rtl ? 'کتابخانه جامع' : 'Content Library'}
               </Text>
             </View>
-
-            <TouchableOpacity
-              style={[styles.allLink, rtl && styles.rowReverse]}
-              onPress={onOpenAll}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.allLinkText}>
-                {rtl ? 'مشاهده همه' : 'Explore All'}
-              </Text>
-              <ChevronIcon size={13} color="#FFFFFF" strokeWidth={2.4} />
-            </TouchableOpacity>
           </View>
 
-          {/* Title & Subtitle */}
           <View style={[styles.textGroup, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
             <Text style={[styles.bannerTitle, { textAlign: rtl ? 'right' : 'left' }]}>
               {rtl ? 'کاوش در دنیای محتوای انگلیسی' : 'Explore English Media Library'}
@@ -100,55 +97,68 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
         </View>
       </TouchableOpacity>
 
-      {/* Quick Category Chips Row: کتابخانه و تمرین بیشتر */}
-      <View style={[styles.chipsRow, rtl && styles.rowReverse]}>
-        {!!onOpenFourThousandWords && (
-          <TouchableOpacity
-            style={[styles.chip, rtl && styles.rowReverse]}
-            onPress={onOpenFourThousandWords}
-            activeOpacity={0.8}
-          >
-            <BookOpen size={13} color="#D97706" strokeWidth={2.2} />
-            <Text style={styles.chipText}>{rtl ? '۴۰۰۰ واژه' : '4000 Words'}</Text>
+      {/* 2x2 Category Cards */}
+      <View style={styles.gridWrap}>
+        <View style={[styles.gridRow, rtl && styles.rowReverse]}>
+          {!!onOpenFourThousandWords && (
+            <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenFourThousandWords} activeOpacity={0.85}>
+              <View style={[styles.gridIconBox, { backgroundColor: '#FFF0EB' }]}>
+                <BookOpen size={17} color="#FF4D15" strokeWidth={2.2} />
+              </View>
+              <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+                <Text style={styles.gridTitle}>{rtl ? '۴۰۰۰ واژه' : '4000 Words'}</Text>
+                <Text style={styles.gridSub}>{rtl ? '۶ سطح ضروری' : '6 essential books'}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenPodcasts} activeOpacity={0.85}>
+            <View style={[styles.gridIconBox, { backgroundColor: '#FFF0EB' }]}>
+              <Headphones size={17} color="#FF4D15" strokeWidth={2.2} />
+            </View>
+            <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.gridTitle}>{rtl ? 'پادکست‌ها' : 'Podcasts'}</Text>
+              <Text style={styles.gridSub}>{rtl ? '۱۲ سری تعاملی' : 'Interactive series'}</Text>
+            </View>
           </TouchableOpacity>
-        )}
+        </View>
 
-        <TouchableOpacity
-          style={[styles.chip, rtl && styles.rowReverse]}
-          onPress={onOpenPodcasts}
-          activeOpacity={0.8}
-        >
-          <Headphones size={13} color="#FF4D15" strokeWidth={2.2} />
-          <Text style={styles.chipText}>{rtl ? 'پادکست‌ها' : 'Podcasts'}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.chip, rtl && styles.rowReverse]}
-          onPress={onOpenStories}
-          activeOpacity={0.8}
-        >
-          <BookOpen size={13} color="#2563EB" strokeWidth={2.2} />
-          <Text style={styles.chipText}>{rtl ? 'داستان‌ها' : 'Stories'}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.chip, rtl && styles.rowReverse]}
-          onPress={onOpenVideos}
-          activeOpacity={0.8}
-        >
-          <Clapperboard size={13} color="#059669" strokeWidth={2.2} />
-          <Text style={styles.chipText}>{rtl ? 'کلیپ‌ها' : 'Clips'}</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.chip, rtl && styles.rowReverse]}
-          onPress={onOpenSongs}
-          activeOpacity={0.8}
-        >
-          <Music size={13} color="#D97706" strokeWidth={2.2} />
-          <Text style={styles.chipText}>{rtl ? 'آهنگ‌ها' : 'Songs'}</Text>
-        </TouchableOpacity>
+        <View style={[styles.gridRow, rtl && styles.rowReverse]}>
+          <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenStories} activeOpacity={0.85}>
+            <View style={[styles.gridIconBox, { backgroundColor: '#E9F7F1' }]}>
+              <BookOpen size={17} color="#0E7C5B" strokeWidth={2.2} />
+            </View>
+            <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.gridTitle}>{rtl ? 'داستان‌ها' : 'Stories'}</Text>
+              <Text style={styles.gridSub}>{rtl ? '۱۸ داستان سطح‌بندی' : 'Graded stories'}</Text>
+            </View>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenVideos} activeOpacity={0.85}>
+            <View style={[styles.gridIconBox, { backgroundColor: '#E9F7F1' }]}>
+              <Clapperboard size={17} color="#0E7C5B" strokeWidth={2.2} />
+            </View>
+            <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.gridTitle}>{rtl ? 'کلیپ‌ها' : 'Clips'}</Text>
+              <Text style={styles.gridSub}>{rtl ? '۲۴ صحنه واقعی' : 'Real scenes'}</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Bottom Full-Width Songs Card */}
+      <TouchableOpacity
+        style={[styles.songsWideCard, rtl && styles.rowReverse]}
+        onPress={onOpenSongs}
+        activeOpacity={0.85}
+      >
+        <View style={[styles.gridIconBox, { backgroundColor: '#FFF0EB' }]}>
+          <Music size={17} color="#FF4D15" strokeWidth={2.2} />
+        </View>
+        <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+          <Text style={styles.gridTitle}>{rtl ? 'آهنگ‌ها و ترانه‌های آموزشی' : 'Educational Songs'}</Text>
+          <Text style={styles.gridSub}>{rtl ? 'تمرین ریتم گفتار و تلفظ با متن همزمان' : 'Practice rhythm & lyrics'}</Text>
+        </View>
+        <ChevronIcon size={16} color="#6B6560" />
+      </TouchableOpacity>
     </View>
   );
 };
@@ -201,32 +211,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  sectionHeadRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 2,
+  },
+  sectionHeadTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 15,
+    color: '#181615',
+  },
+  allLinkTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  allLinkTopText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
   tagPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255, 100, 34, 0.85)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    gap: 6,
+    backgroundColor: 'rgba(24, 22, 21, 0.72)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  tagDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#FF4D15',
   },
   tagText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 10.5,
-    color: '#FFFFFF',
-  },
-  allLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  allLinkText: {
-    fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 11,
     color: '#FFFFFF',
   },
   textGroup: {
@@ -246,35 +269,50 @@ const styles = StyleSheet.create({
     color: '#E0E3EA',
     lineHeight: 16,
   },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'stretch',
-    justifyContent: 'space-between',
-    gap: 8,
+  gridWrap: {
+    gap: 10,
   },
-  chip: {
-    flexBasis: '31%',
-    flexGrow: 1,
+  gridRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  gridCard: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
+    gap: 10,
     backgroundColor: '#FFFFFF',
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 14,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    ...SHADOWS.level1,
-    shadowColor: '#2C2014',
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    elevation: 1,
+    borderColor: '#EFECE6',
+    padding: 12,
   },
-  chipText: {
-    fontFamily: FONT_FAMILY.semiBold,
+  gridIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13,
+    color: '#181615',
+  },
+  gridSub: {
+    fontFamily: FONT_FAMILY.regular,
     fontSize: 11,
-    color: '#191C21',
+    color: '#6B6560',
+    marginTop: 1,
+  },
+  songsWideCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 13,
   },
 });

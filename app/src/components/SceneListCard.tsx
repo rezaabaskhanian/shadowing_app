@@ -28,10 +28,10 @@ interface SceneListCardProps {
 }
 
 export const LEVEL_BADGE_STYLE: Record<string, { bg: string; text: string; Icon: any }> = {
-  Starter: { bg: COLORS.levelStarterBg, text: COLORS.white, Icon: Sprout },
-  Beginner: { bg: COLORS.levelBeginnerBg, text: COLORS.white, Icon: GraduationCap },
-  Intermediate: { bg: '#4F7CF7', text: COLORS.white, Icon: Plane },
-  Advanced: { bg: COLORS.levelAdvancedBg, text: COLORS.white, Icon: Gauge },
+  Starter: { bg: '#0E7C5B', text: COLORS.white, Icon: Sprout },
+  Beginner: { bg: '#0E7C5B', text: COLORS.white, Icon: GraduationCap },
+  Intermediate: { bg: '#FF4D15', text: COLORS.white, Icon: Plane },
+  Advanced: { bg: '#181615', text: COLORS.white, Icon: Gauge },
 };
 
 /**
@@ -97,10 +97,10 @@ export function SceneListCard({ title, level, time, imageUri, subtitle, isLocked
 const styles = StyleSheet.create({
   card: {
     height: 186,
-    borderRadius: 22,
+    borderRadius: 24,
     overflow: 'hidden',
     marginBottom: 14,
-    backgroundColor: COLORS.surfaceHigh,
+    backgroundColor: '#181615',
   },
   image: {
     ...StyleSheet.absoluteFill,

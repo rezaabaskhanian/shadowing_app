@@ -23,7 +23,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Eye,
   EyeOff,
   FileText,
   Headphones,
@@ -49,9 +48,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useToast } from '../../data/ToastContext';
 import { addWord, addWordsBatch } from '../../api/leitner';
 
-import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
-import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
+import { COLORS, SPACING, hexToRgba } from '../../theme/colors';
+import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { absUrl } from '../../api/config';
 import { getPodcast, getPodcasts, atOrBelowLevel, type Podcast } from '../../api/podcasts';
@@ -62,7 +60,7 @@ import { useAuth } from '../../data/AuthContext';
 import { is4000WordsItem } from '../../api/scenes';
 import { ensureTrackPlayerSetup } from '../../services/audio/trackPlayerSetup';
 import { markPodcastListened, resolvePodcastAudioUrl } from '../../services/audio/podcastCache';
-import { announceNextPodcast, playPodcastCueSound } from '../../services/audio/podcastCue';
+import { announceNextPodcast } from '../../services/audio/podcastCue';
 import { track } from '../../services/analytics';
 import { formatDuration } from './PodcastListScreen';
 import { KaraokeText } from '../../components/KaraokeText';
@@ -1622,12 +1620,12 @@ const styles = StyleSheet.create({
     gap: SPACING.m,
   },
   coverWrap: {
-    borderRadius: 20,
+    borderRadius: 22,
     overflow: 'hidden',
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
-    backgroundColor: '#FAF5EE',
-    shadowColor: '#2C2014',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    backgroundColor: '#F2EFE9',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 10,
     elevation: 2,
@@ -1635,17 +1633,17 @@ const styles = StyleSheet.create({
   cover: {
     width: '100%',
     aspectRatio: 21 / 9,
-    borderRadius: 20,
-    backgroundColor: '#FAF5EE',
+    borderRadius: 22,
+    backgroundColor: '#F2EFE9',
   },
   infoCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 20,
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     padding: 16,
     gap: 12,
-    shadowColor: '#2C2014',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
@@ -1757,10 +1755,10 @@ const styles = StyleSheet.create({
     gap: 12,
     padding: 16,
     backgroundColor: COLORS.white,
-    borderRadius: 18,
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
-    shadowColor: '#2C2014',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     elevation: 2,
@@ -1790,12 +1788,12 @@ const styles = StyleSheet.create({
   },
   lineCard: {
     borderRadius: 18,
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     backgroundColor: COLORS.white,
     padding: 14,
     gap: 8,
-    shadowColor: '#2C2014',
+    shadowColor: '#181615',
     shadowOpacity: 0.03,
     shadowRadius: 6,
     elevation: 1,
@@ -1897,12 +1895,12 @@ const styles = StyleSheet.create({
   },
   vocabCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 20,
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
     padding: 16,
     gap: 12,
-    shadowColor: '#2C2014',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
@@ -1927,10 +1925,10 @@ const styles = StyleSheet.create({
   addAllLeitnerBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#7C3AED',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
+    backgroundColor: '#181615',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
     gap: 4,
   },
   addAllLeitnerText: {
@@ -2207,9 +2205,9 @@ const styles = StyleSheet.create({
   },
   retellCard: {
     backgroundColor: COLORS.white,
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 14,
     marginBottom: 14,
     gap: 10,
@@ -2342,17 +2340,15 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   wordTapChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 9,
-    backgroundColor: '#FFF4EE',
-    borderWidth: 1,
-    borderColor: '#FAD8C7',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: '#EFECE6',
   },
   wordTapChipText: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12,
-    color: '#1A1D26',
+    color: '#181615',
   },
   lineLoopBtn: {
     flexDirection: 'row',

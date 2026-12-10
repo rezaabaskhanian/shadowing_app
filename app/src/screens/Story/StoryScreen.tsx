@@ -6,7 +6,7 @@ import TrackPlayer, { Event, State } from 'react-native-track-player';
 import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import { BookOpen, ChevronLeft, Gauge, Headphones, Lock, Pause, Play, X } from 'lucide-react-native';
 
-import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
+import { COLORS, SPACING, BORDER_RADIUS } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 import { useLanguage } from '../../data/i18n';
@@ -16,7 +16,6 @@ import { ensureTrackPlayerSetup } from '../../services/audio/trackPlayerSetup';
 import { markChapterRead, recordReadingSpeed, type ReadingSpeed } from '../../services/storyProgress';
 import { track } from '../../services/analytics';
 import { KaraokeText } from '../../components/KaraokeText';
-import { ACCENT_CYCLE, levelColor } from '../../components/ContentVisuals';
 
 const STORY_TRACK_ID = 'story';
 const RATES = [0.75, 1];
@@ -38,7 +37,6 @@ export const StoryScreen: React.FC = () => {
   // فارسی: عنوان راست و بستن چپ؛ راهنما و ترجمه‌ها راست‌چین.
   const rtl = language === 'fa';
   const rr = rtl ? styles.rowReverse : null;
-  const ta = rtl ? styles.textRight : styles.textLeft;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -254,7 +252,6 @@ export const StoryScreen: React.FC = () => {
     );
   }
 
-  const accent = levelColor(story.level);
   // تکه‌های متن: هر عکس (from_line از ۱) یک بند تازه شروع می‌کند؛ بدون عکس، هر چند جمله یک بند.
   const imageAt = new Map<number, string>();
   (story.images || []).forEach((img) => {
@@ -602,7 +599,7 @@ export const StoryScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   center: {
     alignItems: 'center',

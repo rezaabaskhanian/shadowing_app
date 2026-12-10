@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react-native';
 
-import { COLORS, SPACING } from '../../theme/colors';
+import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { absUrl } from '../../api/config';
 import { ForbiddenError } from '../../api/client';

@@ -5,7 +5,6 @@ import {
   Modal,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TouchableOpacity,
   TouchableWithoutFeedback,
@@ -13,7 +12,6 @@ import {
 } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import {
-  Bell,
   BookOpen,
   Check,
   ChevronDown,
@@ -22,7 +20,6 @@ import {
   ChevronUp,
   Clapperboard,
   BookMarked,
-  Briefcase,
   Coins,
   Crown,
   Compass,
@@ -31,13 +28,9 @@ import {
   HelpCircle,
   Layers,
   LayoutGrid,
-  Lightbulb,
   LogOut,
   Mail,
-  MessageCircle,
   Mic,
-  Flag,
-  PenLine,
   Sprout,
   Target,
   User as UserIcon,
@@ -48,7 +41,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react-native';
-import { COLORS, BORDER_RADIUS, SPACING } from '../theme/colors';
+import { COLORS, SPACING } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
 import { useAuth } from '../data/AuthContext';
@@ -107,12 +100,11 @@ export const AppDrawer = ({
   const rtl = language === 'fa';
   const ta = rtl ? styles.textRight : styles.textLeft;
   const { user, logout } = useAuth();
-  const { scenes } = useScenes();
+  useScenes();
   const toast = useToast();
   const [savingLevel, setSavingLevel] = useState(false);
   const [logoutModalVisible, setLogoutModalVisible] = useState(false);
   const [libraryExpanded, setLibraryExpanded] = useState(false);
-  const [remindersExpanded, setRemindersExpanded] = useState(false);
   const [levelExpanded, setLevelExpanded] = useState(false);
   const [goalExpanded, setGoalExpanded] = useState(false);
 
@@ -135,14 +127,8 @@ export const AppDrawer = ({
     }
   };
   const {
-    streakReminderEnabled,
-    setStreakReminderEnabled,
-    vocabReminderEnabled,
-    setVocabReminderEnabled,
     learningGoal,
     setLearningGoal,
-    weeklyDigestEnabled,
-    setWeeklyDigestEnabled,
   } = useNotifications();
   const [points, setPoints] = useState(0);
   const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
@@ -184,22 +170,6 @@ export const AppDrawer = ({
   const go = (screen: string, params?: object) => {
     onClose();
     navigation.navigate(screen, params);
-  };
-
-  // موضوعِ گفتگو انتخابِ خودِ کاربر یا AI نیست — همیشه یکی از درس‌های
-  // «کامل‌شده» است که به‌صورت رندوم انتخاب می‌شود، تا محتوای تمرین‌شده مرور شود.
-  const handleOpenConversation = () => {
-    const completed = scenes.filter((s) => s.isCompleted);
-    if (completed.length === 0) {
-      // دراور یک RN Modal است و روی اندروید در یک پنجره‌ی جدای بومی رندر
-      // می‌شود، بالاتر از کل درخت JS — پس توست (که Modal نیست) اگر دراور باز
-      // بماند، زیرش پنهان می‌شود. باید اول دراور بسته شود، بعد توست نشان داده شود.
-      onClose();
-      toast.warning(t('drawerConversationNoCompletedLessons'));
-      return;
-    }
-    const picked = completed[Math.floor(Math.random() * completed.length)];
-    go('AIConversation', { scenarioId: picked.id, sceneTitle: picked.title });
   };
 
   return (

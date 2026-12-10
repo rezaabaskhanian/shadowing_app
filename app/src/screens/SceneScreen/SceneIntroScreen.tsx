@@ -12,13 +12,15 @@ import {
 } from 'react-native';
 
 const { SystemTts } = NativeModules;
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Film, Flame, HelpCircle, Lightbulb, Lock, MapPin, MessageCircle, Pause, Play, Share2, Sparkles, Volume2, X } from 'lucide-react-native';
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Film, Flame, HelpCircle, Lock, MapPin, MessageCircle, Mic, Pause, Play, Share2, Sparkles, Volume2 } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { LEVEL_BADGE_STYLE, LEVEL_LABEL_KEY } from '../../components/SceneListCard';
 import { AudioPlayer } from '../../components/AudioPlayer';
+import { WordDictionaryModal } from '../../components/WordDictionaryModal';
+import { FullSceneSelfCheckModal } from '../../components/FullSceneSelfCheckModal';
 import type { DialogueItem, Scenario, WordEntry } from '../../data/scenarios';
 import type { PracticeFlowMode } from '../../data/PracticeSettingsContext';
 
@@ -297,6 +299,31 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
   const [activeTab, setActiveTab] = React.useState<'prep' | 'grammar' | 'words'>('prep');
   const [grammarOpen, setGrammarOpen] = React.useState(true);
   const [expandedWordGroups, setExpandedWordGroups] = React.useState<Record<string, boolean>>({});
+  const [dictWord, setDictWord] = React.useState<string | null>(null);
+  const [selfCheckOpen, setSelfCheckOpen] = React.useState(false);
+  const [selfCheckHotspotIdx, setSelfCheckHotspotIdx] = React.useState(0);
+
+  const hotspotSelfCheckGroups = React.useMemo(() => {
+    const hsList = scenario?.hotspots || [];
+    return hsList
+      .map((hs, idx) => {
+        const hsLines = dialogueItems
+          .filter((d) => d.hotspotId === hs.id)
+          .map((d, li) => ({
+            id: d.id || `${hs.id}-${li}`,
+            speaker: d.speaker,
+            english: d.dialogue,
+            persian: d.translation,
+            audioUrl: d.audioUrl,
+          }));
+        return {
+          id: hs.id || String(idx),
+          title: hs.speaker || (rtl ? `هات‌اسپات ${idx + 1}` : `Hotspot ${idx + 1}`),
+          lines: hsLines,
+        };
+      })
+      .filter((g) => g.lines.length > 0);
+  }, [scenario?.hotspots, dialogueItems, rtl]);
 
   // پخشِ صدای نکته‌ی گرامری (اگر ادمین از پنل ساخته باشد) — عیناً هم‌الگویِ
   // playAudio در AIConversation: هر بار actionNonce عوض می‌شود تا AudioPlayer
@@ -575,7 +602,12 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
               <View style={styles.infoIconCircle}>
                 <MessageCircle size={16} color={COLORS.primary} />
               </View>
-              <Text style={styles.infoCardTitle}>{t('sceneWordsTitle')}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.infoCardTitle, tr]}>{t('sceneWordsTitle')}</Text>
+                <Text style={[styles.groupedRowSub, tr]}>
+                  {rtl ? 'برای باز شدن دیکشنری لانگ‌من، روی هر کلمه بزنید' : 'Tap any word for Longman Dictionary'}
+                </Text>
+              </View>
             </View>
 
             <View style={styles.infoCardBody}>
@@ -583,20 +615,46 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
                 const expanded = !!expandedWordGroups[group.id];
                 const visible = expanded ? group.words : group.words.slice(0, WORDS_PREVIEW_COUNT);
                 const hiddenCount = group.words.length - visible.length;
+                const matchedHsIdx = hotspotSelfCheckGroups.findIndex((g) => g.id === group.id);
                 return (
                   <View key={group.id} style={styles.wordGroup}>
-                    {!!group.name && (
-                      <View style={[styles.wordGroupHeader, row]}>
-                        <MapPin size={13} color={COLORS.textSecondary} />
-                        <Text style={styles.wordGroupName}>{group.name}</Text>
+                    {(!!group.name || matchedHsIdx >= 0) && (
+                      <View style={[styles.wordGroupHeader, row, { justifyContent: 'space-between' }]}>
+                        <View style={[row, { alignItems: 'center', gap: 6 }]}>
+                          <MapPin size={13} color={COLORS.textSecondary} />
+                          <Text style={styles.wordGroupName}>{group.name}</Text>
+                        </View>
+                        {matchedHsIdx >= 0 && !isLocked && (
+                          <TouchableOpacity
+                            activeOpacity={0.8}
+                            style={[styles.hotspotMemorizePill, row]}
+                            onPress={() => {
+                              setSelfCheckHotspotIdx(matchedHsIdx);
+                              setSelfCheckOpen(true);
+                            }}
+                          >
+                            <Mic size={11} color="#0E7C5B" />
+                            <Text style={styles.hotspotMemorizeText}>
+                              {rtl ? 'حفظ این هات‌اسپات' : 'Memorize Spot'}
+                            </Text>
+                          </TouchableOpacity>
+                        )}
                       </View>
                     )}
                     <View style={[styles.wordChips, row]}>
                       {visible.map((w) => (
-                        <View key={w.word} style={styles.wordChip}>
-                          <Text style={styles.wordChipWord}>{w.word}</Text>
+                        <TouchableOpacity
+                          key={w.word}
+                          activeOpacity={0.8}
+                          style={styles.wordChip}
+                          onPress={() => setDictWord(w.word)}
+                        >
+                          <View style={[styles.wordChipTopRow, row]}>
+                            <BookOpen size={11} color="#FF4D15" />
+                            <Text style={styles.wordChipWord}>{w.word}</Text>
+                          </View>
                           {!!w.meaning && <Text style={styles.wordChipMeaning}>{w.meaning}</Text>}
-                        </View>
+                        </TouchableOpacity>
                       ))}
                     </View>
                     {(hiddenCount > 0 || expanded) && group.words.length > WORDS_PREVIEW_COUNT && (
@@ -709,6 +767,40 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
                       <Text style={[styles.groupedRowTitle, tr]}>{t('labSceneBannerTitle')}</Text>
                       <Text style={[styles.groupedRowSub, tr]} numberOfLines={1}>
                         {t('labSceneBannerSub')}
+                      </Text>
+                    </View>
+                    <ChevronLeft
+                      size={16}
+                      color="#A39D96"
+                      style={rtl ? undefined : { transform: [{ rotate: '180deg' }] }}
+                    />
+                  </TouchableOpacity>
+                </>
+              )}
+
+              {/* 4. Full-Scene Self-Check (No AI score) */}
+              {!isLocked && dialogueItems.length > 0 && (
+                <>
+                  <View style={styles.groupedDivider} />
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    style={[styles.groupedRow, row]}
+                    onPress={() => {
+                      setSelfCheckHotspotIdx(0);
+                      setSelfCheckOpen(true);
+                    }}
+                  >
+                    <View style={[styles.groupedIconCircle, { backgroundColor: '#E9F7F1' }]}>
+                      <Mic size={17} color="#0E7C5B" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.groupedRowTitle, tr]}>
+                        {rtl ? 'گفتن کل صحنه (بدون نمره)' : 'Full-Scene Self-Check'}
+                      </Text>
+                      <Text style={[styles.groupedRowSub, tr]} numberOfLines={1}>
+                        {rtl
+                          ? 'جملات صحنه را کنار هم از حفظ بگو و خودت چک کن'
+                          : 'Speak all scene sentences together & self-check'}
                       </Text>
                     </View>
                     <ChevronLeft
@@ -852,11 +944,47 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = ({
           </View>
         )}
       </View>
+      <WordDictionaryModal
+        word={dictWord}
+        defaultShowPersian={false}
+        rtl={rtl}
+        onClose={() => setDictWord(null)}
+      />
+
+      <FullSceneSelfCheckModal
+        visible={selfCheckOpen}
+        onClose={() => setSelfCheckOpen(false)}
+        title={scenario?.title}
+        lines={dialogueItems.map((d, idx) => ({
+          id: d.id || String(idx),
+          speaker: d.speaker,
+          english: d.dialogue,
+          persian: d.translation,
+          audioUrl: d.audioUrl,
+        }))}
+        hotspots={hotspotSelfCheckGroups}
+        initialHotspotIndex={selfCheckHotspotIdx}
+        rtl={rtl}
+      />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  hotspotMemorizePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  hotspotMemorizeText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#0E7C5B',
+  },
   rowReverse: { flexDirection: 'row-reverse' },
   textRight: { textAlign: 'right' },
   // مثلث پخش در فارسی رو به چپ (جهت «جلو»).
@@ -1108,10 +1236,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    borderColor: '#EFECE6',
+    borderRadius: 14,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+  },
+  wordChipTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   wordChipWord: {
     fontFamily: FONT_FAMILY.semiBold,

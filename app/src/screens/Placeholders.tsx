@@ -1,9 +1,7 @@
 import React from 'react';
 import {
-  Alert,
   BackHandler,
   FlatList,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -16,21 +14,19 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { getPaths } from '../api/path';
 import { formatSubscriptionEnd, getSubscriptionStatus, type SubscriptionStatus } from '../api/billing';
 import { useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, ArrowRight, Award, CheckCircle2, ChevronLeft, ChevronRight, Flame, HelpCircle, Languages, Lightbulb, Map as MapIcon, Search, Settings, TrendingUp, Trophy, User as UserIcon, X, Zap } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Award, CheckCircle2, ChevronLeft, ChevronRight, Flame, Lightbulb, Map as MapIcon, Search, Settings, TrendingUp, Trophy, User as UserIcon, X, Zap } from 'lucide-react-native';
 import { ProgressRing } from '../components/ProgressRing';
 import { SceneListCard, LEVEL_LABEL_KEY } from '../components/SceneListCard';
 import { SceneListCardSkeleton } from '../components/SceneListCardSkeleton';
 import { StreakInfoModal } from '../components/StreakInfoModal';
 import { XpInfoModal } from '../components/XpInfoModal';
 import { sceneKeys, useScenes } from '../data/ScenesContext';
-import { useVocab, isDue } from '../data/VocabContext';
 import { SCENE_CATEGORY_LABEL_KEY, type ScenarioCategory } from '../data/scenarios';
 import { is4000WordsItem } from '../api/scenes';
 import { COLORS, hexToRgba } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
 import { useAuth } from '../data/AuthContext';
-import { useToast } from '../data/ToastContext';
 import {
   getUserSummary,
   getUserStreak,
@@ -174,8 +170,9 @@ const FilterRow: React.FC<{
   rtl: boolean;
   items: { id: string; label: string }[];
   active: string;
+  variant?: 'coral' | 'dark';
   onPick: (id: string) => void;
-}> = ({ rtl, items, active, onPick }) => {
+}> = ({ rtl, items, active, variant = 'coral', onPick }) => {
   const ref = React.useRef<ScrollView>(null);
   return (
     <ScrollView
@@ -191,11 +188,21 @@ const FilterRow: React.FC<{
         return (
           <TouchableOpacity
             key={it.id}
-            style={[styles.categoryChip, on && styles.categoryChipActive]}
+            style={[
+              styles.categoryChip,
+              on && (variant === 'dark' ? styles.categoryChipDarkActive : styles.categoryChipActive),
+            ]}
             onPress={() => onPick(it.id)}
           >
-            {on && <View style={styles.chipDot} />}
-            <Text style={[styles.categoryChipText, on && styles.categoryChipTextActive]}>{it.label}</Text>
+            {on && variant === 'coral' && <View style={styles.chipDot} />}
+            <Text
+              style={[
+                styles.categoryChipText,
+                on && (variant === 'dark' ? styles.categoryChipDarkTextActive : styles.categoryChipTextActive),
+              ]}
+            >
+              {it.label}
+            </Text>
           </TouchableOpacity>
         );
       })}
@@ -345,7 +352,10 @@ export const ScenesScreen = () => {
                 <MapIcon color={COLORS.text} size={18} />
               </TouchableOpacity>
             </View>
-            <Text style={[styles.topTitle, !rtl && styles.textLeft]}>{t('worlds')}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.studioKicker, !rtl && styles.textLeft]}>LingoFlow Studio</Text>
+              <Text style={[styles.topTitle, !rtl && styles.textLeft]}>{t('worlds')}</Text>
+            </View>
           </View>
 
           <View style={[styles.searchBox, rtl && styles.rowReverse]}>
@@ -416,6 +426,7 @@ export const ScenesScreen = () => {
               rtl={rtl}
               items={categories}
               active={activeCategory}
+              variant="dark"
               onPick={(id) => setActiveCategory(id as CategoryFilter)}
             />
           )}
@@ -643,12 +654,12 @@ export const ProgressScreen = () => {
         </ProgressRing>
         <View style={styles.scoreDivider} />
         <View style={[styles.scoreRow, row]}>
-          <View style={styles.scoreMetric}>
-            <Text style={[styles.metricValue, { color: COLORS.tertiary }]}>{pct(skills.fluency)}</Text>
+          <View style={[styles.scoreMetric, { backgroundColor: '#E9F7F1' }]}>
+            <Text style={[styles.metricValue, { color: '#0E7C5B' }]}>{pct(skills.fluency)}</Text>
             <Text style={styles.metricLabel}>{t('fluency')}</Text>
           </View>
-          <View style={styles.scoreMetric}>
-            <Text style={[styles.metricValue, { color: COLORS.primary }]}>{pct(skills.pronunciation)}</Text>
+          <View style={[styles.scoreMetric, { backgroundColor: '#FFF0EB' }]}>
+            <Text style={[styles.metricValue, { color: '#FF4D15' }]}>{pct(skills.pronunciation)}</Text>
             <Text style={styles.metricLabel}>{t('pronunciation')}</Text>
           </View>
         </View>
@@ -685,7 +696,10 @@ export const ProgressScreen = () => {
                   <View
                     style={[
                       styles.weekBarFill,
-                      { height: `${heightPct}%`, backgroundColor: day.minutes > 0 ? '#D95D39' : '#EEF0F4' },
+                      {
+                        height: `${heightPct}%`,
+                        backgroundColor: day.minutes > 0 ? (isToday ? '#FF4D15' : '#0E7C5B') : '#EFECE6',
+                      },
                     ]}
                   />
                 </View>
@@ -1087,12 +1101,12 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginTop: 14,
     padding: 12,
-    borderRadius: 14,
-    backgroundColor: '#FFF9EB',
+    borderRadius: 16,
+    backgroundColor: '#F2EFE9',
     borderWidth: 1,
-    borderColor: '#F7E7BE',
+    borderColor: '#EFECE6',
   },
-  tipIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: '#FFEFC7', alignItems: 'center', justifyContent: 'center' },
+  tipIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   cardHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   titleWithDot: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   titleDot: { width: 10, height: 18, borderRadius: 5, backgroundColor: '#D95D39' },
@@ -1181,7 +1195,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
-  topTitle: { flex: 1, color: COLORS.text, fontFamily: FONT_FAMILY.bold, fontSize: 22, lineHeight: 32, textAlign: 'right' },
+  studioKicker: {
+    color: '#6B6560',
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11,
+    textAlign: 'right',
+    marginBottom: 1,
+  },
+  topTitle: { flex: 1, color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 22, lineHeight: 30, textAlign: 'right' },
   // عنوان و زیرعنوان صفحه هر دو راست‌چین، زیرعنوان در خط بعد.
   pageTitle: { color: COLORS.text, fontFamily: FONT_FAMILY.bold, fontSize: 22, lineHeight: 32 },
   filterDivider: { width: 1, alignSelf: 'stretch', marginVertical: 6, backgroundColor: COLORS.border },
@@ -1200,12 +1221,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     backgroundColor: COLORS.white,
-    borderRadius: 16,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: CARD_BORDER,
-    paddingHorizontal: 14,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 16,
     paddingVertical: 11,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   searchInput: {
     flex: 1,
@@ -1225,16 +1246,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingVertical: 8,
-    borderRadius: 18,
+    borderRadius: 999,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: CARD_BORDER,
+    borderColor: '#EFECE6',
   },
-  categoryChipActive: { backgroundColor: '#FFF0E8', borderColor: COLORS.primary },
-  categoryChipText: { color: COLORS.textSecondary, fontFamily: FONT_FAMILY.semiBold, fontSize: 13 },
-  categoryChipTextActive: { color: COLORS.primary },
+  categoryChipActive: { backgroundColor: '#FFF0EB', borderColor: '#FF4D15' },
+  categoryChipDarkActive: { backgroundColor: '#181615', borderColor: '#181615' },
+  categoryChipText: { color: '#6B6560', fontFamily: FONT_FAMILY.semiBold, fontSize: 12.5 },
+  categoryChipTextActive: { color: '#FF4D15' },
+  categoryChipDarkTextActive: { color: '#FFFFFF' },
   collectionsSection: {
     marginBottom: 14,
   },
@@ -1255,14 +1278,14 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 16,
+    borderRadius: 20,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: CARD_BORDER,
+    borderColor: '#EFECE6',
   },
   collectionCardActive: {
-    backgroundColor: '#FFF0E8',
-    borderColor: COLORS.primary,
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF4D15',
   },
   collectionEmoji: {
     fontSize: 20,
@@ -1338,7 +1361,7 @@ const styles = StyleSheet.create({
   // فضای اضافه برای دکمه‌ی ثابت «ادامه‌ی یادگیری» بالای نوار پایین.
   scrollWithCta: { paddingBottom: 210 },
   ctaFloat: { position: 'absolute', left: 20, right: 20, bottom: Platform.OS === 'ios' ? 106 : 98 },
-  ctaBtn: { flexDirection: 'row', gap: 10, height: 54, borderRadius: 18, backgroundColor: '#FF6422', alignItems: 'center', justifyContent: 'center', shadowColor: '#FF6422', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
+  ctaBtn: { flexDirection: 'row', gap: 10, height: 54, borderRadius: 999, backgroundColor: '#FF4D15', alignItems: 'center', justifyContent: 'center', shadowColor: '#FF4D15', shadowOpacity: 0.3, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 4 },
   ctaText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: COLORS.white },
   progressTip: { flex: 1, fontFamily: FONT_FAMILY.medium, fontSize: 12, lineHeight: 21, color: COLORS.text },
   statsTile: { flex: 1, alignItems: 'center', gap: 6 },

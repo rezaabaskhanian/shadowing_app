@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { DialogueItem } from '../../../data/scenarios';
 import { MaskedDialogueText } from './MaskedDialogueText';
