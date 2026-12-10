@@ -109,6 +109,32 @@ class ReelAudioEngine {
     this.customAudio.play().catch(() => {});
   }
 
+  async playVoiceClip(url: string) {
+    if (!url) return;
+    this.init();
+    if (!this.ctx || !this.dest) return;
+    if (this.ctx.state === "suspended") {
+      await this.ctx.resume().catch(() => {});
+    }
+    try {
+      const resp = await fetch(url);
+      if (!resp.ok) return;
+      const arr = await resp.arrayBuffer();
+      const audioBuf = await this.ctx.decodeAudioData(arr);
+      const src = this.ctx.createBufferSource();
+      src.buffer = audioBuf;
+      const voiceGain = this.ctx.createGain();
+      voiceGain.gain.value = 0.95;
+      src.connect(voiceGain);
+      voiceGain.connect(this.dest);
+      voiceGain.connect(this.ctx.destination);
+      src.start();
+      this.scheduledOscillators.push(src);
+    } catch {
+      // Fallback: ignore decode/CORS errors silently during preview
+    }
+  }
+
   playBuiltin(style: MusicStyle, durationSec = 15, startTimeSec = 0) {
     if (style === "none" || style === "custom") return;
     this.init();
@@ -324,8 +350,15 @@ export default function InstagramPanel({
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
 
   // Reel state
-  const [reelTemplate, setReelTemplate] = useState<"phone_mockup" | "animated_cards">("phone_mockup");
+  const [reelTemplate, setReelTemplate] = useState<"phone_mockup" | "animated_cards" | "real_video">("phone_mockup");
   const [selectedClipId, setSelectedClipId] = useState<string>("");
+  const [uploadedBgVideoUrl, setUploadedBgVideoUrl] = useState<string | null>(null);
+  const [uploadedBgVideoName, setUploadedBgVideoName] = useState<string>("");
+  const [sceneAudioUrlA, setSceneAudioUrlA] = useState<string>("");
+  const [sceneAudioUrlB, setSceneAudioUrlB] = useState<string>("");
+  const bgVideoRef = useRef<HTMLVideoElement | null>(null);
+  const sceneBgImageRef = useRef<HTMLImageElement | null>(null);
+  const voiceTriggeredRef = useRef<{ a: boolean; b: boolean }>({ a: false, b: false });
   const [isPlayingReel, setIsPlayingReel] = useState(false);
   const [reelTime, setReelTime] = useState(0); // 0 to 15 seconds
   const [isRecordingReel, setIsRecordingReel] = useState(false);
@@ -776,12 +809,36 @@ export default function InstagramPanel({
     }
   }, [mode, reelTime, currentLesson, selectedClipId, reelTemplate]);
 
+  useEffect(() => {
+    const bgUrl = selectedSceneDetail?.backgroundImageURL;
+    if (!bgUrl || typeof window === "undefined") {
+      sceneBgImageRef.current = null;
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => {
+      sceneBgImageRef.current = img;
+    };
+    img.src = bgUrl;
+  }, [selectedSceneDetail?.backgroundImageURL]);
+
   // Reel Animation & Audio loop
   useEffect(() => {
     if (!isPlayingReel) {
       if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
       audioEngineRef.current?.stop();
+      if (bgVideoRef.current) {
+        bgVideoRef.current.pause();
+      }
+      voiceTriggeredRef.current = { a: false, b: false };
       return;
+    }
+
+    voiceTriggeredRef.current = { a: reelTime > 3.8, b: reelTime > 8.0 };
+    if (bgVideoRef.current && uploadedBgVideoUrl) {
+      bgVideoRef.current.currentTime = reelTime % Math.max(1, bgVideoRef.current.duration || 15);
+      bgVideoRef.current.play().catch(() => {});
     }
 
     // Start music on preview
@@ -806,6 +863,16 @@ export default function InstagramPanel({
         return;
       }
       setReelTime(elapsedSec);
+      if (reelTemplate === "real_video" && audioEngineRef.current) {
+        if (!voiceTriggeredRef.current.a && elapsedSec >= 3.6 && sceneAudioUrlA) {
+          voiceTriggeredRef.current.a = true;
+          audioEngineRef.current.playVoiceClip(sceneAudioUrlA);
+        }
+        if (!voiceTriggeredRef.current.b && elapsedSec >= 7.8 && sceneAudioUrlB && sceneAudioUrlB !== sceneAudioUrlA) {
+          voiceTriggeredRef.current.b = true;
+          audioEngineRef.current.playVoiceClip(sceneAudioUrlB);
+        }
+      }
       if (reelCanvasRef.current) {
         try {
           drawReelFrame(reelCanvasRef.current, elapsedSec, currentLesson || DEFAULT_FALLBACK_LESSON);
@@ -878,6 +945,10 @@ export default function InstagramPanel({
     ctx.fillText("@lingoflow.ir", 1000, 130);
 
     // Dynamic Phases based on template
+    if (reelTemplate === "real_video") {
+      drawReelRealVideo(ctx, timeSec, lesson);
+      return;
+    }
     if (reelTemplate === "phone_mockup") {
       drawReelPhoneMockup(ctx, timeSec, lesson);
       return;
@@ -911,6 +982,134 @@ export default function InstagramPanel({
   // =============================================================
   // SMARTPHONE PHONE MOCKUP REEL TEMPLATE (UI Screen Recording)
   // =============================================================
+  function drawReelRealVideo(ctx: CanvasRenderingContext2D, timeSec: number, lesson: InstagramLesson) {
+    const W = 1080;
+    const H = 1920;
+
+    // 1. Draw live Google Flow video OR Scene reference photo with cinematic Ken Burns zoom
+    const vid = bgVideoRef.current;
+    const img = sceneBgImageRef.current;
+    const drawCover = (source: HTMLVideoElement | HTMLImageElement, sw: number, sh: number, scale = 1) => {
+      if (!sw || !sh) return;
+      const targetRatio = W / H;
+      const srcRatio = sw / sh;
+      let dw = W * scale;
+      let dh = H * scale;
+      if (srcRatio > targetRatio) {
+        dh = H * scale;
+        dw = dh * srcRatio;
+      } else {
+        dw = W * scale;
+        dh = dw / srcRatio;
+      }
+      const dx = (W - dw) / 2;
+      const dy = (H - dh) / 2;
+      ctx.drawImage(source, dx, dy, dw, dh);
+    };
+
+    if (vid && uploadedBgVideoUrl && vid.readyState >= 2) {
+      drawCover(vid, vid.videoWidth, vid.videoHeight, 1);
+    } else if (img && img.complete && img.naturalWidth > 0) {
+      const kenBurns = 1 + 0.08 * Math.min(1, timeSec / 15);
+      drawCover(img, img.naturalWidth, img.naturalHeight, kenBurns);
+    }
+
+    // 2. Cinematic top & bottom scrims (leave center actors clean & bright)
+    const topScrim = ctx.createLinearGradient(0, 0, 0, 560);
+    topScrim.addColorStop(0, "rgba(18, 16, 15, 0.85)");
+    topScrim.addColorStop(1, "rgba(18, 16, 15, 0)");
+    ctx.fillStyle = topScrim;
+    ctx.fillRect(0, 0, W, 560);
+
+    const botScrim = ctx.createLinearGradient(0, 1080, 0, H);
+    botScrim.addColorStop(0, "rgba(18, 16, 15, 0)");
+    botScrim.addColorStop(0.45, "rgba(18, 16, 15, 0.78)");
+    botScrim.addColorStop(1, "rgba(18, 16, 15, 0.94)");
+    ctx.fillStyle = botScrim;
+    ctx.fillRect(0, 1080, W, H - 1080);
+
+    // 3. Top Progress Bar + Brand Pill
+    const progress = Math.min(1, Math.max(0, timeSec / 15));
+    ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+    ctx.fillRect(48, 48, W - 96, 8);
+    ctx.fillStyle = "#FF4D15";
+    ctx.fillRect(48, 48, (W - 96) * progress, 8);
+
+    roundRect(ctx, 64, 86, 360, 54, 27);
+    ctx.fillStyle = "rgba(24, 22, 21, 0.75)";
+    ctx.fill();
+    ctx.font = "bold 24px Vazirmatn, sans-serif";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.textAlign = "center";
+    ctx.fillText("LingoFlow • موقعیت واقعی", 244, 122);
+
+    // 4. Hook Phase (0 - 3.5s)
+    if (timeSec < 3.5) {
+      roundRect(ctx, 90, 220, 900, 270, 32);
+      ctx.fillStyle = "rgba(24, 22, 21, 0.84)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255, 77, 21, 0.7)";
+      ctx.stroke();
+
+      roundRect(ctx, 350, 194, 380, 48, 24);
+      ctx.fillStyle = "#FF4D15";
+      ctx.fill();
+      ctx.font = "bold 24px Vazirmatn, sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "center";
+      ctx.fillText("۵ ثانیه وقت داری بگی! 🎙️", 540, 227);
+
+      ctx.font = "bold 44px Vazirmatn, sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      wrapText(ctx, lesson.hook_title, 540, 315, 800, 58);
+
+      ctx.font = "500 28px Vazirmatn, sans-serif";
+      ctx.fillStyle = "#E7E2DA";
+      wrapText(ctx, lesson.subtitle, 540, 420, 800, 38);
+    }
+
+    // 5. Bilingual Cinema Subtitles (3.5s - 12.2s)
+    if (timeSec >= 3.5 && timeSec < 12.2) {
+      const isSecond = timeSec >= 7.8 && lesson.dialogue_b && lesson.dialogue_b !== lesson.dialogue_a;
+      const enText = isSecond ? lesson.dialogue_b : lesson.dialogue_a;
+      const faText = isSecond ? lesson.dialogue_b_fa : lesson.dialogue_a_fa;
+
+      roundRect(ctx, 64, 1260, 952, 340, 28);
+      ctx.fillStyle = "rgba(24, 22, 21, 0.86)";
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.stroke();
+
+      ctx.font = "bold 40px 'Segoe UI', sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "center";
+      wrapText(ctx, enText, 540, 1365, 860, 52);
+
+      ctx.font = "600 30px Vazirmatn, sans-serif";
+      ctx.fillStyle = "#FFCCBC";
+      wrapText(ctx, faText, 540, 1500, 860, 42);
+    }
+
+    // 6. CTA Phase (12.2s - 15s)
+    if (timeSec >= 12.2) {
+      roundRect(ctx, 110, 1340, 860, 220, 32);
+      ctx.fillStyle = "#FF4D15";
+      ctx.fill();
+      ctx.font = "bold 36px Vazirmatn, sans-serif";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "center";
+      wrapText(ctx, lesson.app_cta || "تمرین کامل این صحنه در اپلیکیشن لینگوفلو 🎙️", 540, 1430, 780, 50);
+    }
+
+    // Bottom handle
+    ctx.font = "600 26px 'Segoe UI', sans-serif";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+    ctx.textAlign = "center";
+    ctx.fillText("@lingoflow.ir  •  LingoFlow App", 540, 1835);
+  }
+
   function drawReelPhoneMockup(ctx: CanvasRenderingContext2D, timeSec: number, lesson: InstagramLesson) {
     const W = 1080;
     const H = 1920;
@@ -1685,6 +1884,7 @@ export default function InstagramPanel({
 
       recorder.onstop = () => {
         audioEngineRef.current?.stop();
+        if (bgVideoRef.current) bgVideoRef.current.pause();
         const blob = new Blob(chunks, { type: mimeType });
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -1699,6 +1899,13 @@ export default function InstagramPanel({
 
       recorder.start();
 
+      if (bgVideoRef.current && uploadedBgVideoUrl) {
+        bgVideoRef.current.currentTime = 0;
+        bgVideoRef.current.play().catch(() => {});
+      }
+      let voiceAPlayed = false;
+      let voiceBPlayed = false;
+
       const totalFrames = 15 * 30; // 450 frames
       let currentFrame = 0;
 
@@ -1706,6 +1913,16 @@ export default function InstagramPanel({
         currentFrame++;
         const timeSec = currentFrame / 30;
         setReelTime(timeSec);
+        if (reelTemplate === "real_video" && audioEngineRef.current) {
+          if (!voiceAPlayed && timeSec >= 3.6 && sceneAudioUrlA) {
+            voiceAPlayed = true;
+            audioEngineRef.current.playVoiceClip(sceneAudioUrlA);
+          }
+          if (!voiceBPlayed && timeSec >= 7.8 && sceneAudioUrlB && sceneAudioUrlB !== sceneAudioUrlA) {
+            voiceBPlayed = true;
+            audioEngineRef.current.playVoiceClip(sceneAudioUrlB);
+          }
+        }
         setRecordProgress(Math.round((currentFrame / totalFrames) * 100));
         try {
           drawReelFrame(canvas, timeSec, currentLesson || DEFAULT_FALLBACK_LESSON);
@@ -1964,6 +2181,8 @@ export default function InstagramPanel({
 
     const lineA = dialogues[selectedDialogueIdx] || dialogues[0];
     const lineB = dialogues[selectedDialogueIdx + 1] || dialogues[1] || lineA;
+    setSceneAudioUrlA(lineA.audio_url || "");
+    setSceneAudioUrlB(lineB.audio_url || "");
     const keyWord = lineA.words?.[0]?.word || lineA.phrases?.[0]?.phrase || lineA.original_text;
     const keyMean = lineA.words?.[0]?.meaning || lineA.phrases?.[0]?.meaning || lineA.translation;
 
@@ -1992,12 +2211,14 @@ export default function InstagramPanel({
       setCurrentLesson(built);
       setLessons((prev) => [built, ...prev]);
       setMode("reel");
+      setReelTemplate("real_video");
       setReelTime(0);
       setIsPlayingReel(false);
       notify(`محتوای ریلز از صحنه «${scene.title}» آماده شد 🎬`, "ok");
     } catch {
       setCurrentLesson(draft);
       setMode("reel");
+      setReelTemplate("real_video");
       setReelTime(0);
       setIsPlayingReel(false);
     }
@@ -2551,8 +2772,8 @@ export default function InstagramPanel({
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 8,
+                gridTemplateColumns: "1fr 1fr 1fr",
+                gap: 6,
                 background: "var(--surface-2)",
                 padding: 4,
                 borderRadius: 10,
@@ -2560,12 +2781,30 @@ export default function InstagramPanel({
             >
               <button
                 type="button"
+                onClick={() => setReelTemplate("real_video")}
+                style={{
+                  border: "none",
+                  padding: "8px 6px",
+                  borderRadius: 8,
+                  fontSize: 11.5,
+                  fontWeight: reelTemplate === "real_video" ? 700 : 500,
+                  cursor: "pointer",
+                  background: reelTemplate === "real_video" ? "#FF4D15" : "transparent",
+                  color: reelTemplate === "real_video" ? "#fff" : "var(--text-2)",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                🎥 ویدیوی واقعی
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setReelTemplate("phone_mockup")}
                 style={{
                   border: "none",
-                  padding: "8px 8px",
+                  padding: "8px 6px",
                   borderRadius: 8,
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: reelTemplate === "phone_mockup" ? 700 : 500,
                   cursor: "pointer",
                   background: reelTemplate === "phone_mockup" ? "var(--primary)" : "transparent",
@@ -2573,7 +2812,7 @@ export default function InstagramPanel({
                   transition: "all 0.15s ease",
                 }}
               >
-                📲 شبیه‌ساز صفحه گوشی
+                📲 شبیه‌ساز گوشی
               </button>
 
               <button
@@ -2581,9 +2820,9 @@ export default function InstagramPanel({
                 onClick={() => setReelTemplate("animated_cards")}
                 style={{
                   border: "none",
-                  padding: "8px 8px",
+                  padding: "8px 6px",
                   borderRadius: 8,
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: reelTemplate === "animated_cards" ? 700 : 500,
                   cursor: "pointer",
                   background: reelTemplate === "animated_cards" ? "var(--primary)" : "transparent",
@@ -2591,9 +2830,72 @@ export default function InstagramPanel({
                   transition: "all 0.15s ease",
                 }}
               >
-                🗂️ کارت‌های انیمیشنی
+                🗂️ کارت انیمیشنی
               </button>
             </div>
+
+            {reelTemplate === "real_video" && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  padding: "8px 10px",
+                  borderRadius: 10,
+                  background: "var(--surface-2)",
+                  border: "1px dashed var(--border)",
+                }}
+              >
+                <span style={{ fontSize: 11.5, color: "var(--text-2)" }}>
+                  {uploadedBgVideoName
+                    ? `🎥 ${uploadedBgVideoName}`
+                    : selectedSceneDetail?.backgroundImageURL
+                    ? "🖼️ عکس مرجع صحنه فعلی فعال است (یا ویدیوی Google Flow آپلود کنید)"
+                    : "🎥 ویدیوی ۹:۱۶ Google Flow را آپلود کنید"}
+                </span>
+                <label
+                  style={{
+                    background: "#181615",
+                    color: "#fff",
+                    padding: "6px 10px",
+                    borderRadius: 8,
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  آپلود ویدیو
+                  <input
+                    type="file"
+                    accept="video/*"
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      if (uploadedBgVideoUrl) URL.revokeObjectURL(uploadedBgVideoUrl);
+                      const url = URL.createObjectURL(f);
+                      setUploadedBgVideoUrl(url);
+                      setUploadedBgVideoName(f.name);
+                      setReelTemplate("real_video");
+                      setReelTime(0);
+                      notify(`ویدیوی «${f.name}» بارگذاری شد 🎥`, "ok");
+                    }}
+                  />
+                </label>
+              </div>
+            )}
+
+            <video
+              ref={bgVideoRef}
+              src={uploadedBgVideoUrl || undefined}
+              loop
+              muted
+              playsInline
+              crossOrigin="anonymous"
+              style={{ display: "none" }}
+            />
 
             {/* Reel Canvas Screen */}
             <div
