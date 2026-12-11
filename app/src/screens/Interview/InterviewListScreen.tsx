@@ -9,7 +9,6 @@ import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { getInterviewSets, type InterviewKind, type InterviewSet } from '../../api/interviews';
 import { getMyLevel } from '../../api/assessment';
-import { atOrBelowLevel } from '../../api/podcasts';
 import { levelColor } from '../../components/ContentVisuals';
 import { HubHeader } from '../../components/HubHeader';
 import { GradientFill } from '../../components/GradientFill';
@@ -37,7 +36,7 @@ export const InterviewListScreen: React.FC = () => {
   const [allSets, setAllSets] = useState<InterviewSet[] | null>(null);
   const [selectedField, setSelectedField] = useState<string>('all');
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
-  const [userLevel, setUserLevel] = useState<string | null>(null);
+  const [_userLevel, setUserLevel] = useState<string | null>(null);
   const [error, setError] = useState(false);
 
   const FREE_INTERVIEW_COUNT = 1;
@@ -262,27 +261,27 @@ export const InterviewListScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FDFBF7', paddingHorizontal: SPACING.l },
+  container: { flex: 1, backgroundColor: '#F9F7F4', paddingHorizontal: SPACING.l },
   loader: { marginTop: SPACING.xl },
   center: { alignItems: 'center', justifyContent: 'center', gap: SPACING.s, marginTop: SPACING.xl },
-  mutedText: { ...TEXT_STYLES.bodyMd, color: '#716B62', textAlign: 'center' },
-  linkText: { ...TEXT_STYLES.labelMd, color: '#FF6422', fontFamily: FONT_FAMILY.semiBold },
+  mutedText: { ...TEXT_STYLES.bodyMd, color: '#6B6560', textAlign: 'center' },
+  linkText: { ...TEXT_STYLES.labelMd, color: '#FF4D15', fontFamily: FONT_FAMILY.semiBold },
   list: { gap: 12 },
   filterContainer: { marginTop: 4, marginBottom: 2 },
   filterRow: { flexDirection: 'row-reverse', gap: 8, paddingVertical: 4 },
   filterTab: {
     paddingHorizontal: 14,
     paddingVertical: 7,
-    borderRadius: 20,
-    backgroundColor: '#F3EFE6',
+    borderRadius: 999,
+    backgroundColor: '#EFECE6',
   },
   filterTabActive: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#181615',
   },
   filterTabText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
-    color: '#716B62',
+    color: '#6B6560',
   },
   filterTabTextActive: {
     fontFamily: FONT_FAMILY.bold,
@@ -291,27 +290,27 @@ const styles = StyleSheet.create({
   filterTabSm: {
     paddingHorizontal: 11,
     paddingVertical: 5,
-    borderRadius: 16,
+    borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   filterTabSmActive: {
-    backgroundColor: '#2563EB',
-    borderColor: '#2563EB',
+    backgroundColor: '#FF4D15',
+    borderColor: '#FF4D15',
   },
   filterTabSmText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11,
-    color: '#716B62',
+    color: '#6B6560',
   },
   filterTabSmTextActive: {
     fontFamily: FONT_FAMILY.bold,
     color: '#FFFFFF',
   },
   sectionRow: { flexDirection: 'row-reverse', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.m },
-  sectionTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#1A1D26' },
-  sectionCount: { fontFamily: FONT_FAMILY.semiBold, fontSize: 11, color: '#FF6422' },
+  sectionTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#181615' },
+  sectionCount: { fontFamily: FONT_FAMILY.semiBold, fontSize: 11, color: '#FF4D15' },
   card: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -319,9 +318,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 14,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -333,38 +332,38 @@ const styles = StyleSheet.create({
   levelChip: { paddingHorizontal: 7, paddingVertical: 1, borderRadius: 6 },
   levelChipText: { fontFamily: FONT_FAMILY.bold, fontSize: 10 },
   metaText: { fontFamily: FONT_FAMILY.regular, fontSize: 10, color: '#9AA0AC' },
-  cardTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#1A1D26', textAlign: 'right' },
-  cardDesc: { fontFamily: FONT_FAMILY.regular, fontSize: 11, lineHeight: 18, color: '#716B62', textAlign: 'right' },
+  cardTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#181615', textAlign: 'right' },
+  cardDesc: { fontFamily: FONT_FAMILY.regular, fontSize: 11, lineHeight: 18, color: '#6B6560', textAlign: 'right' },
   playBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#F3EFE6',
+    backgroundColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  playBtnDone: { backgroundColor: 'rgba(217, 119, 6, 0.14)' },
+  playBtnDone: { backgroundColor: '#E9F7F1' },
   note: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
     gap: 8,
     padding: 12,
     borderRadius: 16,
-    backgroundColor: '#FFF4EE',
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#FAD8C7',
+    borderColor: '#FFCCBC',
   },
-  noteText: { flex: 1, fontFamily: FONT_FAMILY.regular, fontSize: 11, color: '#716B62', textAlign: 'right' },
+  noteText: { flex: 1, fontFamily: FONT_FAMILY.regular, fontSize: 11, color: '#6B6560', textAlign: 'right' },
   footer: { paddingTop: SPACING.s },
   cta: {
     height: 54,
-    borderRadius: 20,
+    borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 4,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

@@ -212,7 +212,7 @@ const LoginScreen = ({
 
       {/* Password Login CTA */}
       <TouchableOpacity style={styles.primaryButton} onPress={handleLogin} disabled={loading}>
-        <GradientFill from="#E8572F" to="#EC7A4C" horizontal />
+        <GradientFill from="#FF4D15" to="#FF7043" horizontal />
         {loading ? (
           <ActivityIndicator color={COLORS.white} />
         ) : (
@@ -529,7 +529,7 @@ const RegisterScreen = ({ onBack }: { onBack: () => void }) => {
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       <TouchableOpacity style={styles.primaryButton} onPress={handleContinue} disabled={loading}>
-        <GradientFill from="#E8572F" to="#EC7A4C" horizontal />
+        <GradientFill from="#FF4D15" to="#FF7043" horizontal />
         {loading ? (
           <ActivityIndicator color={COLORS.white} />
         ) : (
@@ -654,7 +654,7 @@ const ResetPasswordScreen = ({ onBack }: { onBack: () => void }) => {
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <TouchableOpacity style={styles.primaryButton} onPress={handleSendCode} disabled={loading}>
-            <GradientFill from="#E8572F" to="#EC7A4C" horizontal />
+            <GradientFill from="#FF4D15" to="#FF7043" horizontal />
             {loading ? (
               <ActivityIndicator color={COLORS.white} />
             ) : (
@@ -724,7 +724,7 @@ const ResetPasswordScreen = ({ onBack }: { onBack: () => void }) => {
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           <TouchableOpacity style={styles.primaryButton} onPress={handleUpdatePassword} disabled={loading}>
-            <GradientFill from="#E8572F" to="#EC7A4C" horizontal />
+            <GradientFill from="#FF4D15" to="#FF7043" horizontal />
             {loading ? (
               <ActivityIndicator color={COLORS.white} />
             ) : (
@@ -787,8 +787,8 @@ const styles = StyleSheet.create({
   brandWord: { color: COLORS.primary },
   underline: { textDecorationLine: 'underline' },
   primaryInner: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  fieldLabel: { color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 13, marginBottom: 8 },
-  screen: { flex: 1, backgroundColor: '#FDFBF7' },
+  fieldLabel: { color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 13, marginBottom: 8 },
+  screen: { flex: 1, backgroundColor: '#F9F7F4' },
   authContent: {
     flexGrow: 1,
     paddingHorizontal: 24,
@@ -801,7 +801,7 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 20,
@@ -820,18 +820,18 @@ const styles = StyleSheet.create({
     height: 76,
     borderRadius: 38,
     overflow: 'hidden',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.35,
     shadowRadius: 14,
     elevation: 8,
   },
-  authTitle: { color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 24, textAlign: 'center', marginBottom: 6 },
-  authSub: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 13, textAlign: 'center', lineHeight: 21, paddingHorizontal: 10 },
+  authTitle: { color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 24, textAlign: 'center', marginBottom: 6 },
+  authSub: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 13, textAlign: 'center', lineHeight: 21, paddingHorizontal: 10 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -841,9 +841,9 @@ const styles = StyleSheet.create({
     height: 54,
     marginBottom: 14,
     borderWidth: 1.2,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     gap: 12,
-    shadowColor: '#000',
+    shadowColor: '#181615',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.02,
     shadowRadius: 4,
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 15,
   },
@@ -874,27 +874,27 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 16,
     borderWidth: 1.5,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: '#181615',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.03,
     shadowRadius: 4,
     elevation: 1,
   },
   otpBoxFilled: {
-    borderColor: '#FF6422',
-    backgroundColor: '#FFF0EA',
+    borderColor: '#FF4D15',
+    backgroundColor: '#FFF0EB',
   },
   otpBoxActive: {
-    borderColor: '#FF6422',
+    borderColor: '#FF4D15',
     borderWidth: 2,
     backgroundColor: '#FFFFFF',
   },
   otpBoxText: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 22,
   },
@@ -913,24 +913,24 @@ const styles = StyleSheet.create({
   },
   registerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 'auto', paddingTop: 28 },
   registerHint: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 14,
   },
   linkText: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
   },
   primaryButton: {
-    borderRadius: 18,
+    borderRadius: 999,
     height: 54,
     overflow: 'hidden',
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.28,
     shadowRadius: 10,
@@ -946,14 +946,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 28,
+    borderRadius: 999,
     height: 54,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     gap: 10,
   },
   secondaryButtonText: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 15,
   },
@@ -966,10 +966,10 @@ const styles = StyleSheet.create({
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#F0EBE3',
+    backgroundColor: '#EFECE6',
   },
   dividerText: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
   },
@@ -979,7 +979,7 @@ const styles = StyleSheet.create({
     marginTop: 28,
   },
   promptText: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 14,
   },

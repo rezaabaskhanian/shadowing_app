@@ -5,8 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertTriangle, CheckCircle2, CircleX, Lock, Mic, RotateCcw, Square, Trophy, Volume2, X } from 'lucide-react-native';
 
 import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
-import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
+import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { ensureMicPermission } from '../../services/micPermission';
@@ -574,7 +573,7 @@ export const InterviewSessionScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FDFBF7', paddingHorizontal: SPACING.l },
+  container: { flex: 1, backgroundColor: '#F9F7F4', paddingHorizontal: SPACING.l },
   center: { alignItems: 'center', justifyContent: 'center' },
   flex1: { flex: 1 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -584,10 +583,10 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -599,10 +598,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 16,
     gap: 8,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
@@ -656,7 +655,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
     lineHeight: 19,
-    color: '#1A1D26',
+    color: '#181615',
   },
   sampleToggle: {
     flexDirection: 'row',
@@ -666,7 +665,7 @@ const styles = StyleSheet.create({
   sampleToggleText: {
     fontFamily: FONT_FAMILY.medium,
     fontSize: 11.5,
-    color: '#FF6422',
+    color: '#FF4D15',
   },
   sampleBox: {
     marginTop: 6,
@@ -703,10 +702,10 @@ const styles = StyleSheet.create({
     width: 68,
     height: 68,
     borderRadius: 34,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.32,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -719,12 +718,12 @@ const styles = StyleSheet.create({
   bottomRow: { flexDirection: 'row', gap: 10, paddingTop: 6 },
   primaryBtn: {
     height: 50,
-    backgroundColor: '#FF6422',
-    borderRadius: 16,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
     paddingHorizontal: SPACING.l,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.25,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 3 },
@@ -739,10 +738,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     paddingHorizontal: SPACING.l,
     alignItems: 'center',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },

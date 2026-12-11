@@ -1228,7 +1228,7 @@ const scoreTint = (score: number) =>
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   center: {
     alignItems: 'center',
@@ -1277,7 +1277,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1442,7 +1442,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: SPACING.m,
     gap: SPACING.s,
     ...SHADOWS.level1,

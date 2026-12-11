@@ -4,7 +4,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleCheck, CircleX, Lock, Mic, Square, TriangleAlert, X } from 'lucide-react-native';
 
-import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
+import { COLORS, SPACING, BORDER_RADIUS } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 import { useLanguage } from '../../data/i18n';
@@ -18,7 +18,7 @@ import { track } from '../../services/analytics';
 import { RiseIn } from '../../components/RiseIn';
 import { StoryPictures } from './StoryPictures';
 import { absUrl } from '../../api/config';
-import { ACCENT_CYCLE, PromptHero, levelColor } from '../../components/ContentVisuals';
+import { PromptHero, levelColor } from '../../components/ContentVisuals';
 
 type Phase = 'idle' | 'recording' | 'analyzing' | 'result' | 'error' | 'locked';
 type ActionCommand = 'none' | 'start_record' | 'stop_record';
@@ -142,7 +142,7 @@ export const TopicSpeakingScreen: React.FC = () => {
           setPhase('error');
         });
     },
-    [t, topic, maxSeconds]
+    [t, topic, effectiveMaxSeconds, speedMode, speedRoundIdx]
   );
 
   const handleTryAgain = useCallback(() => {
@@ -736,13 +736,13 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.m,
     paddingHorizontal: SPACING.m,
     borderTopWidth: 1,
-    borderTopColor: '#F0EBE3',
+    borderTopColor: '#EFECE6',
   },
   recordBtn: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
     ...SHADOWS.level2,

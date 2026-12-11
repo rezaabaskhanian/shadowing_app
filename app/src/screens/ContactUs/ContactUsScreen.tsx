@@ -219,9 +219,9 @@ export const ContactUsScreen = () => {
   );
 };
 
-const PAGE_BG = '#FDFBF7';
-const SOFT_BG = '#F3EFE6';
-const SOFT_BORDER = '#F0EBE3';
+const PAGE_BG = '#F9F7F4';
+const SOFT_BG = '#F2EFE9';
+const SOFT_BORDER = '#EFECE6';
 
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
@@ -242,21 +242,21 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   replyHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  replyKind: { color: '#FF6422', fontFamily: FONT_FAMILY.semiBold, fontSize: 13, flex: 1 },
-  replyDate: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 12 },
-  replyOriginal: { color: '#716B62', fontFamily: FONT_FAMILY.regular, fontSize: 13, marginBottom: 6 },
-  replyText: { color: '#1A1D26', fontFamily: FONT_FAMILY.regular, fontSize: 15, lineHeight: 24 },
+  replyKind: { color: '#FF4D15', fontFamily: FONT_FAMILY.semiBold, fontSize: 13, flex: 1 },
+  replyDate: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 12 },
+  replyOriginal: { color: '#6B6560', fontFamily: FONT_FAMILY.regular, fontSize: 13, marginBottom: 6 },
+  replyText: { color: '#181615', fontFamily: FONT_FAMILY.regular, fontSize: 15, lineHeight: 24 },
   screen: { flex: 1, backgroundColor: PAGE_BG, paddingTop: 48, paddingHorizontal: 20 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 },
   badge: {
-    backgroundColor: '#FFF0EA',
-    borderRadius: 20,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#FFCCBC',
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  badgeText: { color: '#FF6422', fontFamily: FONT_FAMILY.bold, fontSize: 11, letterSpacing: 0.5 },
+  badgeText: { color: '#FF4D15', fontFamily: FONT_FAMILY.bold, fontSize: 11, letterSpacing: 0.5 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   backButton: {
     width: 42,
@@ -316,15 +316,15 @@ const styles = StyleSheet.create({
   },
   copyBtnText: { color: '#1A1D26', fontFamily: FONT_FAMILY.semiBold, fontSize: 12 },
   mailBtn: {
-    borderRadius: 18,
+    borderRadius: 999,
     height: 52,
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: '#FF6422',
-    shadowColor: '#FF6422',
+    backgroundColor: '#FF4D15',
+    shadowColor: '#FF4D15',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 8,

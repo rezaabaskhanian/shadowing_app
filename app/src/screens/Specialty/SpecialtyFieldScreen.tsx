@@ -4,9 +4,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BookOpen, Briefcase, Headphones, Mic, PenLine, Plus, Volume2, X } from 'lucide-react-native';
 
-import { COLORS, SPACING, BORDER_RADIUS } from '../../theme/colors';
+import { COLORS, SPACING } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
 import { useLanguage } from '../../data/i18n';
 import { useToast } from '../../data/ToastContext';
 import { getSpecialtyField, type FieldContentItem, type SpecialtyFieldDetail } from '../../api/specialty';
@@ -163,7 +162,7 @@ export const SpecialtyFieldScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FDFBF7', paddingHorizontal: SPACING.l },
+  container: { flex: 1, backgroundColor: '#F9F7F4', paddingHorizontal: SPACING.l },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: SPACING.m, marginBottom: SPACING.s },
   closeBtn: {
     width: 38,
@@ -171,29 +170,29 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 1,
   },
-  title: { ...TEXT_STYLES.headlineSm, color: '#1A1D26', fontFamily: FONT_FAMILY.bold, flex: 1 },
+  title: { ...TEXT_STYLES.headlineSm, color: '#181615', fontFamily: FONT_FAMILY.bold, flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  mutedText: { ...TEXT_STYLES.bodyMd, color: '#716B62', textAlign: 'center' },
+  mutedText: { ...TEXT_STYLES.bodyMd, color: '#6B6560', textAlign: 'center' },
   content: { gap: SPACING.m, paddingTop: SPACING.s },
-  sectionTitle: { ...TEXT_STYLES.labelMd, color: '#716B62', fontFamily: FONT_FAMILY.bold },
+  sectionTitle: { ...TEXT_STYLES.labelMd, color: '#6B6560', fontFamily: FONT_FAMILY.bold },
   wordsHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: SPACING.s },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FF6422',
-    borderRadius: 14,
-    paddingHorizontal: 12,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
+    paddingHorizontal: 14,
     paddingVertical: 7,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.25,
     shadowRadius: 6,
     elevation: 2,
@@ -201,19 +200,19 @@ const styles = StyleSheet.create({
   addBtnText: { ...TEXT_STYLES.labelSm, color: '#FFFFFF', fontFamily: FONT_FAMILY.semiBold },
   wordCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: SPACING.m,
     gap: 4,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   wordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  word: { ...TEXT_STYLES.bodyLg, color: '#1A1D26', fontFamily: FONT_FAMILY.bold },
-  meaning: { ...TEXT_STYLES.bodyMd, color: '#716B62' },
-  example: { ...TEXT_STYLES.bodyMd, color: '#1A1D26', fontStyle: 'italic', marginTop: 2 },
+  word: { ...TEXT_STYLES.bodyLg, color: '#181615', fontFamily: FONT_FAMILY.bold },
+  meaning: { ...TEXT_STYLES.bodyMd, color: '#6B6560' },
+  example: { ...TEXT_STYLES.bodyMd, color: '#181615', fontStyle: 'italic', marginTop: 2 },
 });

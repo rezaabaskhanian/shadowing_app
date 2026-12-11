@@ -23,7 +23,7 @@ import {
   X,
 } from 'lucide-react-native';
 
-import { COLORS, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
+import { COLORS, hexToRgba } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   textRight: { textAlign: 'right' },
   screen: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     paddingTop: 48,
     paddingHorizontal: 20,
   },
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -384,12 +384,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#F3EFE6',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
   badgeText: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
   },
@@ -397,13 +397,13 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   title: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 24,
     marginBottom: 6,
   },
   sub: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
     lineHeight: 20,
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     paddingHorizontal: 14,
     height: 48,
     shadowColor: '#000',
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 14,
     paddingVertical: 0,
@@ -446,16 +446,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
   tabActive: {
-    backgroundColor: '#FF6422',
-    borderColor: '#FF6422',
+    backgroundColor: '#181615',
+    borderColor: '#181615',
   },
   tabText: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
   },
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.bold,
   },
   noResults: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
     textAlign: 'center',
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 16,
     marginBottom: 12,
     shadowColor: '#000',
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   },
   question: {
     flex: 1,
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 14,
     lineHeight: 22,
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '180deg' }],
   },
   answer: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 13,
     lineHeight: 22,
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 22,
     marginTop: 14,
     shadowColor: '#000',
@@ -539,13 +539,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   contactTitle: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 16,
     marginBottom: 4,
   },
   contactSub: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
     lineHeight: 20,
@@ -558,10 +558,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#FF6422',
-    borderRadius: 16,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
     height: 50,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,

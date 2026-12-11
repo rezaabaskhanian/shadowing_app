@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, ArrowRight, Camera, Plus, Trash2, X } from 'lucide-react-native';
-import { COLORS, BORDER_RADIUS } from '../theme/colors';
+import { COLORS } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
 import { ImagePickerService, PickedImage } from '../services/ImagePickerService';
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   textLeft: { textAlign: 'left' },
   selfEnd: { alignSelf: 'flex-end' },
 
-  screen: { flex: 1, backgroundColor: '#FDFBF7' },
+  screen: { flex: 1, backgroundColor: '#F9F7F4' },
   content: {
     paddingHorizontal: 20,
     paddingTop: 54,
@@ -176,17 +176,17 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 1,
   },
   title: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 24,
     marginBottom: 6,
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   label: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 14,
     marginBottom: 10,
@@ -212,15 +212,15 @@ const styles = StyleSheet.create({
     height: 52,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     borderRadius: 18,
     marginBottom: 20,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.03,
     elevation: 1,
   },
   photoAddText: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 14,
   },
@@ -247,28 +247,28 @@ const styles = StyleSheet.create({
   textArea: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     borderRadius: 18,
     padding: 14,
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 14,
     minHeight: 90,
     textAlignVertical: 'top',
     marginBottom: 20,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.03,
     elevation: 1,
   },
   lineCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingVertical: 4,
     marginBottom: 10,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.03,
     elevation: 1,
   },
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   addLineText: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 13,
   },
@@ -295,12 +295,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   submitBtn: {
-    backgroundColor: '#FF6422',
-    borderRadius: 18,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
     height: 54,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.28,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

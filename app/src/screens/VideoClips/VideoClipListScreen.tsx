@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, BookOpen, ChevronLeft, Clapperboard, Clapperboard as ClapIcon, Film, Headphones, Lock, Mic, Play, Search, Trophy, Tv, Users, X } from 'lucide-react-native';
+import { ArrowLeft, BookOpen, ChevronLeft, Clapperboard, Clapperboard as ClapIcon, Film, Headphones, Lock, Mic, Play, Search, Trophy, Users, X } from 'lucide-react-native';
 import { GradientFill } from '../../components/GradientFill';
 
 import { COLORS, SPACING } from '../../theme/colors';
@@ -191,11 +191,6 @@ export const VideoClipListScreen: React.FC = () => {
         ? Array.from(new Set(bySource.map((c) => (c.movie_title || '').trim()).filter(Boolean)))
         : [],
     [bySource, source]
-  );
-  // فقط سطح‌هایی که واقعاً کلیپ دارند چیپ می‌گیرند.
-  const availableLevels = useMemo(
-    () => (Object.keys(LEVEL_META) as ClipLevel[]).filter((l) => bySource.some((c) => c.level === l)),
-    [bySource]
   );
   const filtered = bySource.filter(
     (c) => (!category || c.category === category) && (!movie || (c.movie_title || '').trim() === movie) && (!level || c.level === level)
@@ -1084,7 +1079,7 @@ const styles = StyleSheet.create({
   soonCtaText: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: COLORS.white },
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     paddingHorizontal: SPACING.l,
   },
   topHeader: {
@@ -1121,7 +1116,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1469,7 +1464,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: 'hidden',
     position: 'relative',
-    backgroundColor: '#1A1D26',
+    backgroundColor: '#181615',
   },
   seriesPosterImg: {
     width: '100%',

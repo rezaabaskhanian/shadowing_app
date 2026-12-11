@@ -14,7 +14,7 @@ import { ChevronLeft, ChevronRight, Lock, Mic, Pause, Play, Trash2 } from 'lucid
 import { AudioPlayer } from '../components/AudioPlayer';
 import { useLanguage } from '../data/i18n';
 import { deleteRecording, listRecordings, type RecordingMeta } from '../services/RecordingsService';
-import { BORDER_RADIUS, COLORS } from '../theme/colors';
+import { COLORS } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 
 /**
@@ -34,7 +34,7 @@ export const MyRecordingsScreen = () => {
   const [playNonce, setPlayNonce] = React.useState(0);
 
   // صف پخشِ کل مکالمه؛ خالی یعنی پخش دنباله‌ای در جریان نیست.
-  const [conversationQueue, setConversationQueue] = React.useState<RecordingMeta[]>([]);
+  const [_conversationQueue, setConversationQueue] = React.useState<RecordingMeta[]>([]);
   const [playingSceneId, setPlayingSceneId] = React.useState<string | null>(null);
 
   const load = React.useCallback(() => {
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   textRight: { textAlign: 'right' },
   screen: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   topBar: {
     flexDirection: 'row',
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   pageTitle: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 24,
     marginBottom: 6,
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     paddingVertical: 36,
     paddingHorizontal: 24,
     shadowColor: '#000',
@@ -397,7 +397,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 16,
     marginBottom: 16,
     shadowColor: '#000',
@@ -423,7 +423,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   statValue: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 14,
     marginTop: 2,
@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     padding: 16,
     marginBottom: 14,
     shadowColor: '#000',
@@ -455,7 +455,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sceneTitle: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 15,
   },
@@ -472,10 +472,10 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 20,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   playAllBtnActive: {
-    backgroundColor: '#1A1D26',
+    backgroundColor: '#181615',
   },
   playAllText: {
     color: '#FFFFFF',
@@ -486,22 +486,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     borderRadius: 16,
     padding: 12,
     marginTop: 8,
   },
   recordingRowActive: {
-    borderColor: '#FF6422',
-    backgroundColor: '#FFF0EA',
+    borderColor: '#FF4D15',
+    backgroundColor: '#FFF0EB',
   },
   playBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -509,13 +509,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#E05316',
   },
   recordingText: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 13,
     lineHeight: 20,
   },
   recordingLineNum: {
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.bold,
   },
   wave: {
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   waveBar: {
     width: 3,
     borderRadius: 2,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   deleteBtn: {
     width: 34,
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     borderRadius: 17,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
   },

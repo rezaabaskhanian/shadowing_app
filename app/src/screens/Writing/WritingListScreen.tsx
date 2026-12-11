@@ -144,7 +144,7 @@ export const WritingListScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
     paddingHorizontal: SPACING.l,
   },
   header: {
@@ -159,11 +159,11 @@ const styles = StyleSheet.create({
     borderRadius: 19,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.s,
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.04,
     shadowRadius: 6,
     elevation: 1,
@@ -176,12 +176,12 @@ const styles = StyleSheet.create({
   },
   mutedText: {
     ...TEXT_STYLES.bodyMd,
-    color: '#716B62',
+    color: '#6B6560',
     textAlign: 'center',
   },
   linkText: {
     ...TEXT_STYLES.labelMd,
-    color: '#FF6422',
+    color: '#FF4D15',
     fontFamily: FONT_FAMILY.semiBold,
   },
   list: {
