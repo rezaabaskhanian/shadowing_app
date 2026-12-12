@@ -3,13 +3,13 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { RtlHorizontalScroll } from '../../components/RtlHorizontalScroll';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
@@ -569,10 +569,9 @@ export const FourThousandWordsScreen: React.FC = () => {
 
       {/* انتخاب کتاب ۱ تا ۶ */}
       <View style={styles.bookSelectorWrap}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.bookScrollContent, rtl && styles.rowReverse]}
+        <RtlHorizontalScroll
+          rtl={rtl}
+          contentContainerStyle={styles.bookScrollContent}
         >
           {BOOKS.map((b) => {
             const isSelected = b.id === selectedBook;
@@ -595,7 +594,7 @@ export const FourThousandWordsScreen: React.FC = () => {
               </TouchableOpacity>
             );
           })}
-        </ScrollView>
+        </RtlHorizontalScroll>
       </View>
 
       {/* تب‌های دوگانه: صحنه‌های شادوئینگ vs پادکست‌ها */}

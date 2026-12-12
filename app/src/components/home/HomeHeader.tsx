@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { AudioLines, Flame } from 'lucide-react-native';
+import { Flame, Menu } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
 
 interface HomeHeaderProps {
@@ -12,6 +12,14 @@ interface HomeHeaderProps {
   rtl: boolean;
 }
 
+const getTimeGreeting = (rtl: boolean): string => {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return rtl ? 'صبح بخیر' : 'Good morning';
+  if (hour >= 12 && hour < 17) return rtl ? 'ظهر بخیر' : 'Good afternoon';
+  if (hour >= 17 && hour < 21) return rtl ? 'عصر بخیر' : 'Good evening';
+  return rtl ? 'شب بخیر' : 'Good evening';
+};
+
 export const HomeHeader: React.FC<HomeHeaderProps> = ({
   language,
   onToggleLanguage,
@@ -21,6 +29,7 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   rtl,
 }) => {
   const rr = rtl ? styles.rowReverse : undefined;
+  const greetingText = getTimeGreeting(rtl);
 
   return (
     <View style={[styles.container, rr]}>
@@ -32,12 +41,12 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
         accessibilityLabel="Menu"
       >
         <View style={styles.logoCircle}>
-          <AudioLines size={19} color="#FF4D15" strokeWidth={2.3} />
+          <Menu size={19} color="#181615" strokeWidth={2.2} />
         </View>
         <View style={rtl ? styles.alignEnd : styles.alignStart}>
           <Text style={styles.brandSub}>LingoFlow</Text>
           <Text style={styles.greeting}>
-            {rtl ? 'صبح بخیر' : 'Good morning'}
+            {greetingText}
           </Text>
         </View>
       </TouchableOpacity>

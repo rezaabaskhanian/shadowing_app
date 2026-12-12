@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ArrowRight, RotateCcw, Zap } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import { ArrowRight, MessageCircle, RotateCcw, Sparkles, Zap } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { ProgressRing } from './ProgressRing';
@@ -8,6 +9,8 @@ import { GradientFill } from './GradientFill';
 import { useLanguage } from '../data/i18n';
 import type { EvaluationResult } from '../api/shadowing';
 import { ScoredDialogueText } from '../screens/SceneScreen/shadowing/ScoredDialogueText';
+import { TwoStepRatingCard } from './TwoStepRatingCard';
+import { recordWeakSentences } from '../data/weakSentences';
 
 /** رنگِ حلقه/تیترِ نتیجه بر اساس بازه‌ی نمره‌ی واقعی — نه یک متنِ ثابتِ
  * «عالی بود» برای هر نمره‌ای، حتی وقتی نمره ۴۱ از ۱۰۰ است. */
@@ -47,10 +50,25 @@ export function SessionResultScreen({
   onPracticeAgain,
   onFinishLesson,
 }: SessionResultScreenProps) {
+  const navigation = useNavigation<any>();
   const { t, language } = useLanguage();
   const rtl = language === 'fa';
   const row = rtl && styles.rowReverse;
   const tier = scoreTier(score);
+  const [weakSavedCount, setWeakSavedCount] = useState(0);
+
+  useEffect(() => {
+    if (!hasRecordings || lines.length === 0) return;
+    recordWeakSentences(
+      lines.map((l) => ({
+        dialogue: l.dialogue,
+        translation: l.translation,
+        score: l.evaluation?.overall_score ?? 100,
+      }))
+    )
+      .then((count) => setWeakSavedCount(count))
+      .catch(() => {});
+  }, [hasRecordings, lines]);
 
   return (
     <View style={styles.container}>
@@ -155,6 +173,43 @@ export function SessionResultScreen({
           </View>
         )}
 
+        {weakSavedCount > 0 && (
+          <View style={[styles.weakQueueBanner, row]}>
+            <Sparkles size={15} color="#FF4D15" />
+            <Text style={[styles.weakQueueText, rtl && styles.textRight]}>
+              {rtl
+                ? `${weakSavedCount} جمله‌ی ضعیف‌تر برای مرور خودکار بعدی ذخیره شد (تکرار تا تسلط کامل).`
+                : `${weakSavedCount} lower-scoring line(s) saved for automatic review next time.`}
+            </Text>
+          </View>
+        )}
+
+        {/* چالش مکالمه آزاد ۳۰ ثانیه‌ای (اختیاری و بدون اختلال در روند) */}
+        <TouchableOpacity
+          style={[styles.roleplayCard, row]}
+          activeOpacity={0.88}
+          onPress={() => navigation.navigate('RoleplayList')}
+        >
+          <View style={styles.roleplayIconWrap}>
+            <MessageCircle size={18} color="#0E7C5B" strokeWidth={2.2} />
+          </View>
+          <View style={styles.roleplayTextCol}>
+            <Text style={[styles.roleplayTitle, rtl && styles.textRight]}>
+              {rtl ? 'چالش مکالمه آزاد (۳۰ ثانیه)' : '30-Second Free Speaking Challenge'}
+            </Text>
+            <Text style={[styles.roleplaySub, rtl && styles.textRight]}>
+              {rtl
+                ? 'همون جملات رو توی یه گفت‌وگوی واقعی بدون متن با مربی هوشمند امتحان کن'
+                : 'Test what you just practiced in a real unscripted AI conversation'}
+            </Text>
+          </View>
+          <View style={styles.roleplayPill}>
+            <Text style={styles.roleplayPillText}>{rtl ? 'شروع' : 'Go'}</Text>
+          </View>
+        </TouchableOpacity>
+
+        <TwoStepRatingCard eligible={!hasRecordings || score >= 50} rtl={rtl} />
+
         <View style={[styles.actionsRow, row]}>
           <TouchableOpacity style={styles.secondaryBtn} onPress={onPracticeAgain}>
             <RotateCcw size={18} color={COLORS.text} />
@@ -177,6 +232,75 @@ const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
   textRight: { textAlign: 'right' },
   bottomSpace: { height: 40 },
+  weakQueueBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#FFD6C9',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    marginTop: 12,
+  },
+  weakQueueText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+    lineHeight: 18,
+    color: '#181615',
+  },
+  roleplayCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 15,
+    marginTop: 14,
+    shadowColor: '#181615',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  roleplayIconWrap: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#E9F7F1',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  roleplayTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  roleplayTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: '#181615',
+  },
+  roleplaySub: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 11.5,
+    lineHeight: 17,
+    color: '#6B6560',
+  },
+  roleplayPill: {
+    backgroundColor: '#E9F7F1',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  roleplayPillText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#0E7C5B',
+  },
   container: {
     flex: 1,
     backgroundColor: '#F9F7F4',

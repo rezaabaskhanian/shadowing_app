@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Eye, Mic, Sparkles } from 'lucide-react-native';
 import { GradientFill } from '../components/GradientFill';
 
 import { COLORS, SPACING } from '../theme/colors';
-import { FONT_FAMILY, TEXT_STYLES } from '../theme/typography';
+import { FONT_FAMILY } from '../theme/typography';
 import { useLanguage } from '../data/i18n';
 
 interface OnboardingScreensProps {
@@ -34,9 +34,9 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
       title: t('onboardingSlide1Title'),
       sub: t('onboardingSlide1Sub'),
       bg: COLORS.primaryLight,
-      iconColor: COLORS.primary,
-      top: '#FCE6D8',
-      halo: 'rgba(232, 87, 47, 0.10)',
+      iconColor: '#FF4D15',
+      top: '#FFF0EB',
+      halo: 'rgba(255, 77, 21, 0.10)',
       tile: true,
     },
     {
@@ -53,10 +53,10 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
       Icon: Sparkles,
       title: t('onboardingSlide3Title'),
       sub: t('onboardingSlide3Sub'),
-      bg: COLORS.tertiaryLight,
-      iconColor: '#2F8A5B',
-      top: '#DFF2E6',
-      halo: 'rgba(47, 138, 91, 0.10)',
+      bg: '#E9F7F1',
+      iconColor: '#0E7C5B',
+      top: '#E9F7F1',
+      halo: 'rgba(14, 124, 91, 0.10)',
       tile: false,
     },
   ];
@@ -87,7 +87,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
           پنجره‌ی اندروید (لوگوی launch_background) از زیرش دیده می‌شود. پس container
           مات می‌ماند و رنگ اسلاید یک لایه‌ی جدا روی آن است. */}
       <View style={StyleSheet.absoluteFill}>
-        <GradientFill from={slides[index].top} to="#FDFBF7" vertical />
+        <GradientFill from={slides[index].top} to="#F9F7F4" vertical />
       </View>
       <View style={[styles.topBar, { top: insets.top + SPACING.s }, !rtl && styles.rowReverse]}>
         <TouchableOpacity onPress={onDone} hitSlop={10} style={styles.topBtn}>
@@ -122,7 +122,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
               <View style={[styles.iconDisc, { shadowColor: slide.iconColor }]}>
                 {slide.tile ? (
                   <View style={styles.iconTile}>
-                    <GradientFill from="#F28A55" to="#E8572F" />
+                    <GradientFill from="#FF4D15" to="#FF7043" />
                     <slide.Icon size={40} color={COLORS.white} />
                   </View>
                 ) : (
@@ -155,7 +155,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
           ))}
         </View>
         <TouchableOpacity style={styles.nextBtn} onPress={handleNext} activeOpacity={0.85}>
-          <GradientFill from="#F07A4A" to="#E8572F" horizontal />
+          <GradientFill from="#FF4D15" to="#FF7043" horizontal />
           <View style={[styles.nextInner, !rtl && styles.rowReverse]}>
             {rtl ? <ArrowLeft size={18} color={COLORS.white} /> : <ArrowRight size={18} color={COLORS.white} />}
             <Text style={styles.nextBtnText}>{isLast ? t('onboardingGetStarted') : t('onboardingNext')}</Text>
@@ -176,7 +176,7 @@ export const OnboardingScreens: React.FC<OnboardingScreensProps> = ({ onDone, on
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FDFBF7',
+    backgroundColor: '#F9F7F4',
   },
   rowReverse: { flexDirection: 'row-reverse' },
   demoLinkBtn: {
@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
   demoLinkText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 13,
-    color: COLORS.primary,
+    color: '#FF4D15',
   },
   // در فارسی «رد کردن» سمت چپ و نشان برند/«قبلی» سمت راست است.
   topBar: {
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
   },
   topBtn: { paddingVertical: SPACING.s, paddingHorizontal: 4 },
   prevBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  prevText: { color: '#716B62', fontFamily: FONT_FAMILY.medium, fontSize: 13 },
+  prevText: { color: '#6B6560', fontFamily: FONT_FAMILY.medium, fontSize: 13 },
   brandChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -211,15 +211,15 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
-    shadowColor: '#000',
+    borderColor: '#EFECE6',
+    shadowColor: '#181615',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
+    shadowOpacity: 0.04,
     shadowRadius: 4,
     elevation: 1,
   },
-  brandText: { fontFamily: FONT_FAMILY.bold, fontSize: 11, color: '#FF6422' },
-  brandDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FF6422' },
+  brandText: { fontFamily: FONT_FAMILY.bold, fontSize: 11, color: '#FF4D15' },
+  brandDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FF4D15' },
   art: { width: 240, height: 220, alignItems: 'center', justifyContent: 'center', marginBottom: SPACING.l },
   haloOuter: { position: 'absolute', width: 210, height: 210, borderRadius: 105 },
   haloInner: { position: 'absolute', width: 160, height: 160, borderRadius: 80 },
@@ -231,11 +231,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 8,
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.16,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   iconTile: {
     width: 84,
@@ -252,21 +252,21 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
     elevation: 3,
-    shadowColor: '#000',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
   floatChipTop: { top: 16, left: 6 },
   floatChipBottom: { bottom: 20, right: 0 },
-  floatChipText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12, color: '#1A1D26' },
+  floatChipText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12, color: '#181615' },
   spark: { position: 'absolute', width: 6, height: 6, borderRadius: 3, opacity: 0.45 },
   sparkA: { top: 30, right: 36 },
   sparkB: { bottom: 40, left: 30 },
   skipBtnText: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 14,
   },
@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: '#FFF0EA',
+    backgroundColor: '#FFF0EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: SPACING.l,
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   title: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 24,
-    color: '#1A1D26',
+    color: '#181615',
     textAlign: 'center',
     marginBottom: SPACING.s,
   },
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.regular,
     fontSize: 14,
     lineHeight: 23,
-    color: '#716B62',
+    color: '#6B6560',
     textAlign: 'center',
   },
   footer: {
@@ -312,21 +312,21 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EBE6DC',
+    backgroundColor: '#EFECE6',
   },
   dotActive: {
     width: 22,
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   nextBtn: {
     height: 54,
-    backgroundColor: '#FF6422',
-    borderRadius: 18,
+    backgroundColor: '#FF4D15',
+    borderRadius: 999,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
     elevation: 5,
-    shadowColor: '#FF6422',
+    shadowColor: '#FF4D15',
     shadowOpacity: 0.3,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

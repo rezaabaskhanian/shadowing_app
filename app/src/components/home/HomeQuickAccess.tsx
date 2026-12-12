@@ -90,10 +90,10 @@ export const HomeQuickAccess: React.FC<HomeQuickAccessProps> = ({
             <Compass size={17} color="#FF4D15" strokeWidth={2.2} />
           </View>
           <Text style={[styles.toolTileTitle, { textAlign: rtl ? 'right' : 'left' }]}>
-            {rtl ? 'نقشه مکالمات' : 'Curriculum'}
+            {rtl ? 'نقشه مسیر صحنه‌ها' : 'Scene Roadmap'}
           </Text>
           <Text style={[styles.toolTileSub, { textAlign: rtl ? 'right' : 'left' }]}>
-            {rtl ? 'تمرین در موقعیت‌های شهری' : 'Real-life city situations'}
+            {rtl ? 'مسیر مرحله‌به‌مرحله صحنه‌ها' : 'Step-by-step scene roadmap'}
           </Text>
         </TouchableOpacity>
 

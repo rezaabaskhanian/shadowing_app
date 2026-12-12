@@ -104,6 +104,8 @@ export const CurriculumMapScreen = () => {
 
   useFocusEffect(
     useCallback(() => {
+      userScrolledRef.current = false;
+      startedRef.current = false;
       reload();
       AsyncStorage.getItem('@shadowing_28day_challenge_v1').then((raw) => {
         if (raw) {
@@ -141,7 +143,7 @@ export const CurriculumMapScreen = () => {
   );
   const scrollRef = useRef<ScrollView>(null);
 
-  const FREE_SCENES_PER_LEVEL = 4;
+  const FREE_SCENES_PER_LEVEL = 5;
   const isSceneLocked = useCallback(
     (scenario: Scenario, session: number) => {
       if (isSubscribed) return false;
@@ -155,15 +157,17 @@ export const CurriculumMapScreen = () => {
     return scenes.filter((s) => !is4000WordsItem(s));
   }, [scenes]);
 
-  // نقشه همیشه از آسان به سخت مرتب می‌شود (نه بر اساس "order" خام ادمین)؛
-  // داخل هر سطح هم بر اساس order همان‌جا مرتب می‌مانند.
-  const ordered = [...curriculumScenes].sort((a, b) => {
-    const ra = LEVEL_RANK[a.level] ?? 99;
-    const rb = LEVEL_RANK[b.level] ?? 99;
-    if (ra !== rb) return ra - rb;
-    return (a.order ?? 0) - (b.order ?? 0);
-  });
-  const completedCount = ordered.filter((s) => s.isCompleted).length;
+  const ordered = useMemo(
+    () =>
+      [...curriculumScenes].sort((a, b) => {
+        const ra = LEVEL_RANK[a.level] ?? 99;
+        const rb = LEVEL_RANK[b.level] ?? 99;
+        if (ra !== rb) return ra - rb;
+        return (a.order ?? 0) - (b.order ?? 0);
+      }),
+    [curriculumScenes]
+  );
+  const completedCount = useMemo(() => ordered.filter((s) => s.isCompleted).length, [ordered]);
 
   // سطح مؤثر کاربر (از پارامتر یا نتیجه‌ی تست تعیین سطح)
   const effectiveLevel = route.params?.focusLevel || userLevel || 'Beginner';
@@ -179,68 +183,55 @@ export const CurriculumMapScreen = () => {
     ordered.find((s) => baseState(s) === 'upcoming')?.id ||
     ordered[0]?.id;
 
-  // چیدمانِ ردیف‌ها: هر بار که سطح عوض می‌شود یک تیترِ بخش («مبتدی»/«متوسط»/
-  // «پیشرفته») اضافه می‌شود و شمارنده‌ی زیگزاگ از نو شروع می‌شود — تا مسیر هر
-  // سطح بصری هم از سطح قبلی جدا به‌نظر برسد.
-  const layout: LayoutItem[] = [];
-  const sections: SectionBand[] = [];
-  let y = 0;
-  let lastLevel: string | null = null;
-  let nodeIndexInSection = 0;
-  for (const scenario of ordered) {
-    if (scenario.level !== lastLevel) {
-      // اگه بخشِ قبلی کامل تموم شده، یه فاصله‌ی اضافه براش می‌ذاریم تا نشانِ
-      // جامِ آن بخش زیرِ آخرین نودش جا بشه، بدون این‌که با تیترِ بخشِ بعدی
-      // قاطی بشه.
-      const prevSection = sections[sections.length - 1];
-      if (prevSection?.allCompleted) y += TROPHY_GAP;
+  const { flippedLayout, flippedSections, nodeItems, pathHeight } = useMemo(() => {
+    const layout: LayoutItem[] = [];
+    const sections: SectionBand[] = [];
+    let y = 0;
+    let lastLevel: string | null = null;
+    let nodeIndexInSection = 0;
+    for (const scenario of ordered) {
+      if (scenario.level !== lastLevel) {
+        const prevSection = sections[sections.length - 1];
+        if (prevSection?.allCompleted) y += TROPHY_GAP;
 
-      layout.push({ kind: 'header', level: scenario.level, top: y });
-      const levelColor = (LEVEL_BADGE_STYLE[scenario.level] || LEVEL_BADGE_STYLE.Beginner).bg;
-      sections.push({ level: scenario.level, top: y, bottom: y, color: levelColor, allCompleted: true });
-      y += HEADER_HEIGHT;
-      lastLevel = scenario.level;
-      nodeIndexInSection = 0;
+        layout.push({ kind: 'header', level: scenario.level, top: y });
+        const levelColor = (LEVEL_BADGE_STYLE[scenario.level] || LEVEL_BADGE_STYLE.Beginner).bg;
+        sections.push({ level: scenario.level, top: y, bottom: y, color: levelColor, allCompleted: true });
+        y += HEADER_HEIGHT;
+        lastLevel = scenario.level;
+        nodeIndexInSection = 0;
+      }
+      const offsetX = OFFSET_PATTERN[nodeIndexInSection % OFFSET_PATTERN.length];
+      layout.push({ kind: 'node', scenario, top: y, offsetX, session: nodeIndexInSection + 1 });
+      const section = sections[sections.length - 1];
+      if (!scenario.isCompleted) section.allCompleted = false;
+      y += ROW_HEIGHT;
+      section.bottom = y;
+      nodeIndexInSection++;
     }
-    const offsetX = OFFSET_PATTERN[nodeIndexInSection % OFFSET_PATTERN.length];
-    layout.push({ kind: 'node', scenario, top: y, offsetX, session: nodeIndexInSection + 1 });
-    const section = sections[sections.length - 1];
-    if (!scenario.isCompleted) section.allCompleted = false;
-    y += ROW_HEIGHT;
-    section.bottom = y;
-    nodeIndexInSection++;
-  }
-  // اگه آخرین بخش (سخت‌ترین سطح) هم کامل شده، بالای صفحه یه فضای اضافه لازم
-  // داره تا جامش جا بشه — چون بعد از فلیپ، همین «آخر مسیر» بالای صفحه
-  // می‌افتد.
-  if (sections[sections.length - 1]?.allCompleted) y += TROPHY_GAP;
-  const pathHeight = Math.max(y, ROW_HEIGHT);
+    if (sections[sections.length - 1]?.allCompleted) y += TROPHY_GAP;
+    const computedHeight = Math.max(y, ROW_HEIGHT);
+    const flip = (top: number, height: number) => computedHeight - top - height;
 
-  // جهتِ مسیر برعکس شد: پایین = شروع (مبتدی)، بالا = پیشرفته‌ترین —
-  // «هرچی جلوتر می‌ری، بالاتر می‌ری». به‌جای بازنویسیِ کل منطقِ چیدمان (که
-  // از پیش با فرضِ بالا→پایین نوشته شده)، همون مختصات را عمودی آینه می‌کنیم:
-  // بلوکی که در حالت عادی روی [top, top+height) می‌نشست، حالا روی
-  // [pathHeight-top-height, pathHeight-top) می‌نشیند — یعنی ترتیب داخلی هر
-  // بخش (و ترتیب خودِ بخش‌ها نسبت به هم) دقیقاً حفظ می‌شود، فقط جهت نمایش
-  // برعکس می‌شود.
-  const flip = (top: number, height: number) => pathHeight - top - height;
+    const nextFlippedLayout: LayoutItem[] = layout.map((item) =>
+      item.kind === 'header' ? { ...item, top: flip(item.top, HEADER_HEIGHT) } : { ...item, top: flip(item.top, ROW_HEIGHT) }
+    );
+    const nextFlippedSections: SectionBand[] = sections.map((s) => ({
+      ...s,
+      top: flip(s.top, s.bottom - s.top),
+      bottom: computedHeight - s.top,
+    }));
+    const nextNodeItems = nextFlippedLayout.filter(
+      (l): l is Extract<LayoutItem, { kind: 'node' }> => l.kind === 'node'
+    );
+    return {
+      flippedLayout: nextFlippedLayout,
+      flippedSections: nextFlippedSections,
+      nodeItems: nextNodeItems,
+      pathHeight: computedHeight,
+    };
+  }, [ordered]);
 
-  const flippedLayout: LayoutItem[] = layout.map((item) =>
-    item.kind === 'header' ? { ...item, top: flip(item.top, HEADER_HEIGHT) } : { ...item, top: flip(item.top, ROW_HEIGHT) }
-  );
-  const flippedSections: SectionBand[] = sections.map((s) => ({
-    ...s,
-    top: flip(s.top, s.bottom - s.top),
-    bottom: pathHeight - s.top,
-  }));
-
-  const nodeItems = flippedLayout.filter((l): l is Extract<LayoutItem, { kind: 'node' }> => l.kind === 'node');
-
-  // با مسیرهای بلند (مثلاً صدها صحنه)، کاربر نباید هر بار از بالای مسیر
-  // (سطح مبتدی) دستی اسکرول کنه تا برسه به جایی که الان هست — همون لحظه‌ی
-  // باز شدن صفحه، خودکار می‌ره سراغ اولین نودِ «فعلی».
-  // جای شروع یک بار حساب می‌شود و اسکرول از همان‌جا باز می‌شود (contentOffset)،
-  // تا پنجره‌ی ردیف‌های ساخته‌شده هم از اول همان‌جا باشد.
   const [bannersHeight, setBannersHeight] = useState(0);
   const startY = useMemo(() => {
     const current = nodeItems.find((item) => item.scenario.id === currentId);
@@ -248,17 +239,19 @@ export const CurriculumMapScreen = () => {
   }, [currentId, nodeItems, bannersHeight]);
   const [winTop, setWinTop] = useState(startY);
   const startedRef = useRef(false);
+  const userScrolledRef = useRef(false);
   const inWindow = (top: number, height: number) => top + height >= winTop - WINDOW_ABOVE && top <= winTop + WINDOW_BELOW;
 
-  // هدایت خودکار اسکرول به سطح تعیین شده کاربر
+  // فقط تا زمانی که کاربر خودش اسکرول نکرده، به سطح/نود فعلی پرش نرم انجام می‌شود
   useEffect(() => {
-    if (startY > 0) {
-      setWinTop(Math.max(0, startY - bannersHeight));
-      const tm = setTimeout(() => {
-        scrollRef.current?.scrollTo({ y: startY, animated: true });
-      }, 150);
-      return () => clearTimeout(tm);
-    }
+    if (userScrolledRef.current || startY <= 0) return;
+    setWinTop(Math.max(0, startY - bannersHeight));
+    const tm = setTimeout(() => {
+      if (!userScrolledRef.current) {
+        scrollRef.current?.scrollTo({ y: startY, animated: false });
+      }
+    }, 60);
+    return () => clearTimeout(tm);
   }, [startY, bannersHeight]);
 
   const currentScene = ordered.find((sc) => sc.id === currentId);
@@ -343,8 +336,10 @@ export const CurriculumMapScreen = () => {
         ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        contentOffset={{ x: 0, y: startY }}
         scrollEventThrottle={100}
+        onScrollBeginDrag={() => {
+          userScrolledRef.current = true;
+        }}
         onScroll={(e) => {
           const relY = Math.max(0, e.nativeEvent.contentOffset.y - bannersHeight);
           if (Math.abs(relY - winTop) > WINDOW_STEP) setWinTop(relY);
@@ -352,7 +347,7 @@ export const CurriculumMapScreen = () => {
         // contentOffset روی همه‌ی نسخه‌های اندروید قابل اعتماد نیست؛ بار اولی که اندازه‌ی
         // محتوا معلوم شد، یک بار هم دستی به همان‌جا می‌رویم.
         onContentSizeChange={() => {
-          if (startedRef.current || startY === 0) return;
+          if (startedRef.current || userScrolledRef.current || startY === 0) return;
           startedRef.current = true;
           scrollRef.current?.scrollTo({ y: startY, animated: false });
         }}

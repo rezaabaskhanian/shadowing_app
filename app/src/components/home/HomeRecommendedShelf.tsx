@@ -1,15 +1,15 @@
 import React from 'react';
 import {
   Image,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { RtlHorizontalScroll } from '../RtlHorizontalScroll';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ChevronLeft, ChevronRight, Clock, Lock, Play } from 'lucide-react-native';
-import { COLORS, SPACING } from '../../theme/colors';
+import { SPACING } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 
@@ -95,10 +95,9 @@ export const HomeRecommendedShelf: React.FC<HomeRecommendedShelfProps> = ({
       </View>
 
       {/* Horizontal Carousel */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.scrollContent, rtl && styles.rowReverse]}
+      <RtlHorizontalScroll
+        rtl={rtl}
+        contentContainerStyle={styles.scrollContent}
       >
         {scenes.map((scene, index) => {
           const duration = scene.time || '۱۰ دقیقه';
@@ -160,7 +159,7 @@ export const HomeRecommendedShelf: React.FC<HomeRecommendedShelfProps> = ({
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </RtlHorizontalScroll>
     </View>
   );
 };

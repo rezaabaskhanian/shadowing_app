@@ -192,14 +192,14 @@ const HIDDEN_TAB_BAR_ROUTES = [
 // هر تب رنگ خودش را دارد؛ وقتی انتخاب می‌شود، آیکون و پس‌زمینه‌ی کم‌رنگش به
 // همین رنگ درمی‌آیند (خانه همان بنفشِ اصلی اپ است).
 const TAB_META: Record<string, { Icon: any; color: string }> = {
-  Settings: { Icon: Settings, color: '#FF6422' },
-  Progress: { Icon: BarChart2, color: '#FF6422' },
-  Home: { Icon: House, color: '#FF6422' },
-  Scenes: { Icon: AudioLines, color: '#FF6422' },
-  Profile: { Icon: CircleUserRound, color: '#FF6422' },
+  Settings: { Icon: Settings, color: '#FF4D15' },
+  Progress: { Icon: BarChart2, color: '#FF4D15' },
+  Home: { Icon: House, color: '#FF4D15' },
+  Scenes: { Icon: AudioLines, color: '#FF4D15' },
+  Profile: { Icon: CircleUserRound, color: '#FF4D15' },
 };
 
-/** یک تبِ معمولی با رنگ نارنجی برای حالت فعال و رنگ خاکستری برای حالت غیرفعال */
+/** یک تبِ مینیمال Editorial Luxury با خط نشانگر کورال زیر تب فعال */
 const TabButton = ({
   routeName,
   label,
@@ -212,16 +212,16 @@ const TabButton = ({
   onPress: () => void;
 }) => {
   const { Icon } = TAB_META[routeName] || TAB_META.Home;
-  const activeColor = '#FF6422';
-  const inactiveColor = '#8E95A5';
+  const activeColor = '#FF4D15';
+  const inactiveColor = '#6B6560';
 
   return (
     <TouchableOpacity onPress={onPress} style={styles.tabItem} activeOpacity={0.75}>
       <View style={styles.iconContainer}>
         <Icon
           color={isFocused ? activeColor : inactiveColor}
-          size={22}
-          strokeWidth={isFocused ? 2.4 : 1.9}
+          size={21}
+          strokeWidth={isFocused ? 2.4 : 1.85}
         />
       </View>
       <Text
@@ -234,30 +234,15 @@ const TabButton = ({
       >
         {label}
       </Text>
+      <View style={[styles.activeBar, !isFocused && styles.activeBarHidden]} />
     </TouchableOpacity>
   );
 };
 
-/** دکمه‌ی وسطِ خانه: دایره‌ی نارنجی شناور در حالت فعال، مطابق رفرنس */
-const HomeTabButton = ({ label, isFocused, onPress }: { label: string; isFocused: boolean; onPress: () => void }) => {
-  const activeColor = '#FF6422';
-  const inactiveColor = '#8E95A5';
-
-  return (
-    <TouchableOpacity onPress={onPress} style={styles.centerTabItem} activeOpacity={0.85}>
-      <View style={[styles.centerCircle, isFocused ? styles.centerCircleActive : styles.centerCircleIdle]}>
-        <House
-          color={isFocused ? '#FFFFFF' : inactiveColor}
-          size={24}
-          strokeWidth={2.4}
-        />
-      </View>
-      <Text style={[styles.tabLabel, { color: isFocused ? activeColor : inactiveColor, fontFamily: FONT_FAMILY.bold }]}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
-};
+/** تب خانه هماهنگ با نوار تخت Editorial Luxury */
+const HomeTabButton = ({ label, isFocused, onPress }: { label: string; isFocused: boolean; onPress: () => void }) => (
+  <TabButton routeName="Home" label={label} isFocused={isFocused} onPress={onPress} />
+);
 
 const VISIBLE_TAB_ROUTES = ['Settings', 'Progress', 'Home', 'Scenes', 'Profile'];
 
@@ -304,7 +289,7 @@ const CustomTabBar = ({ state, navigation }: BottomTabBarProps) => {
               labelText = rtl ? 'خانه' : 'Home';
               break;
             case 'Scenes':
-              labelText = rtl ? 'تمرین صدا' : 'Voice Practice';
+              labelText = rtl ? 'همه صحنه‌ها' : 'All Scenes';
               break;
             case 'Profile':
               labelText = rtl ? 'حساب من' : 'My Account';
@@ -570,17 +555,21 @@ const styles = StyleSheet.create({
   },
   tabBarContainer: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderRadius: 36,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 34,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 6,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 8,
     paddingVertical: 6,
-    height: 70,
+    height: 66,
     alignItems: 'center',
     justifyContent: 'space-around',
     width: '100%',
-    ...SHADOWS.level2,
+    shadowColor: '#181615',
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 5,
   },
   tabItem: {
     flex: 1,
@@ -588,56 +577,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: '100%',
   },
-  centerTabItem: {
-    flex: 1.1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -14,
-  },
-  centerCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 3,
-    ...SHADOWS.level2,
-  },
-  centerCircleActive: {
-    backgroundColor: '#FF4D15',
-    borderColor: '#FFFFFF',
-    shadowColor: '#FF4D15',
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  centerCircleIdle: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#EFECE6',
-  },
   iconContainer: {
-    width: 44,
-    height: 30,
-    borderRadius: 15,
+    width: 40,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabLabel: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 10,
+    color: '#6B6560',
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 10.5,
     marginTop: 2,
-  },
-  centerLabel: {
-    color: COLORS.primary,
-    fontFamily: FONT_FAMILY.bold,
-    marginTop: 3,
   },
   activeLabel: {
     fontFamily: FONT_FAMILY.bold,
   },
-  centerLabelIdle: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.semiBold,
+  activeBar: {
+    width: 18,
+    height: 2.5,
+    borderRadius: 2,
+    backgroundColor: '#FF4D15',
+    marginTop: 3,
+  },
+  activeBarHidden: {
+    opacity: 0,
   },
 });

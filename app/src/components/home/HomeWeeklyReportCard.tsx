@@ -1,8 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { BarChart3, ChevronLeft, ChevronRight, Flame, TrendingUp } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, TrendingUp } from 'lucide-react-native';
 
-import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 
 interface HomeWeeklyReportCardProps {
@@ -16,7 +15,6 @@ interface HomeWeeklyReportCardProps {
 }
 
 export const HomeWeeklyReportCard: React.FC<HomeWeeklyReportCardProps> = ({
-  minutes,
   sessions,
   activeDays,
   fluency,
@@ -26,70 +24,59 @@ export const HomeWeeklyReportCard: React.FC<HomeWeeklyReportCardProps> = ({
 }) => {
   const rr = rtl ? styles.rowReverse : undefined;
   const Chevron = rtl ? ChevronLeft : ChevronRight;
+  const isPositive = growthPct > 0;
+  const pillBg = isPositive ? '#E9F7F1' : '#FFF0EB';
+  const pillColor = isPositive ? '#0E7C5B' : '#FF4D15';
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
-      <View style={[styles.headerRow, rr]}>
-        <View style={[styles.titleWrap, rr]}>
-          <View style={styles.iconWrap}>
-            <BarChart3 size={17} color={COLORS.primary} />
-          </View>
-          <View style={rtl ? styles.alignEnd : styles.alignStart}>
-            <Text style={styles.title}>{rtl ? 'کارنامه پیشرفت این هفته' : 'Weekly Progress Report'}</Text>
-            <Text style={styles.subtitle}>
-              {rtl
-                ? `${minutes} دقیقه تمرین · ${sessions} جلسه در ${activeDays} روز`
-                : `${minutes} min practiced · ${sessions} sessions across ${activeDays} days`}
-            </Text>
-          </View>
+    <TouchableOpacity style={[styles.card, rr]} onPress={onPress} activeOpacity={0.88}>
+      <View style={[styles.titleWrap, rr]}>
+        <View style={styles.iconWrap}>
+          <TrendingUp size={17} color="#0E7C5B" strokeWidth={2.2} />
         </View>
-        <Chevron size={18} color={COLORS.muted} />
-      </View>
-
-      <View style={[styles.statsRow, rr]}>
-        <View style={styles.statPill}>
-          <Flame size={13} color="#EA580C" />
-          <Text style={styles.statText}>
-            {rtl ? `روان‌گویی ${fluency}%` : `Fluency ${fluency}%`}
+        <View style={[styles.textCol, rtl ? styles.alignEnd : styles.alignStart]}>
+          <Text style={styles.title} numberOfLines={1}>
+            {rtl ? 'کارنامه این هفته' : 'Weekly Report'}
+          </Text>
+          <Text style={styles.subtitle} numberOfLines={1}>
+            {rtl
+              ? `${sessions} جلسه در ${activeDays} روز • روان‌گویی ${fluency}٪`
+              : `${sessions} sessions in ${activeDays} days • Fluency ${fluency}%`}
           </Text>
         </View>
-        {growthPct !== 0 && (
-          <View
-            style={[
-              styles.statPill,
-              { backgroundColor: growthPct > 0 ? '#ECFDF5' : '#FEF2F2', borderColor: growthPct > 0 ? '#A7F3D0' : '#FECACA' },
-            ]}
-          >
-            <TrendingUp size={13} color={growthPct > 0 ? '#059669' : '#DC2626'} />
-            <Text style={[styles.statText, { color: growthPct > 0 ? '#059669' : '#DC2626' }]}>
-              {growthPct > 0
-                ? rtl
-                  ? `+${growthPct}% بهتر از هفته قبل`
-                  : `+${growthPct}% vs last week`
-                : rtl
-                ? `${growthPct}% نسبت به هفته قبل`
-                : `${growthPct}% vs last week`}
-            </Text>
-          </View>
-        )}
       </View>
+
+      {growthPct !== 0 ? (
+        <View style={[styles.growthPill, rr, { backgroundColor: pillBg }]}>
+          <Text style={[styles.growthText, { color: pillColor }]}>
+            {isPositive ? `+${growthPct}%` : `${growthPct}%`}
+          </Text>
+          <Chevron size={12} color={pillColor} strokeWidth={2.4} />
+        </View>
+      ) : (
+        <Chevron size={16} color="#A39D96" />
+      )}
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
     backgroundColor: '#FFFFFF',
-    borderRadius: 22,
+    borderRadius: 20,
     borderWidth: 1,
     borderColor: '#EFECE6',
-    padding: 15,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
     marginHorizontal: 16,
     marginBottom: 14,
-    gap: 10,
     shadowColor: '#181615',
     shadowOpacity: 0.04,
-    shadowRadius: 10,
+    shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
@@ -102,23 +89,20 @@ const styles = StyleSheet.create({
   alignStart: {
     alignItems: 'flex-start',
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
-  },
   titleWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 11,
+  },
+  textCol: {
+    flex: 1,
   },
   iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: '#FFF0EB',
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: '#E9F7F1',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -130,29 +114,19 @@ const styles = StyleSheet.create({
   subtitle: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 11.5,
-    color: '#66605B',
+    color: '#6B6560',
     marginTop: 2,
   },
-  statsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  statPill: {
+  growthPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    backgroundColor: '#FFF0EB',
-    borderWidth: 1,
-    borderColor: '#FFCCBC',
+    gap: 3,
+    borderRadius: 999,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
-  statText: {
-    fontFamily: FONT_FAMILY.semiBold,
+  growthText: {
+    fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
-    color: '#C23306',
   },
 });
-

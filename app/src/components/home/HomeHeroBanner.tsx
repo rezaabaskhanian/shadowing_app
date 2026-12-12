@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { Play } from 'lucide-react-native';
+import { Mic } from 'lucide-react-native';
 import { ProgressRing } from '../ProgressRing';
 import { FONT_FAMILY } from '../../theme/typography';
 
@@ -12,6 +12,7 @@ interface HomeHeroBannerProps {
   ctaText?: string;
   heroImageUri?: any;
   sceneTitle?: string;
+  pathBadge?: string;
   progressPercent?: number;
   remainingMinutes?: number;
   rtl?: boolean;
@@ -22,6 +23,7 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   ctaText,
   heroImageUri,
   sceneTitle,
+  pathBadge,
   progressPercent = 0,
   remainingMinutes = 10,
   rtl = false,
@@ -54,15 +56,20 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#editorialHeroFade)" />
       </Svg>
 
-      {/* Top Badge: Today's Scene & Minutes */}
-      <View style={[styles.topRow, rtl ? { justifyContent: 'flex-end' } : { justifyContent: 'flex-start' }]}>
+      {/* Top Badges: Path/Scene Badge + Minutes */}
+      <View style={[styles.topRow, rr]}>
         <View style={[styles.badgePill, rr]}>
           <View style={styles.coralDot} />
-          <Text style={styles.badgeText}>
-            {rtl
-              ? `صحنه امروز • ${remainingMinutes} دقیقه`
-              : `Today's Scene • ${remainingMinutes} min`}
+          <Text style={styles.badgeText} numberOfLines={1}>
+            {pathBadge ||
+              (rtl
+                ? `صحنه امروز • ${remainingMinutes} دقیقه`
+                : `Today's Scene • ${remainingMinutes} min`)}
           </Text>
+        </View>
+
+        <View style={styles.minPill}>
+          <Text style={styles.minText}>{remainingMinutes} min</Text>
         </View>
       </View>
 
@@ -71,7 +78,7 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
         <View style={[styles.titleProgressRow, rr]}>
           <View style={[styles.titleCol, rtl ? styles.alignEnd : styles.alignStart]}>
             <Text style={styles.kicker}>
-              {rtl ? 'انگلیسی را با زندگی یاد بگیر' : 'Learn English by living it'}
+              {rtl ? 'گوش بده ← سایه‌گویی کن ← بساز' : 'Listen → Shadow → Build'}
             </Text>
             <Text
               style={[styles.sceneTitle, { textAlign: rtl ? 'right' : 'left' }]}
@@ -95,8 +102,8 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
         </View>
 
         <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
+          <Mic size={15} color="#FFFFFF" strokeWidth={2.3} />
           <Text style={styles.ctaText}>{buttonText}</Text>
-          <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
         </TouchableOpacity>
       </View>
     </TouchableOpacity>
@@ -124,6 +131,9 @@ const styles = StyleSheet.create({
   alignStart: { alignItems: 'flex-start' },
   topRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   badgePill: {
     flexDirection: 'row',
@@ -135,6 +145,20 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.14)',
+    flexShrink: 1,
+  },
+  minPill: {
+    backgroundColor: 'rgba(24, 22, 21, 0.62)',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+  },
+  minText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11,
+    color: '#FFFFFF',
   },
   coralDot: {
     width: 6,

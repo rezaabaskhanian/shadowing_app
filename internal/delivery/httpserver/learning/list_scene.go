@@ -93,6 +93,27 @@ func freeSampleSceneIDs(scenes []dto.Scene) map[string]bool {
 	return free
 }
 
+// exceedsFreeLevelCap تضمین می‌کند در هر سطح (difficulty) حداکثر maxPerLevel
+// صحنه برای کاربران بدون اشتراک باز بماند و بقیه قفل شوند.
+func exceedsFreeLevelCap(scenes []dto.Scene, freeSamples map[string]bool, maxPerLevel int) map[string]bool {
+	openCount := map[string]int{}
+	capped := map[string]bool{}
+	for _, s := range scenes {
+		if s.Status != "published" {
+			continue
+		}
+		if s.IsLocked && !freeSamples[s.ID] {
+			continue
+		}
+		if openCount[s.Difficulty] < maxPerLevel {
+			openCount[s.Difficulty]++
+		} else {
+			capped[s.ID] = true
+		}
+	}
+	return capped
+}
+
 func (h Handler) ListScene(c echo.Context) error {
 	const op = "learninghandler.ListScene"
 
@@ -116,11 +137,12 @@ func (h Handler) ListScene(c echo.Context) error {
 	}
 
 	freeSamples := freeSampleSceneIDs(scenes)
+	capped := exceedsFreeLevelCap(scenes, freeSamples, 5)
 	for i := range scenes {
-		if freeSamples[scenes[i].ID] {
+		if freeSamples[scenes[i].ID] && !capped[scenes[i].ID] {
 			scenes[i].IsLocked = false
 		} else {
-			scenes[i].IsLocked = h.isSceneLocked(c, scenes[i].IsLocked)
+			scenes[i].IsLocked = h.isSceneLocked(c, scenes[i].IsLocked || capped[scenes[i].ID])
 		}
 		scenes[i].Progress, scenes[i].IsCompleted = h.sceneProgressForUser(c, scenes[i].ID)
 	}

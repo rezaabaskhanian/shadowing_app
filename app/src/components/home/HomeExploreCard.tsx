@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Image,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -28,11 +27,9 @@ interface HomeExploreCardProps {
   rtl: boolean;
 }
 
-const EXPLORE_COVER_IMAGE = require('../../assets/home/explore_cover.jpg');
-
 /**
- * کارت ادیتوریال و تصویری کاوش در کتابخانه محتوا
- * جایگزین گرید ۴ رنگ تکراری: دارای یک ورودی بصری قوی، تصویر باکیفیت و دسترسی سریع به پادکست‌ها، داستان‌ها، کلیپ‌ها و ترانه‌ها
+ * بخش جمع‌وجور کاوش در کتابخانه محتوا (الگوی Explore در Glossika و Cake)
+ * بدون بنر تکراری: دسترسی مستقیم و سریع به ۴۰۰۰ واژه، پادکست‌ها، داستان‌ها، کلیپ‌ها و ترانه‌ها
  */
 export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
   onOpenPodcasts,
@@ -50,7 +47,7 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
       {/* Section Header */}
       <View style={[styles.sectionHeadRow, rtl && styles.rowReverse]}>
         <Text style={styles.sectionHeadTitle}>
-          {rtl ? 'کتابخانه جامع انگلیسی' : 'English Content Library'}
+          {rtl ? 'کاوش و کتابخانه' : 'Explore Library'}
         </Text>
         <TouchableOpacity
           style={[styles.allLinkTop, rtl && styles.rowReverse]}
@@ -61,41 +58,6 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
           <ChevronIcon size={13} color="#FF4D15" strokeWidth={2.4} />
         </TouchableOpacity>
       </View>
-
-      {/* Editorial Image Banner Card */}
-      <TouchableOpacity
-        style={styles.bannerCard}
-        onPress={onOpenAll}
-        activeOpacity={0.9}
-      >
-        <Image
-          source={EXPLORE_COVER_IMAGE}
-          style={styles.bannerImage}
-          resizeMode="cover"
-        />
-        <View style={styles.bannerOverlay} />
-        <View style={styles.bannerContent}>
-          <View style={[styles.tagRow, rtl && styles.rowReverse]}>
-            <View style={styles.tagPill}>
-              <View style={styles.tagDot} />
-              <Text style={styles.tagText}>
-                {rtl ? 'کتابخانه جامع' : 'Content Library'}
-              </Text>
-            </View>
-          </View>
-
-          <View style={[styles.textGroup, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-            <Text style={[styles.bannerTitle, { textAlign: rtl ? 'right' : 'left' }]}>
-              {rtl ? 'کاوش در دنیای محتوای انگلیسی' : 'Explore English Media Library'}
-            </Text>
-            <Text style={[styles.bannerSub, { textAlign: rtl ? 'right' : 'left' }]}>
-              {rtl
-                ? 'پادکست‌های تعاملی، داستان‌های مرحله‌ای، ویدیوکلیپ‌ها و ترانه‌ها'
-                : 'Interactive podcasts, graded stories, movie clips, and songs'}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
 
       {/* 2x2 Category Cards */}
       <View style={styles.gridWrap}>

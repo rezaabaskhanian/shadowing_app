@@ -4,12 +4,12 @@ import {
   FlatList,
   Image,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { RtlHorizontalScroll } from '../../components/RtlHorizontalScroll';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -437,11 +437,10 @@ export const PodcastListScreen: React.FC = () => {
       </View>
 
       {/* تب‌های فیلتر با اسکرول افقی */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
+      <RtlHorizontalScroll
+        rtl={rtl}
         style={{ flexGrow: 0, marginBottom: SPACING.l }}
-        contentContainerStyle={[styles.tabs, rtl && styles.rowReverse]}
+        contentContainerStyle={styles.tabs}
       >
         {(
           [
@@ -480,7 +479,7 @@ export const PodcastListScreen: React.FC = () => {
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </RtlHorizontalScroll>
       {kind === 'offline' && cachedIds.size > 0 && podcasts && podcasts.length > 0 && (
         <View style={{ paddingHorizontal: 18, marginBottom: 8, flexDirection: rtl ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontFamily: FONT_FAMILY.regular, fontSize: 11.5, color: COLORS.textSecondary }}>

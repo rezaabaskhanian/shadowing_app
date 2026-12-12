@@ -403,7 +403,7 @@ export const SettingsScreen = () => {
 
         {/* Test Notification Button */}
         <TouchableOpacity style={[styles.testBtn, row]} onPress={handleSendTestNotification}>
-          <Sparkles color="#FF6422" size={16} />
+          <Sparkles color="#FF4D15" size={16} />
           <Text style={styles.testBtnText}>{t('sendTestNotification')}</Text>
         </TouchableOpacity>
       </View>
@@ -554,14 +554,14 @@ const styles = StyleSheet.create({
   },
   langSegmentActive: {
     backgroundColor: '#FFFFFF',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.06,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
   langSegmentText: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 13,
   },
@@ -571,13 +571,13 @@ const styles = StyleSheet.create({
   },
 
   optionTitle: {
-    color: '#1A1D26',
+    color: '#181615',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 14,
     marginBottom: 2,
   },
   optionSub: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
     lineHeight: 18,
@@ -598,13 +598,13 @@ const styles = StyleSheet.create({
   },
   segmentActive: {
     backgroundColor: '#FFFFFF',
-    shadowColor: '#1A1D26',
+    shadowColor: '#181615',
     shadowOpacity: 0.05,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
-  segmentText: { color: '#716B62', fontFamily: FONT_FAMILY.semiBold, fontSize: 13 },
+  segmentText: { color: '#6B6560', fontFamily: FONT_FAMILY.semiBold, fontSize: 13 },
   segmentTextActive: { color: '#FF4D15', fontFamily: FONT_FAMILY.bold },
   dividerLine: { height: 1, backgroundColor: '#F4F0EA', marginVertical: 14 },
   colorSwatchRow: { flexDirection: 'row', gap: 10 },
@@ -635,13 +635,13 @@ const styles = StyleSheet.create({
   highlightPreviewEn: {
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 15,
-    color: '#1A1D26',
+    color: '#181615',
     lineHeight: 24,
   },
   highlightPreviewFa: {
     fontFamily: FONT_FAMILY.regular,
     fontSize: 12,
-    color: '#716B62',
+    color: '#6B6560',
     marginTop: 4,
   },
   toggleRow: {
@@ -653,7 +653,7 @@ const styles = StyleSheet.create({
   subOptionGroup: { marginTop: 10, marginBottom: 10 },
   subOptionHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 8, gap: 6 },
   subOptionLabel: {
-    color: '#716B62',
+    color: '#6B6560',
     fontFamily: FONT_FAMILY.medium,
     fontSize: 12,
   },
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   rowTextGroup: { flex: 1, gap: 2 },
-  linkTitle: { color: '#1A1D26', fontFamily: FONT_FAMILY.bold, fontSize: 14 },
+  linkTitle: { color: '#181615', fontFamily: FONT_FAMILY.bold, fontSize: 14 },
   versionFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -741,12 +741,12 @@ const styles = StyleSheet.create({
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F0EBE3',
+    borderColor: '#EFECE6',
   },
   timeModalTitle: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 16,
-    color: '#1A1D26',
+    color: '#181615',
     marginBottom: 6,
   },
   timeModalPreview: {

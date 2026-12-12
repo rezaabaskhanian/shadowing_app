@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { ArrowLeft, ArrowRight, BarChart2, RotateCcw, Volume2 } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, BarChart2, Repeat, RotateCcw, Volume2 } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { SHADOWS } from '../../../theme/elevation';
 import { evaluateShadowingProsody } from '../../../utils/prosody';
@@ -33,9 +33,28 @@ export const ProsodyFeedbackCard: React.FC<ProsodyFeedbackCardProps> = ({
   hasNextLine = false,
   rtl = true,
 }) => {
+  const compareTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
+    };
+  }, []);
+
   if (!targetText) return null;
 
   const prosody = evaluateShadowingProsody(targetText, words, fluencyScore, overallScore);
+
+  const handleCompareAB = () => {
+    if (!onPlayOriginal || !onPlayMyRecording) return;
+    if (compareTimerRef.current) clearTimeout(compareTimerRef.current);
+    onPlayOriginal();
+    const wordCount = Math.max(1, targetText.trim().split(/\s+/).length);
+    const delayMs = Math.min(4200, Math.max(1800, wordCount * 360 + 500));
+    compareTimerRef.current = setTimeout(() => {
+      onPlayMyRecording();
+    }, delayMs);
+  };
 
   const getScoreColor = (score: number) => {
     if (score >= 80) return '#0E7C5B';
@@ -129,7 +148,20 @@ export const ProsodyFeedbackCard: React.FC<ProsodyFeedbackCardProps> = ({
 
       {/* دکمه‌های مقایسه سریع پایین کارت */}
       {(onPlayOriginal || onPlayMyRecording || (onNextLine && hasNextLine)) && (
-        <View style={[styles.actionsFooter, rtl && styles.rowReverse]}>
+        <View style={styles.footerWrap}>
+          {onPlayOriginal && onPlayMyRecording && hasRecordingForCurrentLine && (
+            <TouchableOpacity
+              activeOpacity={0.84}
+              style={[styles.abComparePill, rtl && styles.rowReverse]}
+              onPress={handleCompareAB}
+            >
+              <Repeat size={13} color="#FF4D15" strokeWidth={2.3} />
+              <Text style={styles.abCompareText}>
+                {rtl ? 'مقایسه صوتی: نیتیو ← صدای من' : 'Compare: Native → My Voice'}
+              </Text>
+            </TouchableOpacity>
+          )}
+          <View style={[styles.actionsFooter, rtl && styles.rowReverse]}>
           {onPlayOriginal && (
             <TouchableOpacity
               activeOpacity={0.8}
@@ -165,6 +197,7 @@ export const ProsodyFeedbackCard: React.FC<ProsodyFeedbackCardProps> = ({
               {rtl ? <ArrowLeft size={13} color="#FFFFFF" /> : <ArrowRight size={13} color="#FFFFFF" />}
             </TouchableOpacity>
           )}
+          </View>
         </View>
       )}
     </View>
@@ -260,14 +293,31 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 4,
   },
+  footerWrap: {
+    borderTopWidth: 1,
+    borderTopColor: '#F4F0EA',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  abComparePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 999,
+    paddingVertical: 9,
+  },
+  abCompareText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
   actionsFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#F4F0EA',
   },
   softActionPill: {
     flex: 1,

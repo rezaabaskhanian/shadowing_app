@@ -78,7 +78,7 @@ export const HomeTodaySpeakingFlowCard: React.FC<HomeTodaySpeakingFlowCardProps>
       {/* Top Section Header directly on cream canvas */}
       <View style={[styles.headerRow, rr]}>
         <Text style={styles.title}>
-          {rtl ? 'مسیر ۳ مرحله‌ای امروز' : "Today's 3-Step Flow"}
+          {rtl ? 'روند یادگیری امروز (۳ قدم)' : "Today's 3-Step Method"}
         </Text>
         <Text style={styles.stageLabel}>
           {doneCount === 3

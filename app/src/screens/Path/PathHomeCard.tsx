@@ -30,10 +30,9 @@ export const PathHomeCard: React.FC<{ path: PathSummary; onPress: () => void }> 
       : '';
   return (
     <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.9}>
-      <GradientFill from="#FFF6EE" to="#FFFFFF" />
       <View style={styles.topRow}>
         <View style={styles.iconWrap}>
-          <GradientFill from="#F59E42" to="#E8572F" />
+          <GradientFill from="#FF4D15" to="#FF7043" />
           <Compass size={22} color={COLORS.white} />
         </View>
         <View style={[styles.flex, align]}>
@@ -73,7 +72,7 @@ export const PathHomeCard: React.FC<{ path: PathSummary; onPress: () => void }> 
           <View style={[styles.track, rtl && styles.rowReverse]}>
             {/* حداقل یک تکه‌ی کوچک دیده می‌شود تا نوار «شروع‌شده» به نظر برسد. */}
             <View style={[styles.fill, { width: `${Math.max(percent, 4)}%` }]}>
-              <GradientFill from="#F59E42" to="#E8572F" horizontal />
+              <GradientFill from="#FF4D15" to="#FF7043" horizontal />
             </View>
           </View>
         </View>
@@ -81,7 +80,7 @@ export const PathHomeCard: React.FC<{ path: PathSummary; onPress: () => void }> 
 
       {!(path.started && !next) && (
         <View style={styles.cta}>
-          <GradientFill from="#E8572F" to="#F2A541" horizontal />
+          <GradientFill from="#FF4D15" to="#FF7043" horizontal />
           <Play size={14} color={COLORS.white} fill={COLORS.white} />
           <Text style={styles.ctaText}>{path.started ? t('pathContinueCta') : t('pathStartButton')}</Text>
         </View>
@@ -93,17 +92,18 @@ export const PathHomeCard: React.FC<{ path: PathSummary; onPress: () => void }> 
 const styles = StyleSheet.create({
   card: {
     gap: 14,
-    borderRadius: BORDER_RADIUS.xl,
+    borderRadius: 24,
     padding: 18,
-    marginBottom: 12,
+    marginHorizontal: 16,
+    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#FBE3D3',
-    backgroundColor: COLORS.white,
+    borderColor: '#EFECE6',
+    backgroundColor: '#FFFFFF',
     overflow: 'hidden',
-    shadowColor: '#E8572F',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    shadowColor: '#181615',
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
   topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: SPACING.m },
@@ -127,31 +127,31 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: '#FDEBDD',
+    borderRadius: 999,
+    backgroundColor: '#FFF0EB',
     borderWidth: 1,
-    borderColor: '#F9D9C2',
+    borderColor: '#FFD6C9',
   },
-  chipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: COLORS.primary },
-  chipText: { fontFamily: FONT_FAMILY.medium, fontSize: 11, color: '#9A3412' },
-  title: { fontFamily: FONT_FAMILY.bold, fontSize: 24, lineHeight: 32, color: COLORS.text },
-  sub: { ...TEXT_STYLES.bodyMd, color: COLORS.textSecondary },
+  chipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FF4D15' },
+  chipText: { fontFamily: FONT_FAMILY.medium, fontSize: 11, color: '#C2390D' },
+  title: { fontFamily: FONT_FAMILY.bold, fontSize: 20, lineHeight: 28, color: '#181615' },
+  sub: { ...TEXT_STYLES.bodyMd, color: '#6B6560' },
   progressBlock: { gap: 8 },
   progressLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  progressLabel: { fontFamily: FONT_FAMILY.regular, fontSize: 12, color: COLORS.muted },
-  progressText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12, color: COLORS.text },
-  track: { flexDirection: 'row', height: 6, borderRadius: BORDER_RADIUS.full, backgroundColor: '#ECEEF2', overflow: 'hidden' },
+  progressLabel: { fontFamily: FONT_FAMILY.regular, fontSize: 12, color: '#6B6560' },
+  progressText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12, color: '#181615' },
+  track: { flexDirection: 'row', height: 6, borderRadius: BORDER_RADIUS.full, backgroundColor: '#EFECE6', overflow: 'hidden' },
   fill: { height: '100%', borderRadius: BORDER_RADIUS.full, overflow: 'hidden' },
   cta: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    height: 52,
-    borderRadius: 16,
+    height: 48,
+    borderRadius: 999,
     overflow: 'hidden',
-    shadowColor: '#E8572F',
-    shadowOpacity: 0.25,
+    shadowColor: '#FF4D15',
+    shadowOpacity: 0.22,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
     elevation: 3,

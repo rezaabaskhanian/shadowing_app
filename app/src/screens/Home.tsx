@@ -45,7 +45,7 @@ import { HomeGroup, type HomeGroupTab } from '../components/HomeGroup';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { HomeHeroBanner } from '../components/home/HomeHeroBanner';
 import { HomeWeeklyReportCard } from '../components/home/HomeWeeklyReportCard';
-import { HomeTodaySpeakingFlowCard } from '../components/home/HomeTodaySpeakingFlowCard';
+import { HomeTodayPlanCard } from '../components/home/HomeTodayPlanCard';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { HomeContinueCard } from '../components/home/HomeContinueCard';
 import { HomeQuickAccess } from '../components/home/HomeQuickAccess';
@@ -54,6 +54,7 @@ import { HomeDailyPlanBanner } from '../components/home/HomeDailyPlanBanner';
 import { HomeExploreCard } from '../components/home/HomeExploreCard';
 import { HomeVerbNoticeCard, HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
 import { HomeCoachCard } from '../components/home/HomeCoachCard';
+import { HomeCityMapCard } from '../components/home/HomeCityMapCard';
 import { HomeDailyGoalBar } from '../components/home/HomeDailyGoalBar';
 import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
 import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
@@ -98,7 +99,6 @@ import { getWritingPrompts, type WritingPrompt } from '../api/writing';
 import { getCourse, type CourseLesson } from '../api/course';
 import { getPaths, type PathSummary } from '../api/path';
 import { getSubscriptionStatus } from '../api/billing';
-import { PathHomeCard } from './Path/PathHomeCard';
 import { PathStartSheet } from './Path/PathStartSheet';
 import { track } from '../services/analytics';
 import { formatDuration } from './Podcast/PodcastListScreen';
@@ -498,7 +498,7 @@ export const HomeScreen = () => {
   }, [scenes, targetLevel]);
 
   const isHomeSceneLocked = React.useCallback(
-    (sc: { isLocked?: boolean }, idx: number) => !isSubscribed && (sc.isLocked || idx >= 4),
+    (sc: { isLocked?: boolean }, idx: number) => !isSubscribed && (sc.isLocked || idx >= 5),
     [isSubscribed]
   );
 
@@ -986,23 +986,35 @@ export const HomeScreen = () => {
           ctaText={
             totalXP === 0 && todaySessions === 0
               ? (rtl ? 'شروع اولین تمرین' : 'Start First Practice')
-              : (rtl ? 'ادامه مکالمه' : 'Continue Session')
+              : (rtl ? 'شروع سایه‌گویی' : 'Start Shadowing')
           }
           heroImageUri={featuredScenario?.imageUri}
           sceneTitle={featuredScenario?.title}
+          pathBadge={
+            homePath?.started && homePath?.next
+              ? rtl
+                ? `مسیر ۸ هفته‌ای • هفته ${homePath.next.week_position}، جلسه ${homePath.next.session_no}`
+                : `8-Week Path • Week ${homePath.next.week_position}, Session ${homePath.next.session_no}`
+              : undefined
+          }
           progressPercent={featuredScenario?.progress || 0}
           remainingMinutes={todaysMission?.estimated_minutes || 10}
           rtl={rtl}
         />
 
-        {/* 3. Connected 3-Step Speaking Flow */}
-        <HomeTodaySpeakingFlowCard
-          flow={{
-            shadowing: dailyFlow.shadowing || todaySessions > 0,
-            lab: dailyFlow.lab,
-            recall: dailyFlow.recall,
-          }}
+        {/* 3. برنامه امروز (سایه‌گویی + یادآوری فعال + مرور سریع لایتنر) */}
+        <HomeTodayPlanCard
           sceneTitle={featuredScenario?.title}
+          sceneProgress={featuredScenario?.progress || 0}
+          shadowingDone={dailyFlow.shadowing || todaySessions > 0}
+          recallDone={dailyFlow.recall}
+          onPressPath={() => {
+            if (homePath?.started) {
+              navigation.navigate('PathHome', { level: homePath.level });
+            } else {
+              setPathStartVisible(true);
+            }
+          }}
           onStartShadowing={() => {
             if (featuredScenario) {
               openScene(featuredScenario);
@@ -1010,53 +1022,18 @@ export const HomeScreen = () => {
               navigation.navigate('CurriculumMap');
             }
           }}
-          onStartLab={() => {
-            navigation.navigate(
-              'LanguageLab',
-              featuredScenario?.id ? { scenarioId: featuredScenario.id } : undefined
-            );
-          }}
           onStartRecall={() => navigation.navigate('ActiveRecall', { openedAt: Date.now() })}
+          onOpenLeitner={() => navigation.navigate('Leitner')}
           rtl={rtl}
         />
 
-        {(weeklyStats.sessions > 0 || totalXP > 0) && (
-          <HomeWeeklyReportCard
-            minutes={weeklyStats.minutes}
-            sessions={weeklyStats.sessions}
-            activeDays={weeklyStats.activeDays}
-            fluency={fluency}
-            growthPct={weeklyStats.growthPct}
-            onPress={() => navigation.navigate('Progress')}
-            rtl={rtl}
-          />
-        )}
-
-        {/* مربی هوشمند مسیر (Personal AI Coach Harness) */}
-        <HomeCoachCard
-          advice={coachAdvice}
-          onOpenCoach={() => setCoachModalVisible(true)}
-          onRunAction={(act) => {
-            if (act.type === 'open_scene' && act.target_id) {
-              navigation.navigate('Shadowing', { scenarioId: act.target_id });
-            } else if (act.type === 'open_leitner') {
-              navigation.navigate('Leitner');
-            } else if (act.type === 'open_custom_scene') {
-              navigation.navigate('CustomScene');
-            } else if (act.type === 'open_roleplay') {
-              navigation.navigate('RoleplayList');
-            } else if (act.type === 'open_podcasts') {
-              navigation.navigate('PodcastList');
-            } else if (act.type === 'open_4000_words') {
-              navigation.navigate('FourThousandWords');
-            } else {
-              navigation.navigate('CurriculumMap');
-            }
-          }}
+        {/* 4. نقشه شهر و موقعیت‌ها */}
+        <HomeCityMapCard
+          onPress={() => navigation.navigate('GoalMap', { openedAt: Date.now() })}
           rtl={rtl}
         />
 
-        {/* 4. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
+        {/* 5. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
         {recommendedSceneItems.length > 0 && (
           <HomeRecommendedShelf
             title={rtl ? 'سناریوهای پیشنهادی' : 'Recommended Scenarios'}
@@ -1084,14 +1061,7 @@ export const HomeScreen = () => {
           />
         )}
 
-        {/* 5. ابزارهای هوشمند یادگیری و کتابخانه جامع انگلیسی */}
-        <HomeQuickAccess
-          onOpenShadowing={() => navigation.navigate('CurriculumMap')}
-          onOpenVocabulary={() => navigation.navigate('Leitner')}
-          onOpenPractice={() => navigation.navigate('LanguageHabit')}
-          onOpenProgress={() => setXpInfoVisible(true)}
-          rtl={rtl}
-        />
+        {/* 6. کاوش و کتابخانه جامع انگلیسی */}
         <HomeExploreCard
           onOpenPodcasts={() => navigation.navigate('PodcastList')}
           onOpenStories={() => navigation.navigate('StoryList')}

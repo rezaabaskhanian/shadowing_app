@@ -1,27 +1,25 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { COLORS, hexToRgba } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { WordScore } from '../../../api/shadowing';
 import { usePracticeSettings } from '../../../data/PracticeSettingsContext';
+import { useLanguage } from '../../../data/i18n';
 
 /**
  * جمله‌ی هدف با رنگ‌بندی کلمه‌به‌کلمه از روی نتیجه‌ی نمره‌دهی تلفظ.
- *
- * سبز = درست ادا شده، زرد = مبهم/ناقص، قرمزِ خط‌خورده = اصلاً گفته نشده یا
- * کلمه‌ی دیگری جایش آمده. زیر هر کلمه‌ی اشتباه، چیزی که واقعاً شنیده شده
- * نوشته می‌شود تا کاربر بفهمد چه گفته.
- *
- * اگر currentTimeSeconds داده شده باشد (یعنی همین حالا ضبط دارد دوباره پخش
- * می‌شود)، کلمه‌ای که همین لحظه گفته می‌شود هم به‌صورت زنده بولد می‌شود —
- * جدا از رنگِ نمره که ثابت است.
+ * کلمات زرد و قرمز قابل لمس هستند تا دلیل خطا و نکته‌ی اصلاحی کوتاه را نمایش دهند.
  */
 export const ScoredDialogueText: React.FC<{ words: WordScore[]; currentTimeSeconds?: number }> = ({
   words,
   currentTimeSeconds,
 }) => {
   const { highlightColor } = usePracticeSettings();
+  const { language } = useLanguage();
+  const rtl = language === 'fa';
+  const [selectedWord, setSelectedWord] = useState<WordScore | null>(null);
+
   let activeIndex = -1;
   if (currentTimeSeconds !== undefined) {
     for (const w of words) {
@@ -30,28 +28,70 @@ export const ScoredDialogueText: React.FC<{ words: WordScore[]; currentTimeSecon
     }
   }
 
+  const getWordTip = (w: WordScore): string => {
+    if (w.status === 'missing' && w.heard) {
+      return rtl
+        ? `به جای «${w.word}»، صدای «${w.heard}» شنیده شد — به حروف صدادار و پایان کلمه دقت کن.`
+        : `Heard "${w.heard}" instead of "${w.word}" — check vowel & ending sound.`;
+    }
+    if (w.status === 'missing') {
+      return rtl
+        ? `کلمه‌ی «${w.word}» شنیده نشد — بدون مکث یا حذف، واضح‌تر بگو.`
+        : `"${w.word}" was missed — try articulating it clearly without skipping.`;
+    }
+    return rtl
+      ? `تلفظ «${w.word}» کمی مبهم بود — با تکیه و وضوح بیشتر تکرار کن.`
+      : `"${w.word}" sounded unclear — stress and enunciate it a bit more.`;
+  };
+
   return (
-    <View style={styles.scoredWordsWrap}>
-      {words.map((w) => {
-        const wrongWord = w.status === 'missing';
-        const weak = w.status === 'weak';
-        return (
-          <View key={w.index} style={styles.scoredWordCol}>
-            <Text
-              style={[
-                styles.scoredWord,
-                wrongWord ? styles.scoredWordMissing : weak ? styles.scoredWordWeak : styles.scoredWordOk,
-                w.index === activeIndex && [styles.scoredWordActive, { backgroundColor: hexToRgba(highlightColor, 0.15) }],
-              ]}
+    <View>
+      <View style={styles.scoredWordsWrap}>
+        {words.map((w) => {
+          const wrongWord = w.status === 'missing';
+          const weak = w.status === 'weak';
+          const tappable = wrongWord || weak;
+          const isSelected = selectedWord?.index === w.index;
+
+          const content = (
+            <View style={styles.scoredWordCol}>
+              <Text
+                style={[
+                  styles.scoredWord,
+                  wrongWord ? styles.scoredWordMissing : weak ? styles.scoredWordWeak : styles.scoredWordOk,
+                  w.index === activeIndex && [styles.scoredWordActive, { backgroundColor: hexToRgba(highlightColor, 0.15) }],
+                  isSelected && styles.scoredWordSelected,
+                ]}
+              >
+                {w.word}
+              </Text>
+              {wrongWord && !!w.heard && <Text style={styles.scoredWordHeard}>{w.heard}</Text>}
+            </View>
+          );
+
+          if (!tappable) {
+            return <View key={w.index}>{content}</View>;
+          }
+
+          return (
+            <TouchableOpacity
+              key={w.index}
+              activeOpacity={0.75}
+              onPress={() => setSelectedWord(isSelected ? null : w)}
             >
-              {w.word}
-            </Text>
-            {/* فقط وقتی کلمه‌ی دیگری شنیده شده ارزش نشان‌دادن دارد؛ اگر هیچ
-                چیزی گفته نشده، خالی بودنش خودش گویاست. */}
-            {wrongWord && !!w.heard && <Text style={styles.scoredWordHeard}>{w.heard}</Text>}
-          </View>
-        );
-      })}
+              {content}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {selectedWord && (
+        <View style={styles.tipBanner}>
+          <Text style={[styles.tipText, rtl && styles.tipTextRtl]}>
+            💡 {getWordTip(selectedWord)}
+          </Text>
+        </View>
+      )}
     </View>
   );
 };
@@ -61,7 +101,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    // جمله‌ی هدف همیشه انگلیسی است، پس چیدمانش نباید با زبان رابط برعکس شود.
     direction: 'ltr',
   },
   scoredWordCol: {
@@ -81,21 +120,41 @@ const styles = StyleSheet.create({
   },
   scoredWordMissing: {
     color: COLORS.error,
-    // فقط رنگ کافی نیست: کاربرانی که رنگ را تشخیص نمی‌دهند هم باید ببینند
-    // کدام کلمه اشتباه بوده.
     textDecorationLine: 'line-through',
   },
-  // فقط fontWeight/پس‌زمینه عوض می‌شود، نه textDecorationLine — وگرنه روی
-  // کلمه‌ی «missing» جایگزینِ خط‌خوردگی می‌شد و نشانه‌ی غلط‌بودنش گم می‌شد.
   scoredWordActive: {
     fontWeight: '800',
     borderRadius: 4,
     paddingHorizontal: 2,
+  },
+  scoredWordSelected: {
+    backgroundColor: '#FFF0EB',
+    borderRadius: 6,
+    paddingHorizontal: 3,
   },
   scoredWordHeard: {
     color: COLORS.muted,
     fontFamily: FONT_FAMILY.regular,
     fontSize: 10,
     fontStyle: 'italic',
+  },
+  tipBanner: {
+    marginTop: 8,
+    backgroundColor: '#FFF0EB',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#FFD6C9',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  tipText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    lineHeight: 18,
+    color: '#181615',
+    textAlign: 'left',
+  },
+  tipTextRtl: {
+    textAlign: 'right',
   },
 });

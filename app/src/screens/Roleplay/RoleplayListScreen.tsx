@@ -9,6 +9,7 @@ import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
 import { getRoleplays, type Roleplay } from '../../api/conversation';
 import { ListHero, levelColor } from '../../components/ContentVisuals';
+import { RtlHorizontalScroll } from '../../components/RtlHorizontalScroll';
 import { getSubscriptionStatus } from '../../api/billing';
 import { useAuth } from '../../data/AuthContext';
 
@@ -118,10 +119,9 @@ export const RoleplayListScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           {categories.length > 1 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={[styles.chips, rtl && styles.rowReverse]}
+            <RtlHorizontalScroll
+              rtl={rtl}
+              contentContainerStyle={styles.chips}
             >
               {['', ...categories].map((c) => (
                 <TouchableOpacity
@@ -135,7 +135,7 @@ export const RoleplayListScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </RtlHorizontalScroll>
           )}
 
           {shown.map((r) => {

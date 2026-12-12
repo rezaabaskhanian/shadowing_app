@@ -25,11 +25,16 @@ func (h Handler) GetScene(c echo.Context) error {
 		})
 	}
 
-	// لیستِ کل صحنه‌ها برای تشخیص نمونه‌ی رایگانِ هر سطح.
+	// لیستِ کل صحنه‌ها برای تشخیص نمونه‌ی رایگانِ هر سطح و سقف ۵ صحنه باز در هر سطح.
 	allScenes, listErr := h.learningSvc.ListScene(c.Request().Context())
-	isFreeSample := listErr == nil && freeSampleSceneIDs(allScenes)[scene.ID]
+	freeSamples := map[string]bool{}
+	if listErr == nil {
+		freeSamples = freeSampleSceneIDs(allScenes)
+	}
+	isFreeSample := freeSamples[scene.ID]
+	isCapped := listErr == nil && exceedsFreeLevelCap(allScenes, freeSamples, 5)[scene.ID]
 
-	locked := !isFreeSample && h.isSceneLocked(c, scene.IsLocked)
+	locked := (!isFreeSample && h.isSceneLocked(c, scene.IsLocked)) || h.isSceneLocked(c, isCapped)
 	if locked {
 		// محتوای کامل (دیالوگ‌ها/هات‌اسپات‌ها) صحنه‌ی قفل را برنمی‌گردانیم —
 		// وگرنه صدازدن مستقیم API قفل UI را دور می‌زد.

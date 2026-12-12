@@ -4,6 +4,7 @@ import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, BookOpen, ChevronLeft, Clapperboard, Clapperboard as ClapIcon, Film, Headphones, Lock, Mic, Play, Search, Trophy, Users, X } from 'lucide-react-native';
 import { GradientFill } from '../../components/GradientFill';
+import { RtlHorizontalScroll } from '../../components/RtlHorizontalScroll';
 
 import { COLORS, SPACING } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
@@ -100,7 +101,8 @@ const VideoComingSoon: React.FC<{ t: (k: string) => string; onGo: (route: string
 
 /** لیست کلیپ‌های «تمرین با ویدیو»؛ ورودی از منوی کناری. */
 export const VideoClipListScreen: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const rtl = language === 'fa';
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -289,7 +291,7 @@ export const VideoClipListScreen: React.FC = () => {
       {clips && clips.length > 0 && (
         <View style={styles.filters}>
           {/* تب‌های اصلی سطح‌بندی (مبتدی، متوسط، پیشرفته) */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          <RtlHorizontalScroll rtl={rtl} contentContainerStyle={styles.chipsRow}>
             {MAIN_LEVEL_TABS.map((tab) => {
               const active = level === tab.id;
               const count = (normalizedClips ?? []).filter((c) => (tab.id ? c.level === tab.id : true)).length;
@@ -330,10 +332,10 @@ export const VideoClipListScreen: React.FC = () => {
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </RtlHorizontalScroll>
 
           {/* تب‌های دسته‌بندی منبع (همه / از فیلم‌ها / ساخته‌ی ما) */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+          <RtlHorizontalScroll rtl={rtl} contentContainerStyle={styles.chipsRow}>
             {SOURCE_TABS.map((tab) => {
               const active = source === tab.id;
               const count = (normalizedClips ?? []).filter((c) => {
@@ -362,10 +364,10 @@ export const VideoClipListScreen: React.FC = () => {
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </RtlHorizontalScroll>
 
           {movies.length > 1 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+            <RtlHorizontalScroll rtl={rtl} contentContainerStyle={styles.chipsRow}>
               {['', ...movies].map((m) => (
                 <TouchableOpacity
                   key={m || 'all-movies'}
@@ -378,11 +380,11 @@ export const VideoClipListScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </RtlHorizontalScroll>
           )}
 
           {categories.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+            <RtlHorizontalScroll rtl={rtl} contentContainerStyle={styles.chipsRow}>
               {['', ...categories].map((k) => (
                 <TouchableOpacity
                   key={k || 'all'}
@@ -395,7 +397,7 @@ export const VideoClipListScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </RtlHorizontalScroll>
           )}
         </View>
       )}
@@ -508,9 +510,8 @@ export const VideoClipListScreen: React.FC = () => {
                         یک سریال را انتخاب کنید تا قسمت‌های آن نمایش داده شود
                       </Text>
                     </View>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
+                    <RtlHorizontalScroll
+                      rtl={rtl}
                       contentContainerStyle={styles.seriesRow}
                     >
                       {filteredSeriesList.map((s) => (
@@ -521,7 +522,7 @@ export const VideoClipListScreen: React.FC = () => {
                           onSelect={() => pickMovie(s.title)}
                         />
                       ))}
-                    </ScrollView>
+                    </RtlHorizontalScroll>
                   </View>
                 )}
 
@@ -555,9 +556,8 @@ export const VideoClipListScreen: React.FC = () => {
                             <ChevronLeft size={14} color={COLORS.primary} />
                           </TouchableOpacity>
                         </View>
-                        <ScrollView
-                          horizontal
-                          showsHorizontalScrollIndicator={false}
+                        <RtlHorizontalScroll
+                          rtl={rtl}
                           contentContainerStyle={styles.shelfScrollRow}
                         >
                           {sClips.map((clip) => (
@@ -569,7 +569,7 @@ export const VideoClipListScreen: React.FC = () => {
                               onOpen={() => open(clip)}
                             />
                           ))}
-                        </ScrollView>
+                        </RtlHorizontalScroll>
                       </View>
                     );
                   })}
@@ -597,9 +597,8 @@ export const VideoClipListScreen: React.FC = () => {
                         </TouchableOpacity>
                       )}
                     </View>
-                    <ScrollView
-                      horizontal
-                      showsHorizontalScrollIndicator={false}
+                    <RtlHorizontalScroll
+                      rtl={rtl}
                       contentContainerStyle={styles.shelfScrollRow}
                     >
                       {flowClips
@@ -613,7 +612,7 @@ export const VideoClipListScreen: React.FC = () => {
                             onOpen={() => open(clip)}
                           />
                         ))}
-                    </ScrollView>
+                    </RtlHorizontalScroll>
                   </View>
                 )}
 

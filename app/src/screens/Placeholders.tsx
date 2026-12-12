@@ -16,6 +16,7 @@ import { formatSubscriptionEnd, getSubscriptionStatus, type SubscriptionStatus }
 import { useQueryClient } from '@tanstack/react-query';
 import { ArrowLeft, ArrowRight, Award, CheckCircle2, ChevronLeft, ChevronRight, Flame, Lightbulb, Map as MapIcon, Search, Settings, TrendingUp, Trophy, User as UserIcon, X, Zap } from 'lucide-react-native';
 import { ProgressRing } from '../components/ProgressRing';
+import { RtlHorizontalScroll } from '../components/RtlHorizontalScroll';
 import { SceneListCard, LEVEL_LABEL_KEY } from '../components/SceneListCard';
 import { SceneListCardSkeleton } from '../components/SceneListCardSkeleton';
 import { StreakInfoModal } from '../components/StreakInfoModal';
@@ -380,10 +381,9 @@ export const ScenesScreen = () => {
               <Text style={[styles.collectionsHeading, !rtl && styles.textLeft]}>
                 {t('thematicCollectionsTitle')}
               </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={[styles.collectionsRow, rtl && styles.rowReverse, styles.filterGrow]}
+              <RtlHorizontalScroll
+                rtl={rtl}
+                contentContainerStyle={[styles.collectionsRow, styles.filterGrow]}
               >
                 {collectionsWithCounts.map((col) => {
                   const on = activeCollection === col.id;
@@ -408,7 +408,7 @@ export const ScenesScreen = () => {
                     </TouchableOpacity>
                   );
                 })}
-              </ScrollView>
+              </RtlHorizontalScroll>
             </View>
           )}
 
@@ -1068,10 +1068,10 @@ export const ProfileScreen = () => {
 };
 
 // رنگ‌های طرح جدید: پس‌زمینه‌ی خاکستریِ خیلی روشن و کارت‌های سفید با کادر و سایه‌ی نرم.
-const PAGE_BG = '#FDFBF7';
-const CARD_BORDER = '#F0EBE3';
+const PAGE_BG = '#F9F7F4';
+const CARD_BORDER = '#EFECE6';
 const CARD_SHADOW = {
-  shadowColor: '#1A1D26',
+  shadowColor: '#181615',
   shadowOpacity: 0.04,
   shadowRadius: 8,
   shadowOffset: { width: 0, height: 2 },
@@ -1472,7 +1472,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   langBtnActive: {
-    backgroundColor: '#FF6422',
+    backgroundColor: '#FF4D15',
   },
   langBtnText: {
     color: COLORS.textSecondary,
