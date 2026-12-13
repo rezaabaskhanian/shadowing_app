@@ -120,6 +120,8 @@ export const PodcastScreen: React.FC = () => {
   const autoplayRef = useRef(true);
   autoplayRef.current = autoplay;
   const isTransitioningRef = useRef(false);
+  const [transitioningTitle, setTransitioningTitle] = useState<string | null>(null);
+  const transitionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [podcast, setPodcast] = useState<Podcast | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -224,6 +226,8 @@ export const PodcastScreen: React.FC = () => {
   const [playing, setPlaying] = useState(false);
   const [positionMs, setPositionMs] = useState(0);
   const [rate, setRate] = useState(1);
+  const rateRef = useRef(1);
+  rateRef.current = rate;
   const [showTranslation, setShowTranslation] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const trackedRef = useRef(false);
@@ -275,41 +279,21 @@ export const PodcastScreen: React.FC = () => {
   const buildQueueTracks = useCallback(
     async (
       startPodcast: Podcast,
-      currentPlaylist: Podcast[],
+      _currentPlaylist: Podcast[],
       _isAutoPlay: boolean,
-      subscribed: boolean
+      _subscribed: boolean
     ) => {
       if (!startPodcast.audio_url) return [];
       const resolvedUrl = await resolvePodcastAudioUrl(startPodcast.id, absUrl(startPodcast.audio_url));
-      const currentTrack = {
-        id: getPodcastTrackId(startPodcast.id),
-        url: resolvedUrl,
-        title: startPodcast.title,
-        artist: startPodcast.series_title || 'LingoFlow',
-        artwork: startPodcast.cover_url ? absUrl(startPodcast.cover_url) : undefined,
-      };
-
-      const currentIdx = currentPlaylist.findIndex((item) => item.id === startPodcast.id);
-      const startIdx = currentIdx >= 0 ? currentIdx + 1 : 0;
-      const queue = [currentTrack];
-
-      for (let i = startIdx; i < currentPlaylist.length; i++) {
-        const ep = currentPlaylist[i];
-        if (!subscribed && i >= FREE_PODCASTS_COUNT) {
-          break; // قفل بودن اپیزودهای فراتر از سقف رایگان برای کاربران غیر VIP
-        }
-        if (ep.audio_url && ep.id !== startPodcast.id) {
-          const epUrl = await resolvePodcastAudioUrl(ep.id, absUrl(ep.audio_url));
-          queue.push({
-            id: getPodcastTrackId(ep.id),
-            url: epUrl,
-            title: ep.title,
-            artist: ep.series_title || 'LingoFlow',
-            artwork: ep.cover_url ? absUrl(ep.cover_url) : undefined,
-          });
-        }
-      }
-      return queue;
+      return [
+        {
+          id: getPodcastTrackId(startPodcast.id),
+          url: resolvedUrl,
+          title: startPodcast.title,
+          artist: startPodcast.series_title || 'LingoFlow',
+          artwork: startPodcast.cover_url ? absUrl(startPodcast.cover_url) : undefined,
+        },
+      ];
     },
     []
   );
@@ -401,7 +385,7 @@ export const PodcastScreen: React.FC = () => {
 
         if (tracks.length > 0) {
           await TrackPlayer.add(tracks);
-          await TrackPlayer.setRate(rate).catch(() => {});
+          await TrackPlayer.setRate(rateRef.current).catch(() => {});
         }
 
         // بررسی موقعیت ذخیره‌شده برای ادامه پخش خودکار (Resume Playback)
@@ -430,50 +414,74 @@ export const PodcastScreen: React.FC = () => {
         setLoadError(true);
       }
     },
-    [buildQueueTracks, positionSV, rate]
+    [buildQueueTracks, positionSV]
   );
 
-  const playNextEpisode = useCallback(async () => {
-    const nextP = nextPodcastRef.current;
-    if (!nextP || isTransitioningRef.current) return;
-    isTransitioningRef.current = true;
-
-    try {
-      const queue = await TrackPlayer.getQueue().catch(() => []);
-      const activeIdx = await TrackPlayer.getActiveTrackIndex().catch(() => -1);
-      const targetTrackId = getPodcastTrackId(nextP.id);
-
-      // اگر پادکست بعدی در صف نیتیو قرار دارد، با skipToNext پرش می‌کنیم
-      if (
-        typeof activeIdx === 'number' &&
-        activeIdx >= 0 &&
-        activeIdx + 1 < queue.length &&
-        queue[activeIdx + 1]?.id === targetTrackId
-      ) {
-        await TrackPlayer.skipToNext();
-      } else {
-        await loadAndPlayPodcast(nextP.id, true);
+  const playNextEpisode = useCallback(
+    async (withAnnouncement = false) => {
+      const nextP = nextPodcastRef.current;
+      if (!nextP || isTransitioningRef.current) return;
+      isTransitioningRef.current = true;
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
       }
-    } catch {
-      await loadAndPlayPodcast(nextP.id, true).catch(() => {});
-    } finally {
-      isTransitioningRef.current = false;
-    }
-  }, [loadAndPlayPodcast]);
+
+      if (withAnnouncement) {
+        setTransitioningTitle(nextP.title);
+        announceNextPodcast(nextP.title);
+        transitionTimerRef.current = setTimeout(async () => {
+          transitionTimerRef.current = null;
+          if (!autoplayRef.current) {
+            setTransitioningTitle(null);
+            isTransitioningRef.current = false;
+            return;
+          }
+          try {
+            await loadAndPlayPodcast(nextP.id, true);
+          } finally {
+            setTransitioningTitle(null);
+            isTransitioningRef.current = false;
+          }
+        }, 1800);
+        return;
+      }
+
+      setTransitioningTitle(nextP.title);
+      try {
+        await loadAndPlayPodcast(nextP.id, true);
+      } finally {
+        setTransitioningTitle(null);
+        isTransitioningRef.current = false;
+      }
+    },
+    [loadAndPlayPodcast]
+  );
 
   useEffect(() => {
-    AsyncStorage.getItem('@podcast_autoplay_next').then((val) => {
+    let active = true;
+    (async () => {
+      const val = await AsyncStorage.getItem('@podcast_autoplay_next').catch(() => null);
+      if (!active) return;
       const enabled = val !== 'false';
       setAutoplay(enabled);
       autoplayRef.current = enabled;
-    });
 
-    if (initialPodcastId) {
-      const shouldAuto = route.params?.autoPlay ?? true;
-      loadAndPlayPodcast(initialPodcastId, shouldAuto);
-    } else {
-      setLoadError(true);
-    }
+      if (initialPodcastId) {
+        const shouldAuto = route.params?.autoPlay ?? true;
+        loadAndPlayPodcast(initialPodcastId, shouldAuto);
+      } else {
+        setLoadError(true);
+      }
+    })();
+
+    return () => {
+      active = false;
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
+    };
   }, [initialPodcastId, loadAndPlayPodcast, route.params?.autoPlay]);
 
   const toggleAutoplay = async (val: boolean) => {
@@ -481,34 +489,16 @@ export const PodcastScreen: React.FC = () => {
     autoplayRef.current = val;
     AsyncStorage.setItem('@podcast_autoplay_next', String(val)).catch(() => {});
 
-    try {
-      const queue = await TrackPlayer.getQueue();
-      const activeIdx = await TrackPlayer.getActiveTrackIndex();
-
-      if (val) {
-        // فعال‌سازی پخش خودکار: ترک‌های بعدی به صف نیتیو تزریق می‌شوند
-        const currId = currentIdRef.current;
-        const currentIdx = playlistRef.current.findIndex((p) => p.id === currId);
-        if (currentIdx >= 0) {
-          const upcoming: Podcast[] = [];
-          for (let i = currentIdx + 1; i < playlistRef.current.length; i++) {
-            if (!isSubscribedRef.current && i >= FREE_PODCASTS_COUNT) break;
-            const ep = playlistRef.current[i];
-            if (ep.audio_url) upcoming.push(ep);
-          }
-          if (upcoming.length > 0) {
-            const tracksToAdd = upcoming.map((ep) => ({
-              id: getPodcastTrackId(ep.id),
-              url: absUrl(ep.audio_url),
-              title: ep.title,
-              artist: ep.series_title || 'LingoFlow',
-              artwork: ep.cover_url ? absUrl(ep.cover_url) : undefined,
-            }));
-            await TrackPlayer.add(tracksToAdd);
-          }
-        }
-      } else {
-        // غیرفعال‌سازی: ترک‌های آینده از صف حذف می‌شوند تا پس از پایان پادکست فعلی قطع شود
+    if (!val) {
+      if (transitionTimerRef.current) {
+        clearTimeout(transitionTimerRef.current);
+        transitionTimerRef.current = null;
+      }
+      isTransitioningRef.current = false;
+      setTransitioningTitle(null);
+      try {
+        const queue = await TrackPlayer.getQueue();
+        const activeIdx = await TrackPlayer.getActiveTrackIndex();
         if (typeof activeIdx === 'number' && activeIdx >= 0 && queue.length > activeIdx + 1) {
           const indicesToRemove: number[] = [];
           for (let i = activeIdx + 1; i < queue.length; i++) {
@@ -516,9 +506,9 @@ export const PodcastScreen: React.FC = () => {
           }
           await TrackPlayer.remove(indicesToRemove).catch(() => {});
         }
+      } catch {
+        // نادیده‌گرفتن خطای صف
       }
-    } catch (err) {
-      console.warn('toggleAutoplay queue sync error:', err);
     }
   };
 
@@ -598,6 +588,11 @@ export const PodcastScreen: React.FC = () => {
         markPodcastListened(currId).catch(() => {});
       }
       setResumeMs(null);
+
+      // فقط اگر پخش خودکار روشن باشد (و پادکست فعلی واقعاً تمام شده باشد)، با لودینگ و اعلام به بعدی می‌رود
+      if (autoplayRef.current && nextPodcastRef.current && !isTransitioningRef.current) {
+        playNextEpisode(true);
+      }
     });
 
     return () => {
@@ -606,7 +601,7 @@ export const PodcastScreen: React.FC = () => {
       stateSub.remove();
       endedSub.remove();
     };
-  }, [positionSV, playingSV, handleActivePodcastChanged]);
+  }, [positionSV, playingSV, handleActivePodcastChanged, playNextEpisode]);
 
   // هماهنگ‌سازی ترک فعال هنگام روشن شدن مجدد صفحه و بازگشت به اپ
   useEffect(() => {
@@ -625,6 +620,12 @@ export const PodcastScreen: React.FC = () => {
   useFocusEffect(
     useCallback(
       () => () => {
+        if (transitionTimerRef.current) {
+          clearTimeout(transitionTimerRef.current);
+          transitionTimerRef.current = null;
+        }
+        isTransitioningRef.current = false;
+        setTransitioningTitle(null);
         TrackPlayer.pause().catch(() => {});
       },
       []
@@ -978,6 +979,42 @@ export const PodcastScreen: React.FC = () => {
             )}
           </View>
         </View>
+
+        {/* بنر لودینگ و اعلام اپیزود بعدی هنگام انتقال */}
+        {transitioningTitle && (
+          <View
+            style={[
+              {
+                flexDirection: rtl ? 'row-reverse' : 'row',
+                alignItems: 'center',
+                gap: 10,
+                backgroundColor: '#FFF0EB',
+                borderWidth: 1,
+                borderColor: '#FFD6C9',
+                borderRadius: 16,
+                paddingHorizontal: 14,
+                paddingVertical: 11,
+                marginBottom: 12,
+              },
+            ]}
+          >
+            <ActivityIndicator size="small" color="#FF4D15" />
+            <Text
+              style={{
+                flex: 1,
+                fontFamily: FONT_FAMILY.bold,
+                fontSize: 12.5,
+                color: '#181615',
+                textAlign: rtl ? 'right' : 'left',
+              }}
+              numberOfLines={1}
+            >
+              {rtl
+                ? `در حال آماده کردن اپیزود بعدی: ${transitioningTitle}`
+                : `Loading next episode: ${transitioningTitle}`}
+            </Text>
+          </View>
+        )}
 
         {/* حالت فقط شنیداری (بدون متن) */}
         {!showTranscript ? (
