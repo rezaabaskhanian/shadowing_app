@@ -138,8 +138,9 @@ export const SpeakingLessonView: React.FC<SpeakingLessonViewProps> = ({
           Math.max(0, (data.lesson.practice_prompts?.length || 1) - 1)
         )
       );
-    } catch {
-      setLoadError('آماده‌سازی درس با مشکل روبه‌رو شد.');
+    } catch (err: any) {
+      const msg = err?.message ? ` (${err.message})` : '';
+      setLoadError(`آماده‌سازی درس با مشکل روبه‌رو شد.${msg}`);
     } finally {
       setLoading(false);
     }

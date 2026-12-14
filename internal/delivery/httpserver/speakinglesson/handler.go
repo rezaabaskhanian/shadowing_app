@@ -1,6 +1,7 @@
 package speakinglessonhandler
 
 import (
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -39,6 +40,7 @@ func (h *Handler) GetLesson(c echo.Context) error {
 	sceneID := c.Param("id")
 	res, err := h.svc.GetOrGenerateLesson(c.Request().Context(), userClaims.UserID, sceneID)
 	if err != nil {
+		slog.Error("speakinglesson: GetLesson failed", "scene_id", sceneID, "user_id", userClaims.UserID, "err", err)
 		return errorhandling.ErrorHandling(err, c)
 	}
 	return c.JSON(http.StatusOK, res)
@@ -84,6 +86,7 @@ func (h *Handler) PracticeTurn(c echo.Context) error {
 
 	res, err := h.svc.PracticeTurn(c.Request().Context(), userClaims.UserID, sceneID, localPath, textInput, promptIndex)
 	if err != nil {
+		slog.Error("speakinglesson: PracticeTurn failed", "scene_id", sceneID, "user_id", userClaims.UserID, "err", err)
 		return errorhandling.ErrorHandling(err, c)
 	}
 	return c.JSON(http.StatusOK, res)
