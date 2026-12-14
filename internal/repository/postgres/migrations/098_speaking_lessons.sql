@@ -1,3 +1,4 @@
+-- +migrate Up
 CREATE TABLE IF NOT EXISTS scene_speaking_lessons (
     scene_id UUID PRIMARY KEY REFERENCES scenes(id) ON DELETE CASCADE,
     communicative_goal_fa TEXT NOT NULL DEFAULT '',
@@ -24,3 +25,7 @@ CREATE TABLE IF NOT EXISTS speaking_lesson_progress (
 CREATE INDEX IF NOT EXISTS idx_speaking_lesson_progress_user_updated
     ON speaking_lesson_progress (user_id, updated_at DESC);
 
+-- +migrate Down
+DROP INDEX IF EXISTS idx_speaking_lesson_progress_user_updated;
+DROP TABLE IF EXISTS speaking_lesson_progress;
+DROP TABLE IF EXISTS scene_speaking_lessons;
