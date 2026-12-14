@@ -21,8 +21,10 @@ import { useFrameCallback, useSharedValue } from 'react-native-reanimated';
 import {
   BookmarkPlus,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   EyeOff,
   FileText,
   Headphones,
@@ -126,6 +128,7 @@ export const PodcastScreen: React.FC = () => {
   const [podcast, setPodcast] = useState<Podcast | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [fullTranscriptVisible, setFullTranscriptVisible] = useState(false);
+  const [vocabExpanded, setVocabExpanded] = useState(false);
   const [lookupWord, setLookupWord] = useState<{ word: string; sentence: string } | null>(null);
   const [retellRecording, setRetellRecording] = useState(false);
   const [retellFilePath, setRetellFilePath] = useState<string | null>(null);
@@ -1342,31 +1345,44 @@ export const PodcastScreen: React.FC = () => {
           </View>
         )}
 
-        {/* کارت واژگان کلیدی پادکست و همایندها */}
+        {/* کارت واژگان کلیدی پادکست و همایندها (جمع‌شونده برای خلوت ماندن صفحه پخش) */}
         {podcast.vocabulary && podcast.vocabulary.length > 0 && (
           <View style={styles.vocabCard}>
-            <View style={[styles.vocabTitleRow, rr, { justifyContent: 'space-between', alignItems: 'center' }]}>
+            <TouchableOpacity
+              activeOpacity={0.8}
+              style={[styles.vocabTitleRow, rr, { justifyContent: 'space-between', alignItems: 'center' }]}
+              onPress={() => setVocabExpanded((v) => !v)}
+            >
               <View style={[styles.vocabTitleInner, rr]}>
                 <Sparkles size={16} color={COLORS.primary} />
                 <Text style={styles.vocabTitle}>
-                  {rtl ? 'واژگان کلیدی و کالوکیشن‌ها' : t('podcastVocabulary')}
+                  {rtl
+                    ? `واژگان کلیدی و کالوکیشن‌ها (${podcast.vocabulary.length})`
+                    : `${t('podcastVocabulary')} (${podcast.vocabulary.length})`}
                 </Text>
               </View>
+              {vocabExpanded ? (
+                <ChevronUp size={18} color="#6B6560" />
+              ) : (
+                <ChevronDown size={18} color="#6B6560" />
+              )}
+            </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[styles.addAllLeitnerBtn, rr]}
-                activeOpacity={0.8}
-                onPress={handleAddAllToLeitner}
-                disabled={addingAll}
-              >
-                <BookmarkPlus size={14} color="#FFFFFF" />
-                <Text style={styles.addAllLeitnerText}>
-                  {addingAll ? (rtl ? 'در حال ثبت...' : 'Adding...') : (rtl ? 'افزودن همه به لایتنر' : 'Add all to Leitner')}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            {vocabExpanded && (
+              <>
+                <TouchableOpacity
+                  style={[styles.addAllLeitnerBtn, rr, { alignSelf: rtl ? 'flex-start' : 'flex-end', marginTop: 10 }]}
+                  activeOpacity={0.8}
+                  onPress={handleAddAllToLeitner}
+                  disabled={addingAll}
+                >
+                  <BookmarkPlus size={14} color="#FFFFFF" />
+                  <Text style={styles.addAllLeitnerText}>
+                    {addingAll ? (rtl ? 'در حال ثبت...' : 'Adding...') : (rtl ? 'افزودن همه به لایتنر' : 'Add all to Leitner')}
+                  </Text>
+                </TouchableOpacity>
 
-            <View style={styles.vocabListContainer}>
+                <View style={styles.vocabListContainer}>
               {podcast.vocabulary.map((v, i) => {
                 const c = VOCAB_COLORS[i % VOCAB_COLORS.length];
                 const isAdded = addedWords[v.word.toLowerCase()];
@@ -1411,6 +1427,8 @@ export const PodcastScreen: React.FC = () => {
                 );
               })}
             </View>
+              </>
+            )}
           </View>
         )}
       </ScrollView>

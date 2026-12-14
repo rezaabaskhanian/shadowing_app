@@ -268,26 +268,6 @@ export const ScenesScreen = () => {
     return scenes.filter((s) => !is4000WordsItem(s));
   }, [scenes]);
 
-  // فقط دسته‌هایی که واقعاً صحنه دارند چیپ می‌گیرند، به ترتیب ثابت لیست
-  // دسته‌بندی‌ها؛ دسته‌ی قدیمیِ خارج از لیست (تا ادمین اصلاحش کند) آخر می‌آید.
-  // موضوع‌ها فقط از صحنه‌های سطحِ انتخاب‌شده ساخته می‌شوند تا چیپی که نتیجه‌ای ندارد دیده نشود.
-  const categories: { id: CategoryFilter; label: string }[] = React.useMemo(() => {
-    const pool = activeLevel === 'all' ? regularScenes : regularScenes.filter((s) => s.level === activeLevel);
-    const present = new Set(pool.map((s) => categoryKey(s.category)).filter(Boolean));
-    const known = Object.keys(SCENE_CATEGORY_LABEL_KEY).filter((c) => present.has(c));
-    const legacy = Array.from(present).filter((c) => !SCENE_CATEGORY_LABEL_KEY[c]);
-    return [
-      { id: 'all', label: t('all') },
-      ...known.map((id) => ({ id, label: t(SCENE_CATEGORY_LABEL_KEY[id]) })),
-      ...legacy.map((id) => ({ id, label: id })),
-    ];
-  }, [regularScenes, t, activeLevel]);
-
-  // اگر موضوعِ انتخاب‌شده در سطح جدید صحنه‌ای ندارد، فیلتر موضوع برمی‌گردد به «همه».
-  React.useEffect(() => {
-    if (activeCategory !== 'all' && !categories.some((c) => c.id === activeCategory)) setActiveCategory('all');
-  }, [categories, activeCategory]);
-
   // سطح‌ها هم مثل دسته‌بندی از روی داده‌ی واقعی صحنه‌ها ساخته می‌شوند، ولی
   // ترتیبشان ثابت (مبتدی→متوسط→پیشرفته) است، نه ترتیب برخورد در لیست.
   const levels: { id: LevelFilter; label: string }[] = React.useMemo(() => {
@@ -412,22 +392,16 @@ export const ScenesScreen = () => {
             </View>
           )}
 
-          {/* دو ردیف فیلتر: بالا سطح، زیرش موضوع؛ هر ردیف «همه» دارد و فقط یک انتخاب. */}
+          {/* فیلتر سطح صحنه‌ها («همه سطوح»، مبتدی، متوسط و...) */}
           {!loading && levels.length > 2 && (
             <FilterRow
               rtl={rtl}
               items={levels}
               active={activeLevel}
-              onPick={(id) => setActiveLevel(id)}
-            />
-          )}
-          {!loading && categories.length > 2 && (
-            <FilterRow
-              rtl={rtl}
-              items={categories}
-              active={activeCategory}
-              variant="dark"
-              onPick={(id) => setActiveCategory(id as CategoryFilter)}
+              onPick={(id) => {
+                setActiveLevel(id);
+                setActiveCategory('all');
+              }}
             />
           )}
         </>

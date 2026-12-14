@@ -1,15 +1,11 @@
 import React from 'react';
 import {
   BackHandler,
-  Image,
-  ImageBackground,
   Modal,
   Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   View,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -17,49 +13,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   BookOpen,
   Clapperboard,
-  Clock,
   Film,
-  Flame,
   Globe,
   Headphones,
-  Menu,
   Mic,
-  PenLine,
-  Play,
-  Radio,
-  Repeat,
-  Sparkles,
-  Flag,
-  Sprout,
-  TrendingUp,
-  X,
-  Layers,
   Music,
-  Check,
-  Lock,
-  ChevronLeft,
-  ChevronRight,
+  PenLine,
+  Radio,
+  Sprout,
 } from 'lucide-react-native';
 import { type BentoItem } from '../components/BentoGrid';
-import { HomeGroup, type HomeGroupTab } from '../components/HomeGroup';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { HomeHeroBanner } from '../components/home/HomeHeroBanner';
-import { HomeWeeklyReportCard } from '../components/home/HomeWeeklyReportCard';
 import { HomeTodayPlanCard } from '../components/home/HomeTodayPlanCard';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
-import { HomeContinueCard } from '../components/home/HomeContinueCard';
-import { HomeQuickAccess } from '../components/home/HomeQuickAccess';
 import { HomeRecommendedShelf, type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
-import { HomeDailyPlanBanner } from '../components/home/HomeDailyPlanBanner';
 import { HomeExploreCard } from '../components/home/HomeExploreCard';
-import { HomeVerbNoticeCard, HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
-import { HomeCoachCard } from '../components/home/HomeCoachCard';
+import { HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
 import { HomeCityMapCard } from '../components/home/HomeCityMapCard';
-import { HomeDailyGoalBar } from '../components/home/HomeDailyGoalBar';
 import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
 import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
 import { LEVEL_BADGE_STYLE, LEVEL_LABEL_KEY as SCENE_LEVEL_LABEL_KEY } from '../components/SceneListCard';
-import { ProgressRing } from '../components/ProgressRing';
 import { AppDrawer } from '../components/AppDrawer';
 import { StreakInfoModal } from '../components/StreakInfoModal';
 import { XpInfoModal } from '../components/XpInfoModal';
@@ -82,8 +56,7 @@ import {
 import { getTodaysMission, type TodaysMission } from '../api/mission';
 import { PlacementTestFlow } from './PlacementTest';
 import { PlacementV2Flow } from './PlacementTest/PlacementV2Flow';
-import { COLORS, SPACING, hexToRgba } from '../theme/colors';
-import { SHADOWS } from '../theme/elevation';
+import { COLORS, SPACING } from '../theme/colors';
 import { FONT_FAMILY } from '../theme/typography';
 import { difficultyToLevel } from '../api/scenes';
 import { getPendingVerbPractice, type VerbPending } from '../api/verbs';
@@ -134,21 +107,7 @@ const upcomingLessons = (lessons: CourseLesson[]) => {
   return playable.slice(start, start + HOME_SECTION_PREVIEW_COUNT);
 };
 
-// هدف روزانه‌ی تعداد جلسه‌های تمرین — یک مقدار طراحی‌شده‌ی ثابت (مثل «۱۰,۰۰۰
-// قدم» در اپ‌های فیتنس)، نه داده‌ی جعلی کاربر؛ بقیه‌ی مقادیر کارت زیر همه از
-// API واقعی می‌آیند.
-const DAILY_SESSIONS_GOAL = 10;
-
 const todayISODate = () => new Date().toISOString().slice(0, 10);
-
-/** کلید احوال‌پرسی بر اساس ساعت واقعی دستگاه، نه یک متن ثابت. */
-const getGreetingKey = (): string => {
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour < 12) return 'greetingMorning';
-  if (hour >= 12 && hour < 17) return 'greetingAfternoon';
-  if (hour >= 17 && hour < 21) return 'greetingEvening';
-  return 'greetingNight';
-};
 
 export const HomeScreen = () => {
   const insets = useSafeAreaInsets();
@@ -163,10 +122,10 @@ export const HomeScreen = () => {
   const [streakFreezes, setStreakFreezes] = React.useState<number | undefined>(undefined);
   const [streakInfoVisible, setStreakInfoVisible] = React.useState(false);
   const [todaySessions, setTodaySessions] = React.useState(0);
-  const [todayMinutes, setTodayMinutes] = React.useState(0);
-  const [fluency, setFluency] = React.useState(0);
+  const [_todayMinutes, setTodayMinutes] = React.useState(0);
+  const [_fluency, setFluency] = React.useState(0);
   const [totalXP, setTotalXP] = React.useState(0);
-  const [weeklyStats, setWeeklyStats] = React.useState({ minutes: 0, sessions: 0, activeDays: 0, growthPct: 0 });
+  const [_weeklyStats, setWeeklyStats] = React.useState({ minutes: 0, sessions: 0, activeDays: 0, growthPct: 0 });
   const [dailyFlow, setDailyFlow] = React.useState<DailyFlowState>({ shadowing: false, lab: false, recall: false });
   const [levelName, setLevelName] = React.useState('');
   const [xpInfoVisible, setXpInfoVisible] = React.useState(false);
@@ -198,7 +157,7 @@ export const HomeScreen = () => {
   // پنهان می‌کند (ورودی‌شان در دراور همیشه هست).
   const [clips, setClips] = React.useState<VideoClipListItem[]>([]);
   const [podcasts, setPodcasts] = React.useState<Podcast[]>([]);
-  const [podcastsLoaded, setPodcastsLoaded] = React.useState(false);
+  const [_podcastsLoaded, setPodcastsLoaded] = React.useState(false);
   const [topics, setTopics] = React.useState<SpeakingTopic[]>([]);
   const [prompts, setPrompts] = React.useState<WritingPrompt[]>([]);
   const [stories, setStories] = React.useState<Podcast[]>([]);
@@ -270,16 +229,28 @@ export const HomeScreen = () => {
   // انتخاب نقطه‌ی شروع مسیر؛ اگر از اینجا به تست رفت، بعد از تست مستقیم وارد مسیر می‌شود.
   const [pathStartVisible, setPathStartVisible] = React.useState(false);
   const startPathAfterTest = React.useRef(false);
+  const [retestDismissedUntil, setRetestDismissedUntil] = React.useState(0);
 
-  // بعد از ۲۸ روز از آخرین تست، پیشنهاد تست دوباره (پیشرفت قابل‌دیدن)
+  React.useEffect(() => {
+    import('@react-native-async-storage/async-storage').then(({ default: AsyncStorage }) => {
+      AsyncStorage.getItem('retest_dismissed_until_v1')
+        .then((val) => {
+          if (val) setRetestDismissedUntil(Number(val) || 0);
+        })
+        .catch(() => {});
+    });
+  }, []);
+
+  // بعد از ۲۸ روز از آخرین تست، پیشنهاد تست دوباره (قابل بستن برای ۷ روز)
   const retestDue = React.useMemo(() => {
+    if (Date.now() < retestDismissedUntil) return false;
     if (!speakingProfile?.assessed_at || !(placementItems || placementV2)) return false;
     const ageDays = (Date.now() - new Date(speakingProfile.assessed_at).getTime()) / 86400000;
     return ageDays >= 28;
-  }, [speakingProfile, placementItems, placementV2]);
+  }, [speakingProfile, placementItems, placementV2, retestDismissedUntil]);
 
   // برنامه‌ی هدف‌محور (کارت «برنامه‌ی من»)
-  const [goalPlan, setGoalPlan] = React.useState<GoalPlanView | null>(null);
+  const [_goalPlan, setGoalPlan] = React.useState<GoalPlanView | null>(null);
   useFocusEffect(
     React.useCallback(() => {
       let active = true;
@@ -327,7 +298,7 @@ export const HomeScreen = () => {
   // سطح مؤثر کاربر (انتخاب دستی در Drawer، وگرنه نتیجه‌ی تست) — همان سطحی
   // که بک‌اند با آن صحنه‌ها را فیلتر می‌کند.
   const [myLevel, setMyLevelState] = React.useState<MyLevel | null>(null);
-  const [myLevelLoaded, setMyLevelLoaded] = React.useState(false);
+  const [_myLevelLoaded, setMyLevelLoaded] = React.useState(false);
   const refreshMyLevel = React.useCallback(() => {
     let active = true;
     getMyLevel()
@@ -351,7 +322,7 @@ export const HomeScreen = () => {
 
   // یادآوری افعال چندمعنایی: فقط وقتی کاربر معنای تازه‌ای در درس‌ها دیده ولی
   // هنوز تمرینش نکرده؛ در غیر این صورت کارتی نشان داده نمی‌شود.
-  const [pendingVerb, setPendingVerb] = React.useState<VerbPending | null>(null);
+  const [_pendingVerb, setPendingVerb] = React.useState<VerbPending | null>(null);
   useFocusEffect(
     React.useCallback(() => {
       let active = true;
@@ -534,12 +505,16 @@ export const HomeScreen = () => {
 
   // اگه صحنه قفله (خارج از سقف رایگان و بدون اشتراک فعال)، به‌جای رفتن
   // مستقیم به تمرین، پی‌وال (Paywall) باز میشه.
-  const openScene = (scenario: { id: string; isLocked?: boolean }) => {
+  const openScene = (scenario: { id: string; isLocked?: boolean }, autoStartShadowing = false) => {
     if (scenario.isLocked) {
       navigation.navigate('Paywall');
       return;
     }
-    navigation.navigate('Shadowing', { scenarioId: scenario.id, returnTo: 'Home' });
+    navigation.navigate('Shadowing', {
+      scenarioId: scenario.id,
+      returnTo: 'Home',
+      autoStartShadowing,
+    });
   };
 
   // ویدیوها دو بخشِ جدا دارند: ساخته‌ی خودمان (Google Flow) و تکه‌هایی از فیلم‌ها.
@@ -838,36 +813,7 @@ export const HomeScreen = () => {
   ];
   // بخش‌ها در سه دسته: ادامه‌ی یادگیری، کتابخانه (شنیدن و خواندن)، تمرین (صحبت و نوشتن).
   // هر دسته یک لینک «همه» دارد که به همان نوعِ انتخاب‌شده در زبانه‌ها می‌رود.
-  const toTab = (sec: HomeSection, allLabel?: string): HomeGroupTab => ({
-    key: sec.key,
-    label: sec.title,
-    accent: sec.accent,
-    items: sec.items,
-    onAll: sec.onAction,
-    emptyText: sec.emptyText,
-    allLabel,
-  });
-  const byKey = (k: string) => allHomeSections.find((sec) => sec.key === k);
-  const pick = (keys: string[]) => keys.map(byKey).filter((x): x is HomeSection => !!x);
-  const learnTabs = [
-    ...(isBeginner ? [toTab(courseSection)] : []),
-    toTab(worldsSection, t('viewFullPath')),
-  ];
-  const libraryTabs = pick(['podcast', 'featuredPodcast', 'stories', 'songs', 'flow', 'movie']).map((sec) => toTab(sec));
-  const practiceTabs = pick(['topics', 'writing']).map((sec) => toTab(sec));
-
-  // «برای امروز»: یک پادکست و یک داستان هم‌سطح کاربر (منتخب جلوتر از درسی؛ داستانِ تمام‌نشده جلوتر).
-
-
-  const todayPercent = Math.min(100, Math.round((todaySessions / DAILY_SESSIONS_GOAL) * 100));
-
-  // اسمِ کاربر واقعی؛ اگر ثبت نشده بود، بدون اسم («عصر بخیر!») نشان می‌دهیم
-  // نه یک اسمِ ثابت جعلی.
-  const nameSuffix = user?.nickname
-    ? language === 'fa'
-      ? `، ${user.nickname}`
-      : `, ${user.nickname}`
-    : '';
+  const isFirstTimeUser = totalXP === 0 && todaySessions === 0;
 
   // مشترک بین فلوی نسخه‌ی ۱ و ۲
   const placementFlowHandlers = {
@@ -974,11 +920,11 @@ export const HomeScreen = () => {
         <HomeHeroBanner
           onContinue={() => {
             if (totalXP === 0 && todaySessions === 0 && featuredScenario) {
-              openScene(featuredScenario);
+              openScene(featuredScenario, false);
             } else if (homePath?.started) {
               navigation.navigate('PathHome', { level: homePath.level });
             } else if (featuredScenario) {
-              openScene(featuredScenario);
+              openScene(featuredScenario, false);
             } else {
               navigation.navigate('CurriculumMap');
             }
@@ -1002,36 +948,40 @@ export const HomeScreen = () => {
           rtl={rtl}
         />
 
-        {/* 3. برنامه امروز (سایه‌گویی + یادآوری فعال + مرور سریع لایتنر) */}
-        <HomeTodayPlanCard
-          sceneTitle={featuredScenario?.title}
-          sceneProgress={featuredScenario?.progress || 0}
-          shadowingDone={dailyFlow.shadowing || todaySessions > 0}
-          recallDone={dailyFlow.recall}
-          onPressPath={() => {
-            if (homePath?.started) {
-              navigation.navigate('PathHome', { level: homePath.level });
-            } else {
-              setPathStartVisible(true);
-            }
-          }}
-          onStartShadowing={() => {
-            if (featuredScenario) {
-              openScene(featuredScenario);
-            } else {
-              navigation.navigate('CurriculumMap');
-            }
-          }}
-          onStartRecall={() => navigation.navigate('ActiveRecall', { openedAt: Date.now() })}
-          onOpenLeitner={() => navigation.navigate('Leitner')}
-          rtl={rtl}
-        />
+        {/* 3. برنامه امروز (بعد از اولین تمرین برای کاربر فعال ظاهر می‌شود) */}
+        {!isFirstTimeUser && (
+          <HomeTodayPlanCard
+            sceneTitle={featuredScenario?.title}
+            sceneProgress={featuredScenario?.progress || 0}
+            shadowingDone={dailyFlow.shadowing || todaySessions > 0}
+            recallDone={dailyFlow.recall}
+            onPressPath={() => {
+              if (homePath?.started) {
+                navigation.navigate('PathHome', { level: homePath.level });
+              } else {
+                setPathStartVisible(true);
+              }
+            }}
+            onStartShadowing={() => {
+              if (featuredScenario) {
+                openScene(featuredScenario, true);
+              } else {
+                navigation.navigate('CurriculumMap');
+              }
+            }}
+            onStartRecall={() => navigation.navigate('ActiveRecall', { openedAt: Date.now() })}
+            onOpenLeitner={() => navigation.navigate('Leitner')}
+            rtl={rtl}
+          />
+        )}
 
-        {/* 4. نقشه شهر و موقعیت‌ها */}
-        <HomeCityMapCard
-          onPress={() => navigation.navigate('GoalMap', { openedAt: Date.now() })}
-          rtl={rtl}
-        />
+        {/* 4. نقشه شهر و موقعیت‌ها (بعد از اولین تمرین) */}
+        {!isFirstTimeUser && (
+          <HomeCityMapCard
+            onPress={() => navigation.navigate('GoalMap', { openedAt: Date.now() })}
+            rtl={rtl}
+          />
+        )}
 
         {/* 5. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
         {recommendedSceneItems.length > 0 && (
@@ -1050,27 +1000,35 @@ export const HomeScreen = () => {
           />
         )}
 
-        {/* کارت پایش پیشرفت (فقط در صورت سررسید) */}
-        {retestDue && (
+        {/* بنر ظریف پایش پیشرفت (فقط بعد از روز اول و سررسید، با امکان بستن ۷ روزه) */}
+        {!isFirstTimeUser && retestDue && (
           <HomeRetestNoticeCard
             onPress={() => {
               track('retest_card_tap');
               setPlacementModalVisible(true);
             }}
+            onDismiss={() => {
+              const until = Date.now() + 7 * 86400000;
+              setRetestDismissedUntil(until);
+              import('@react-native-async-storage/async-storage').then(({ default: AsyncStorage }) => {
+                AsyncStorage.setItem('retest_dismissed_until_v1', String(until)).catch(() => {});
+              });
+            }}
             rtl={rtl}
           />
         )}
 
-        {/* 6. کاوش و کتابخانه جامع انگلیسی */}
-        <HomeExploreCard
-          onOpenPodcasts={() => navigation.navigate('PodcastList')}
-          onOpenStories={() => navigation.navigate('StoryList')}
-          onOpenVideos={() => navigation.navigate('VideoClipList')}
-          onOpenSongs={() => navigation.navigate('SongList')}
-          onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
-          onOpenAll={() => setDrawerVisible(true)}
-          rtl={rtl}
-        />
+        {/* 6. کاوش و کتابخانه جامع انگلیسی (بعد از اولین تمرین) */}
+        {!isFirstTimeUser && (
+          <HomeExploreCard
+            onOpenStories={() => navigation.navigate('StoryList')}
+            onOpenVideos={() => navigation.navigate('VideoClipList')}
+            onOpenSongs={() => navigation.navigate('SongList')}
+            onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
+            onOpenAll={() => setDrawerVisible(true)}
+            rtl={rtl}
+          />
+        )}
       </ScrollView>
 
       <PathStartSheet

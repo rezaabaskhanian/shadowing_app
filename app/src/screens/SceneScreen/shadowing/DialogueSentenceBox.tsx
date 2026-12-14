@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Eye, EyeOff, Sparkles, Zap } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Eye, EyeOff, Scissors, Sparkles, Volume2, Zap } from 'lucide-react-native';
 
 import { BORDER_RADIUS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -13,6 +13,30 @@ import { DialogueVocabChips } from './DialogueVocabChips';
 import { DialoguePhrases } from './DialoguePhrases';
 import { DialogueVerbTags } from './DialogueVerbTags';
 import { WordDictionaryModal } from '../../../components/WordDictionaryModal';
+
+/** تقسیم جمله‌های طولانی به ۲ تا ۳ تکه‌ی کوتاه قابل‌تکرار (الگوی Speak Chunking) */
+const splitSentenceChunks = (raw: string): string[] => {
+  const clean = (raw || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return [];
+  const words = clean.split(' ');
+  if (words.length <= 7) return [];
+
+  const byPunct = clean
+    .split(/(?<=[,;?!.])\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (byPunct.length >= 2 && byPunct.every((p) => p.split(' ').length >= 2)) {
+    return byPunct.slice(0, 3);
+  }
+
+  const conjMatch = clean.match(/^(.{12,}?)\s+(and|but|so|because|when|if|or)\s+(.{8,})$/i);
+  if (conjMatch) {
+    return [conjMatch[1].trim(), `${conjMatch[2]} ${conjMatch[3]}`.trim()];
+  }
+
+  const mid = Math.ceil(words.length / 2);
+  return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+};
 
 /**
  * جعبه‌ی متن دیالوگ در استودیوی شدویینگ (Editorial Polish)
@@ -31,6 +55,7 @@ export const DialogueSentenceBox: React.FC<{
   accentLightColor: string;
   evaluation?: EvaluationResult;
   recordingPositionSeconds?: number;
+  onSpeakChunk?: (chunk: string) => void;
   rtl?: boolean;
   t: (key: string) => string;
 }> = ({
@@ -46,11 +71,27 @@ export const DialogueSentenceBox: React.FC<{
   accentLightColor,
   evaluation,
   recordingPositionSeconds,
+  onSpeakChunk,
   rtl = false,
   t,
 }) => {
   const speakerName = currentDialogue.speaker || '';
   const [sentenceWord, setSentenceWord] = React.useState<string | null>(null);
+  const [vocabExpanded, setVocabExpanded] = React.useState(false);
+  const [chunkExpanded, setChunkExpanded] = React.useState(false);
+
+  React.useEffect(() => {
+    setVocabExpanded(false);
+    setChunkExpanded(false);
+  }, [currentDialogue.dialogue]);
+
+  const sentenceChunks = React.useMemo(
+    () => splitSentenceChunks(currentDialogue.dialogue || ''),
+    [currentDialogue.dialogue]
+  );
+
+  const vocabAndPhraseCount =
+    (currentDialogue.words?.length || 0) + (currentDialogue.phrases?.length || 0);
 
   return (
     <View style={styles.cardContainer}>
@@ -156,8 +197,73 @@ export const DialogueSentenceBox: React.FC<{
         </>
       )}
 
-      {/* واژگان کلیدی دیالوگ */}
-      {activeStepIndex !== 2 && (
+      {/* تمرین تکه-تکه برای جمله‌های طولانی (الگوی Speak) */}
+      {activeStepIndex !== 2 && sentenceChunks.length >= 2 && (
+        <View style={styles.vocabCollapseWrap}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[styles.chunkToggleBtn, rtl && styles.rowReverse]}
+            onPress={() => setChunkExpanded((v) => !v)}
+          >
+            <View style={[styles.chunkToggleLeft, rtl && styles.rowReverse]}>
+              <Scissors size={13} color="#FF4D15" />
+              <Text style={styles.chunkToggleText}>
+                {rtl
+                  ? `تمرین تکه-تکه (${sentenceChunks.length} بخش کوتاه)`
+                  : `Practice in ${sentenceChunks.length} Chunks`}
+              </Text>
+            </View>
+            {chunkExpanded ? (
+              <ChevronUp size={15} color="#FF4D15" />
+            ) : (
+              <ChevronDown size={15} color="#FF4D15" />
+            )}
+          </TouchableOpacity>
+
+          {chunkExpanded && (
+            <View style={styles.chunkList}>
+              {sentenceChunks.map((chunk, idx) => (
+                <TouchableOpacity
+                  key={idx}
+                  activeOpacity={0.8}
+                  style={styles.chunkItem}
+                  onPress={() => onSpeakChunk?.(chunk)}
+                >
+                  <Text style={styles.chunkIndex}>{idx + 1}.</Text>
+                  <Text style={styles.chunkText}>{chunk}</Text>
+                  <View style={styles.chunkSpeakBadge}>
+                    <Volume2 size={14} color="#FF4D15" />
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+
+      {/* واژگان، اصطلاحات و افعال (به‌صورت پیش‌فرض جمع شده تا تمرکز روی جمله بماند) */}
+      {activeStepIndex !== 2 && vocabAndPhraseCount > 0 && (
+        <View style={styles.vocabCollapseWrap}>
+          <TouchableOpacity
+            activeOpacity={0.8}
+            style={[styles.vocabToggleBtn, rtl && styles.rowReverse]}
+            onPress={() => setVocabExpanded((v) => !v)}
+          >
+            <Text style={styles.vocabToggleText}>
+              {rtl
+                ? `لغات و اصطلاحات این جمله (${vocabAndPhraseCount})`
+                : `Words & Phrases (${vocabAndPhraseCount})`}
+            </Text>
+            {vocabExpanded ? (
+              <ChevronUp size={15} color="#6B6560" />
+            ) : (
+              <ChevronDown size={15} color="#6B6560" />
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {activeStepIndex !== 2 && vocabExpanded && (
         <DialogueVocabChips
           words={currentDialogue.words}
           contextSentence={currentDialogue.dialogue}
@@ -169,8 +275,7 @@ export const DialogueSentenceBox: React.FC<{
         />
       )}
 
-      {/* اصطلاحات دیالوگ */}
-      {activeStepIndex !== 2 && activeStepIndex !== 3 && (
+      {activeStepIndex !== 2 && activeStepIndex !== 3 && vocabExpanded && (
         <DialoguePhrases
           phrases={currentDialogue.phrases}
           sentence={currentDialogue.dialogue}
@@ -179,24 +284,13 @@ export const DialogueSentenceBox: React.FC<{
         />
       )}
 
-      {/* افعال چندمعنایی */}
-      {activeStepIndex !== 2 && activeStepIndex !== 3 && (
+      {activeStepIndex !== 2 && activeStepIndex !== 3 && vocabExpanded && (
         <DialogueVerbTags
           dialogueId={currentDialogue.dialogueId}
           accentColor={accentColor}
           accentLightColor={accentLightColor}
           t={t}
         />
-      )}
-
-      {/* بنر راهنمای تکرار همزمان در مرحله ۲ */}
-      {activeStepIndex === 1 && (
-        <View style={[styles.shadowBannerPill, { backgroundColor: accentLightColor }]}>
-          <Sparkles size={14} color={accentColor} />
-          <Text style={[styles.shadowBannerText, { color: accentColor }]}>
-            {t('repeatAlongBanner')}
-          </Text>
-        </View>
       )}
 
       <WordDictionaryModal
@@ -503,5 +597,80 @@ const styles = StyleSheet.create({
     color: '#DC2626',
     fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12,
+  },
+  vocabCollapseWrap: {
+    marginTop: 10,
+  },
+  vocabToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FAF9F6',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  vocabToggleText: {
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12,
+    color: '#6B6560',
+  },
+  chunkToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF5F0',
+    borderWidth: 1,
+    borderColor: '#FFD9CC',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  chunkToggleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  chunkToggleText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
+  chunkList: {
+    marginTop: 8,
+    gap: 6,
+  },
+  chunkItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  chunkIndex: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+  },
+  chunkText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 13.5,
+    color: '#181615',
+    textAlign: 'left',
+  },
+  chunkSpeakBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFF0EB',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -29,6 +29,7 @@ import (
 	realtimepochandler "shadowing-backend/internal/delivery/httpserver/realtimepoc"
 	shadowinghandler "shadowing-backend/internal/delivery/httpserver/shadowing"
 	songhandler "shadowing-backend/internal/delivery/httpserver/song"
+	speakinglessonhandler "shadowing-backend/internal/delivery/httpserver/speakinglesson"
 	specialtyhandler "shadowing-backend/internal/delivery/httpserver/specialty"
 	topicspeakinghandler "shadowing-backend/internal/delivery/httpserver/topicspeaking"
 	userhandler "shadowing-backend/internal/delivery/httpserver/user"
@@ -58,6 +59,7 @@ import (
 	notificationservice "shadowing-backend/internal/service/notification"
 	otpservice "shadowing-backend/internal/service/otp"
 	progressservice "shadowing-backend/internal/service/progress"
+	speakinglessonservice "shadowing-backend/internal/service/speakinglesson"
 	proxyservice "shadowing-backend/internal/service/proxy"
 	settingsservice "shadowing-backend/internal/service/settings"
 	shadowingservice "shadowing-backend/internal/service/shadowing"
@@ -135,8 +137,9 @@ type Service struct {
 	courseHandler        coursehandler.Handler
 	pathHandler          pathhandler.Handler
 	writingHandler       writinghandler.Handler
-	libraryHandler       libraryhandler.Handler
-	coachHandler         coachhandler.Handler
+	libraryHandler        libraryhandler.Handler
+	coachHandler          coachhandler.Handler
+	speakingLessonHandler speakinglessonhandler.Handler
 }
 
 func New(cfg config.Config, userSvc userservice.Service,
@@ -176,6 +179,7 @@ func New(cfg config.Config, userSvc userservice.Service,
 	songSvc *songservice.Service,
 	coachSvc *coachservice.Service,
 	dictionarySvc *dictionaryservice.Service,
+	speakingLessonSvc *speakinglessonservice.Service,
 ) Service {
 
 	// store محلِ ذخیره‌ی فایل‌های عمومی/دائمی (تصویر صحنه، صدای آپلودیِ ادمین،
@@ -265,8 +269,9 @@ func New(cfg config.Config, userSvc userservice.Service,
 		courseHandler:        coursehandler.New(courseSvc, authSvc, authConfig),
 		pathHandler:          pathhandler.New(pathSvc, authSvc, authConfig),
 		writingHandler:       writinghandler.New(writingSvc, authSvc, authConfig),
-		libraryHandler:       libraryhandler.New(librarySvc, authSvc, authConfig),
-		coachHandler:         coachhandler.New(coachSvc, authSvc, authConfig),
+		libraryHandler:        libraryhandler.New(librarySvc, authSvc, authConfig),
+		coachHandler:          coachhandler.New(coachSvc, authSvc, authConfig),
+		speakingLessonHandler: speakinglessonhandler.New(speakingLessonSvc, authSvc, authConfig, uploadDir),
 	}
 }
 
@@ -381,6 +386,9 @@ func (s Service) Server() {
 
 	// «مربی هوشمند مسیر» (Personal AI Coach Harness)
 	s.coachHandler.SetCoachRoutes(e)
+
+	// «درس تعاملی Speak-Method» برای هر صحنه (Learn → Practice → Apply)
+	s.speakingLessonHandler.SetSpeakingLessonRoutes(e)
 
 	// سرو استاتیک فایل‌های آپلودشده (تصاویر و صداها، مثلاً /uploads/xxx.png)
 	e.Static(uploadURLPath, uploadDir)

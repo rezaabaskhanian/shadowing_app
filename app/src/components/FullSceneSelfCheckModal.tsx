@@ -194,7 +194,7 @@ export const FullSceneSelfCheckModal: React.FC<FullSceneSelfCheckModalProps> = (
                 <Text style={[styles.headerTitle, tr]} numberOfLines={1}>
                   {hasHotspots
                     ? rtl
-                      ? 'حفظ و گفتن هات‌اسپات (بدون نمره)'
+                      ? 'مرور و گفتن این بخش (بدون نمره)'
                       : 'Hotspot Memorization (No Score)'
                     : rtl
                     ? 'گفتن کل صحنه (بدون نمره)'

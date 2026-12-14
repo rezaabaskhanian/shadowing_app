@@ -11,17 +11,8 @@ import {
   createBottomTabNavigator,
   BottomTabBarProps,
 } from '@react-navigation/bottom-tabs';
-import { AudioLines, BarChart2, CircleUserRound, House, Layers, Settings, TrendingUp } from 'lucide-react-native';
-import Animated, {
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-import { COLORS, hexToRgba } from '../theme/colors';
+import { AudioLines, BarChart2, CircleUserRound, Headphones, House, Settings } from 'lucide-react-native';
 import { FONT_FAMILY } from '../theme/typography';
-import { SHADOWS } from '../theme/elevation';
 import { HomeScreen } from '../screens/Home';
 import {
   ProgressScreen,
@@ -168,7 +159,6 @@ const HIDDEN_TAB_BAR_ROUTES = [
   'PathSelfIntro',
   'PathWeakLines',
   'PathCheckpoint',
-  'PodcastList',
   'StoryList',
   'SongList',
   'SongTakes',
@@ -193,6 +183,7 @@ const HIDDEN_TAB_BAR_ROUTES = [
 // همین رنگ درمی‌آیند (خانه همان بنفشِ اصلی اپ است).
 const TAB_META: Record<string, { Icon: any; color: string }> = {
   Settings: { Icon: Settings, color: '#FF4D15' },
+  PodcastList: { Icon: Headphones, color: '#FF4D15' },
   Progress: { Icon: BarChart2, color: '#FF4D15' },
   Home: { Icon: House, color: '#FF4D15' },
   Scenes: { Icon: AudioLines, color: '#FF4D15' },
@@ -239,12 +230,30 @@ const TabButton = ({
   );
 };
 
-/** تب خانه هماهنگ با نوار تخت Editorial Luxury */
+/** دکمه‌ی دایره‌ای برجسته‌ی تب خانه در مرکز نوار پایین */
 const HomeTabButton = ({ label, isFocused, onPress }: { label: string; isFocused: boolean; onPress: () => void }) => (
-  <TabButton routeName="Home" label={label} isFocused={isFocused} onPress={onPress} />
+  <TouchableOpacity onPress={onPress} style={styles.homeTabItem} activeOpacity={0.85}>
+    <View style={[styles.homeCircleWrap, isFocused ? styles.homeCircleActive : styles.homeCircleInactive]}>
+      <House
+        color={isFocused ? '#FFFFFF' : '#6B6560'}
+        size={23}
+        strokeWidth={isFocused ? 2.4 : 1.9}
+      />
+    </View>
+    <Text
+      style={[
+        styles.homeTabLabel,
+        { color: isFocused ? '#FF4D15' : '#6B6560' },
+        isFocused && styles.activeLabel,
+      ]}
+      numberOfLines={1}
+    >
+      {label}
+    </Text>
+  </TouchableOpacity>
 );
 
-const VISIBLE_TAB_ROUTES = ['Settings', 'Progress', 'Home', 'Scenes', 'Profile'];
+const VISIBLE_TAB_ROUTES = ['PodcastList', 'Progress', 'Home', 'Scenes', 'Profile'];
 
 const CustomTabBar = ({ state, navigation }: BottomTabBarProps) => {
   const { language } = useLanguage();
@@ -279,6 +288,9 @@ const CustomTabBar = ({ state, navigation }: BottomTabBarProps) => {
 
           let labelText = '';
           switch (route.name) {
+            case 'PodcastList':
+              labelText = rtl ? 'پادکست' : 'Podcasts';
+              break;
             case 'Settings':
               labelText = rtl ? 'تنظیمات' : 'Settings';
               break;
@@ -327,7 +339,14 @@ export const AppNavigator = () => {
         headerShown: false,
       }}
     >
-      <Tab.Screen name="Settings" component={SettingsScreen} />
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          tabBarButton: () => null,
+        }}
+      />
+      <Tab.Screen name="PodcastList" component={PodcastListScreen} />
       <Tab.Screen name="Progress" component={ProgressScreen} />
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Scenes" component={ScenesScreen} />
@@ -406,7 +425,6 @@ export const AppNavigator = () => {
       <Tab.Screen name="PathCheckpoint" component={FreshPathCheckpoint} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="PathDictation" component={FreshPathDictation} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="PathSelfIntro" component={FreshPathSelfIntro} options={{ tabBarButton: () => null }} />
-      <Tab.Screen name="PodcastList" component={PodcastListScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="StoryList" component={StoryListScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="Story" component={FreshStory} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="SongList" component={SongListScreen} options={{ tabBarButton: () => null }} />
@@ -601,5 +619,40 @@ const styles = StyleSheet.create({
   },
   activeBarHidden: {
     opacity: 0,
+  },
+  homeTabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 4,
+    height: '100%',
+  },
+  homeCircleWrap: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    marginTop: -24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowColor: '#181615',
+    shadowOpacity: 0.14,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  homeCircleActive: {
+    backgroundColor: '#FF4D15',
+    shadowColor: '#FF4D15',
+    shadowOpacity: 0.28,
+  },
+  homeCircleInactive: {
+    backgroundColor: '#FAF7F2',
+  },
+  homeTabLabel: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 10.5,
+    marginTop: 2,
   },
 });

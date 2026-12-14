@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import {
+  Check,
   Languages,
   Lightbulb,
   Mic,
@@ -56,6 +57,8 @@ interface JumpInMessage {
 
 interface SceneJumpInCardProps {
   scenarioId: string;
+  sceneTitle?: string;
+  sceneCategory?: string;
   seedLines: SeedTurn[];
   onClose: () => void;
   onOpenPaywall: () => void;
@@ -65,12 +68,34 @@ interface SceneJumpInCardProps {
   registerAudioHandlers: (handlers: JumpInAudioHandlers | null) => void;
 }
 
+const buildGuidedGoals = (title?: string, category?: string): string[] => {
+  const hay = `${title || ''} ${category || ''}`.toLowerCase();
+  if (/cafe|café|coffee|latte|bakery|barista/.test(hay)) {
+    return ['۱. نوشیدنی سفارش بده', '۲. سایز یا نوع شیر را بگو', '۳. قیمت بپرس و تشکر کن'];
+  }
+  if (/hotel|check-in|reception|concierge/.test(hay)) {
+    return ['۱. رزرو خودت را بگو', '۲. امکانات/ساعت را بپرس', '۳. کلید اتاق را بگیر'];
+  }
+  if (/airport|flight|taxi|train|travel|boarding/.test(hay)) {
+    return ['۱. مقصد یا کارت را بگو', '۲. گیت یا مسیر را بپرس', '۳. تایید و تشکر کن'];
+  }
+  if (/restaurant|dinner|lunch|food|pizza/.test(hay)) {
+    return ['۱. میز یا غذا سفارش بده', '۲. جزئیات/آلرژی را بگو', '۳. صورتحساب را بخواه'];
+  }
+  if (/doctor|pharmacy|clinic|dentist|hospital/.test(hay)) {
+    return ['۱. علائم یا نیازت را بگو', '۲. دوز یا زمان را بپرس', '۳. دستور را تایید کن'];
+  }
+  return ['۱. گفتگو را شروع کن', '۲. یک سوال کوتاه بپرس', '۳. پاسخ بده و جمع‌بندی کن'];
+};
+
 /**
  * کارت مشارکت زنده داخل خودِ صفحه‌ی صحنه: تصویر و دوربین صحنه بالا سر جایش
  * می‌ماند و کاربر وسط درس می‌تواند جمله‌ای اضافه کند یا مکالمه‌ی زنده داشته باشد.
  */
 export const SceneJumpInCard: React.FC<SceneJumpInCardProps> = ({
   scenarioId,
+  sceneTitle,
+  sceneCategory,
   seedLines,
   onClose,
   onOpenPaywall,
@@ -97,6 +122,12 @@ export const SceneJumpInCard: React.FC<SceneJumpInCardProps> = ({
   const [suggestions, setSuggestions] = useState<ConversationSuggestion[] | null>(null);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [isEnded, setIsEnded] = useState(false);
+
+  const guidedGoals = React.useMemo(
+    () => buildGuidedGoals(sceneTitle, sceneCategory),
+    [sceneTitle, sceneCategory]
+  );
+  const userTurnsCount = messages.filter((m) => m.role === 'user').length;
 
   const handsFreeRef = useRef(handsFree);
   handsFreeRef.current = handsFree;
@@ -323,6 +354,26 @@ export const SceneJumpInCard: React.FC<SceneJumpInCardProps> = ({
     scrollRef.current?.scrollToEnd({ animated: true });
   }, [messages, suggestions]);
 
+  // پیشنهادهای آماده در هر نوبت به‌صورت خودکار لود می‌شوند تا کاربر قفل نکند
+  useEffect(() => {
+    if (!conversationId || isEnded || loading || suggestions !== null || suggestLoading) return;
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg || lastMsg.role !== 'assistant') return;
+    let active = true;
+    setSuggestLoading(true);
+    getConversationSuggestions(conversationId)
+      .then((res) => {
+        if (active) setSuggestions(res.suggestions);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSuggestLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [conversationId, isEnded, loading, messages, suggestions, suggestLoading]);
+
   return (
     <View style={styles.card}>
       <View style={styles.headerRow}>
@@ -342,6 +393,28 @@ export const SceneJumpInCard: React.FC<SceneJumpInCardProps> = ({
         <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.8}>
           <X size={18} color={COLORS.textSecondary} />
         </TouchableOpacity>
+      </View>
+
+      {/* اهداف ۳تایی Guided Roleplay به سبک Speak */}
+      <View style={styles.goalsCard}>
+        <Text style={styles.goalsTitle}>
+          اهداف این گفتگو ({Math.min(userTurnsCount, 3)} از ۳)
+        </Text>
+        <View style={styles.goalsList}>
+          {guidedGoals.map((g, idx) => {
+            const done = userTurnsCount > idx;
+            return (
+              <View key={idx} style={[styles.goalRow, done && styles.goalRowDone]}>
+                <View style={[styles.goalCheckCircle, done && styles.goalCheckCircleDone]}>
+                  {done && <Check size={10} color="#FFFFFF" strokeWidth={3} />}
+                </View>
+                <Text style={[styles.goalText, done && styles.goalTextDone]} numberOfLines={1}>
+                  {g}
+                </Text>
+              </View>
+            );
+          })}
+        </View>
       </View>
 
       {lastSeedLine && (
@@ -755,5 +828,55 @@ const styles = StyleSheet.create({
     ...TEXT_STYLES.labelSm,
     color: COLORS.muted,
     textAlign: 'center',
+  },
+  goalsCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    gap: 6,
+  },
+  goalsTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#181615',
+    textAlign: 'right',
+  },
+  goalsList: {
+    gap: 4,
+  },
+  goalRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 6,
+  },
+  goalRowDone: {
+    opacity: 0.75,
+  },
+  goalCheckCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#D6D3CE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  goalCheckCircleDone: {
+    backgroundColor: '#0E7C5B',
+    borderColor: '#0E7C5B',
+  },
+  goalText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#181615',
+    textAlign: 'right',
+  },
+  goalTextDone: {
+    textDecorationLine: 'line-through',
+    color: '#0E7C5B',
   },
 });

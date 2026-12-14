@@ -24,7 +24,6 @@ import {
   Crown,
   Compass,
   GraduationCap,
-  Headphones,
   HelpCircle,
   Layers,
   LayoutGrid,
@@ -291,22 +290,6 @@ export const AppDrawer = ({
               <TouchableOpacity
                 style={[styles.row, rtl && styles.rowReverse]}
                 activeOpacity={0.7}
-                onPress={() => go('Scenes')}
-              >
-                <View style={styles.neutralIconWrap}>
-                  <BookOpen color="#181615" size={18} />
-                </View>
-                <Text style={[styles.rowText, styles.flex1, ta]}>
-                  {rtl ? 'همه صحنه‌ها' : 'All Scenes'}
-                </Text>
-                {rtl ? <ChevronLeft color="#A39D96" size={15} /> : <ChevronRight color="#A39D96" size={15} />}
-              </TouchableOpacity>
-
-              <View style={styles.rowDivider} />
-
-              <TouchableOpacity
-                style={[styles.row, rtl && styles.rowReverse]}
-                activeOpacity={0.7}
                 onPress={() => go('CurriculumMap')}
               >
                 <View style={styles.neutralIconWrap}>
@@ -391,23 +374,6 @@ export const AppDrawer = ({
                 </Text>
                 {rtl ? <ChevronLeft color="#A39D96" size={15} /> : <ChevronRight color="#A39D96" size={15} />}
               </TouchableOpacity>
-
-              {available.podcasts && (
-                <>
-                  <View style={styles.rowDivider} />
-                  <TouchableOpacity
-                    style={[styles.row, rtl && styles.rowReverse]}
-                    activeOpacity={0.7}
-                    onPress={() => go('PodcastList')}
-                  >
-                    <View style={styles.neutralIconWrap}>
-                      <Headphones color="#181615" size={18} />
-                    </View>
-                    <Text style={[styles.rowText, styles.flex1, ta]}>{t('podcastTitle')}</Text>
-                    {rtl ? <ChevronLeft color="#A39D96" size={15} /> : <ChevronRight color="#A39D96" size={15} />}
-                  </TouchableOpacity>
-                </>
-              )}
 
               {onOpenPlacementTest && (
                 <>

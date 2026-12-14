@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Mic, Pause, Play, RotateCcw, SkipBack, SkipForward, Sparkles, Square, Volume2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Mic, Pause, Play, RotateCcw, SkipBack, SkipForward, Sparkles, Square, Volume2 } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
@@ -97,12 +97,14 @@ export const PlayerControlsBar: React.FC<{
     [onStartRecord]
   );
 
+  const [dockCollapsed, setDockCollapsed] = React.useState(false);
+
   const isRecordStage = activeStepIndex === 2;
   const isCompareStage = activeStepIndex === 3;
   const isCompactPillDock = isRecordStage || isCompareStage;
 
   return (
-    <View style={[styles.darkDock, isCompactPillDock && styles.darkDockPill]}>
+    <View style={[styles.darkDock, (isCompactPillDock || dockCollapsed) && styles.darkDockPill]}>
       {/* ردیف وضعیت بالای داک (در حالت‌های غیر از ضبط و مقایسه کلاسیک) */}
       {!isCompactPillDock && (
         <View style={[styles.dockStatusRow, rtl && styles.rowReverse]}>
@@ -112,22 +114,37 @@ export const PlayerControlsBar: React.FC<{
               {statusLabel}
             </Text>
           </View>
-          <View style={styles.dockWaveBars}>
-            {[6, 12, 16, 10, 7].map((h, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.dockWaveBar,
-                  { height: h, opacity: recording || playing ? 1 : 0.6 },
-                ]}
-              />
-            ))}
+          <View style={[styles.dockStatusActions, rtl && styles.rowReverse]}>
+            <View style={styles.dockWaveBars}>
+              {[6, 12, 16, 10, 7].map((h, i) => (
+                <View
+                  key={i}
+                  style={[
+                    styles.dockWaveBar,
+                    { height: h, opacity: recording || playing ? 1 : 0.6 },
+                  ]}
+                />
+              ))}
+            </View>
+            <TouchableOpacity
+              onPress={() => setDockCollapsed((v) => !v)}
+              style={styles.dockCollapseBtn}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              activeOpacity={0.75}
+            >
+              {dockCollapsed ? (
+                <ChevronUp size={15} color="#D6D3CE" />
+              ) : (
+                <ChevronDown size={15} color="#D6D3CE" />
+              )}
+            </TouchableOpacity>
           </View>
         </View>
       )}
 
-      {/* ردیف کنترل‌های پایین داک مشکی */}
-      <View style={styles.controlsBar}>
+      {/* ردیف کنترل‌های پایین داک مشکی (قابل جمع‌شدن برای تمرکز بیشتر روی صحنه) */}
+      {!dockCollapsed && (
+        <View style={styles.controlsBar}>
         {/* سرعت پخش */}
         <TouchableOpacity
           activeOpacity={0.8}
@@ -270,6 +287,7 @@ export const PlayerControlsBar: React.FC<{
           )}
         </TouchableOpacity>
       </View>
+      )}
 
       {isRecordStage && (
         <Text style={styles.recordDockHint}>
@@ -467,5 +485,18 @@ const styles = StyleSheet.create({
   smallPlayBtnDisabled: {
     opacity: 0.35,
     backgroundColor: '#FAF7F2',
+  },
+  dockStatusActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dockCollapseBtn: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

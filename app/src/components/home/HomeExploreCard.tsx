@@ -10,7 +10,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
-  Headphones,
   Music,
 } from 'lucide-react-native';
 import { SPACING } from '../../theme/colors';
@@ -18,7 +17,6 @@ import { FONT_FAMILY } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 
 interface HomeExploreCardProps {
-  onOpenPodcasts: () => void;
   onOpenStories: () => void;
   onOpenVideos: () => void;
   onOpenSongs: () => void;
@@ -28,11 +26,10 @@ interface HomeExploreCardProps {
 }
 
 /**
- * بخش جمع‌وجور کاوش در کتابخانه محتوا (الگوی Explore در Glossika و Cake)
- * بدون بنر تکراری: دسترسی مستقیم و سریع به ۴۰۰۰ واژه، پادکست‌ها، داستان‌ها، کلیپ‌ها و ترانه‌ها
+ * بخش جمع‌وجور کاوش در کتابخانه محتوا (۲×۲ متقارن)
+ * دسترسی مستقیم و سریع به ۴۰۰۰ واژه، داستان‌ها، کلیپ‌ها و ترانه‌ها
  */
 export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
-  onOpenPodcasts,
   onOpenStories,
   onOpenVideos,
   onOpenSongs,
@@ -54,7 +51,7 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
           onPress={onOpenAll}
           activeOpacity={0.8}
         >
-          <Text style={styles.allLinkTopText}>{rtl ? 'مشاهده همه' : 'Explore All'}</Text>
+          <Text style={styles.allLinkTopText}>{rtl ? 'فهرست کامل' : 'Full Menu'}</Text>
           <ChevronIcon size={13} color="#FF4D15" strokeWidth={2.4} />
         </TouchableOpacity>
       </View>
@@ -73,18 +70,6 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
               </View>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenPodcasts} activeOpacity={0.85}>
-            <View style={[styles.gridIconBox, { backgroundColor: '#FFF0EB' }]}>
-              <Headphones size={17} color="#FF4D15" strokeWidth={2.2} />
-            </View>
-            <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
-              <Text style={styles.gridTitle}>{rtl ? 'پادکست‌ها' : 'Podcasts'}</Text>
-              <Text style={styles.gridSub}>{rtl ? '۱۲ سری تعاملی' : 'Interactive series'}</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        <View style={[styles.gridRow, rtl && styles.rowReverse]}>
           <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenStories} activeOpacity={0.85}>
             <View style={[styles.gridIconBox, { backgroundColor: '#E9F7F1' }]}>
               <BookOpen size={17} color="#0E7C5B" strokeWidth={2.2} />
@@ -94,6 +79,9 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
               <Text style={styles.gridSub}>{rtl ? '۱۸ داستان سطح‌بندی' : 'Graded stories'}</Text>
             </View>
           </TouchableOpacity>
+        </View>
+
+        <View style={[styles.gridRow, rtl && styles.rowReverse]}>
           <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenVideos} activeOpacity={0.85}>
             <View style={[styles.gridIconBox, { backgroundColor: '#E9F7F1' }]}>
               <Clapperboard size={17} color="#0E7C5B" strokeWidth={2.2} />
@@ -103,24 +91,17 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
               <Text style={styles.gridSub}>{rtl ? '۲۴ صحنه واقعی' : 'Real scenes'}</Text>
             </View>
           </TouchableOpacity>
+          <TouchableOpacity style={[styles.gridCard, rtl && styles.rowReverse]} onPress={onOpenSongs} activeOpacity={0.85}>
+            <View style={[styles.gridIconBox, { backgroundColor: '#FFF0EB' }]}>
+              <Music size={17} color="#FF4D15" strokeWidth={2.2} />
+            </View>
+            <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
+              <Text style={styles.gridTitle}>{rtl ? 'ترانه‌ها' : 'Songs'}</Text>
+              <Text style={styles.gridSub}>{rtl ? 'ریتم و تلفظ همزمان' : 'Lyrics & rhythm'}</Text>
+            </View>
+          </TouchableOpacity>
         </View>
       </View>
-
-      {/* Bottom Full-Width Songs Card */}
-      <TouchableOpacity
-        style={[styles.songsWideCard, rtl && styles.rowReverse]}
-        onPress={onOpenSongs}
-        activeOpacity={0.85}
-      >
-        <View style={[styles.gridIconBox, { backgroundColor: '#FFF0EB' }]}>
-          <Music size={17} color="#FF4D15" strokeWidth={2.2} />
-        </View>
-        <View style={{ flex: 1, alignItems: rtl ? 'flex-end' : 'flex-start' }}>
-          <Text style={styles.gridTitle}>{rtl ? 'آهنگ‌ها و ترانه‌های آموزشی' : 'Educational Songs'}</Text>
-          <Text style={styles.gridSub}>{rtl ? 'تمرین ریتم گفتار و تلفظ با متن همزمان' : 'Practice rhythm & lyrics'}</Text>
-        </View>
-        <ChevronIcon size={16} color="#6B6560" />
-      </TouchableOpacity>
     </View>
   );
 };

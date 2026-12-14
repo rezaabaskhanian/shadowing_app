@@ -32,6 +32,8 @@ import { SceneExploreMode } from './SceneExploreMode';
 import { ShadowingPracticePanel, PlayerControlsBar, VocalWarmUpModal, PracticeSettingsModal } from './shadowing';
 import { ShadowingGuideModal } from './shadowing/ShadowingGuideModal';
 import { FullSceneSelfCheckModal } from '../../components/FullSceneSelfCheckModal';
+import { PatternDrillModal, type DrillAudioHandlers } from './shadowing/PatternDrillModal';
+import { SpeakingLessonView, type LessonAudioHandlers } from './SpeakingLessonView';
 import { DialogueSentenceContent } from './shadowing/DialogueSentenceContent';
 import { STEP_ACCENT_COLOR, STEP_ACCENT_LIGHT_COLOR } from './shadowing/StepTabs';
 import { playbackReducer, initialPlaybackState, isAutoStep as stepIsAuto } from './playbackReducer';
@@ -78,7 +80,7 @@ interface LineRecording {
 export const SceneScreen = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const { scenarioId } = route.params || {};
+  const { scenarioId, autoStartShadowing } = route.params || {};
   const { getScene, scenes } = useScenes();
   const queryClient = useQueryClient();
 
@@ -164,11 +166,15 @@ export const SceneScreen = () => {
 
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [inScene, setInScene] = useState(false); // false = Intro overview, true = Active player
-  // هر بار که صحنه از جایی باز می‌شود (پارامترهای تازه)، از صفحه‌ی معرفی شروع کن؛
-  // این صفحه یک تب است و اگر زنده مانده بود، بدون این مستقیم وسط پخش باز می‌شد.
+  const [speakLessonMode, setSpeakLessonMode] = useState(!autoStartShadowing);
+  const autoStartedRef = useRef(false);
+  // هر بار که صحنه از جایی باز می‌شود (پارامترهای تازه)، از جریان جدید Learn → Practice → Apply شروع کن؛
+  // مگر اینکه کاربر مستقیماً شادویینگ را خواسته باشد.
   useEffect(() => {
     setInScene(false);
-  }, [route.params]);
+    setSpeakLessonMode(!autoStartShadowing);
+    autoStartedRef.current = false;
+  }, [route.params, autoStartShadowing]);
   const [showAllDialogues, setShowAllDialogues] = useState(false); // پیش‌نمایش دیالوگ‌ها در صفحه‌ی اینترو
 
   // خطوط دیالوگ (هر هات‌اسپات می‌تواند چند خط داشته باشد) در برابر خودِ
@@ -265,6 +271,20 @@ export const SceneScreen = () => {
   } = pb;
 
   const [jumpInOpen, setJumpInOpen] = useState(false);
+  const [patternDrillOpen, setPatternDrillOpen] = useState(false);
+  const [drillCmd, setDrillCmd] = useState<'none' | 'start_record' | 'stop_record'>('none');
+  const [drillNonce, setDrillNonce] = useState(0);
+  const drillAudioHandlersRef = useRef<DrillAudioHandlers | null>(null);
+  const registerDrillHandlers = useCallback((h: DrillAudioHandlers | null) => {
+    drillAudioHandlersRef.current = h;
+  }, []);
+  const [speakAudioUri, setSpeakAudioUri] = useState<string | null>(null);
+  const [speakCmd, setSpeakCmd] = useState<'none' | 'start_record' | 'stop_record' | 'play_original'>('none');
+  const [speakNonce, setSpeakNonce] = useState(0);
+  const speakAudioHandlersRef = useRef<LessonAudioHandlers | null>(null);
+  const registerSpeakHandlers = useCallback((h: LessonAudioHandlers | null) => {
+    speakAudioHandlersRef.current = h;
+  }, []);
   const [jumpInAudioUri, setJumpInAudioUri] = useState<string | null>(null);
   const [jumpInCmd, setJumpInCmd] = useState<'none' | 'start_record' | 'stop_record' | 'play_original'>('none');
   const [jumpInNonce, setJumpInNonce] = useState(0);
@@ -300,7 +320,8 @@ export const SceneScreen = () => {
   // موقعیتِ هات‌اسپات/حباب را نسبت به همین حساب می‌کند.
   const HERO_EXTRA_HEIGHT = 60;
   const imageFitHeight = Math.round(screenWidth / imageAspectRatio) + HERO_EXTRA_HEIGHT;
-  const topViewHeight = Math.min(imageFitHeight, Math.round(screenHeight * 0.6));
+  const maxHeroRatio = isShadowingMode ? 0.34 : 0.52;
+  const topViewHeight = Math.min(imageFitHeight, Math.round(screenHeight * maxHeroRatio));
   const heroImageHeight = topViewHeight;
   const heroImageWidth = Math.round(heroImageHeight * imageAspectRatio);
 
@@ -651,6 +672,19 @@ export const SceneScreen = () => {
       dispatch({ type: 'START_SHADOWING', items: dialogueItems });
     }
   };
+
+  // اگر کاربر از دکمه‌ی اصلی «شروع اولین تمرین / شروع سایه‌گویی» در خانه آمده،
+  // بلافاصله پس از آماده‌شدن صداها مستقیم وارد محیط تمرین می‌شود.
+  useEffect(() => {
+    if (!autoStartShadowing || autoStartedRef.current) return;
+    if (!audioPrep.finished || dialogueItems.length === 0) return;
+    autoStartedRef.current = true;
+    track('scene_opened', scenarioId ? String(scenarioId) : undefined);
+    setInScene(true);
+    if (!guideModalVisible) {
+      dispatch({ type: 'START_SHADOWING', items: dialogueItems });
+    }
+  }, [autoStartShadowing, audioPrep.finished, dialogueItems, guideModalVisible, scenarioId]);
 
   // ورود به مرحله‌ی «مقایسه» (idx 3) بدون هیچ ضبطی توی کل صحنه معنی نداره —
   // چیزی برای مقایسه نیست. لازم نیست دقیقاً خطِ فعلی ضبط داشته باشد؛ کافی است
@@ -1303,6 +1337,74 @@ export const SceneScreen = () => {
     if (width > 0 && height > 0) setImageAspectRatio(width / height);
   }, []);
 
+  // ================= SPEAK-METHOD LESSON (LEARN -> PRACTICE -> APPLY -> SUMMARY) =================
+  if (speakLessonMode && !showResult) {
+    return (
+      <View style={styles.container}>
+        <AudioPlayer
+          uri={speakAudioUri}
+          shouldPlay={false}
+          playbackRate={1.0}
+          actionCommand={speakCmd}
+          actionNonce={speakNonce}
+          loadedRecordingPath={null}
+          recordingProfile="speech"
+          onRecordingMeter={(db, positionMs) =>
+            speakAudioHandlersRef.current?.onRecordingMeter(db, positionMs)
+          }
+          onRecordingStatusUpdate={(status, filePath, mimeType) => {
+            setSpeakCmd('none');
+            speakAudioHandlersRef.current?.onRecordingStatus(status, filePath, mimeType);
+          }}
+          onPlaybackStatusUpdate={(status) => {
+            speakAudioHandlersRef.current?.onPlaybackStatus(status);
+          }}
+        />
+        <SpeakingLessonView
+          sceneId={String(scenarioId ?? metaScenario?.id ?? '')}
+          sceneTitle={metaScenario?.title || ''}
+          sceneCategory={metaScenario?.category}
+          coverImageUri={typeof coverImage === 'object' && 'uri' in coverImage ? coverImage.uri : undefined}
+          seedLines={dialogueItems.slice(0, 6).map((d) => ({
+            speaker: d.speaker,
+            text: d.dialogue,
+          }))}
+          onExit={resetToHome}
+          onOpenShadowing={() => {
+            setSpeakCmd('none');
+            setSpeakLessonMode(false);
+            setInScene(true);
+            dispatch({ type: 'START_SHADOWING', items: dialogueItems });
+          }}
+          onOpenPaywall={() => navigation.navigate('Paywall')}
+          onPlayRemoteAudio={(uri) => {
+            setSpeakAudioUri(uri);
+            setSpeakCmd('play_original');
+            setSpeakNonce((n) => n + 1);
+          }}
+          onSpeakFallbackTTS={(txt) => {
+            if (SystemTts && typeof SystemTts.stop === 'function') {
+              SystemTts.stop().catch(() => {});
+            }
+            if (SystemTts && typeof SystemTts.speak === 'function') {
+              SystemTts.speak(txt).catch(() => {});
+            }
+          }}
+          onStartRecord={() => {
+            setSpeakCmd('start_record');
+            setSpeakNonce((n) => n + 1);
+          }}
+          onStopRecord={() => {
+            setSpeakCmd('stop_record');
+            setSpeakNonce((n) => n + 1);
+          }}
+          registerAudioHandlers={registerSpeakHandlers}
+          rtl={language === 'fa'}
+        />
+      </View>
+    );
+  }
+
   // ================= SCENE OVERVIEW INTRO SCREEN =================
   if (!inScene) {
     return (
@@ -1455,12 +1557,12 @@ export const SceneScreen = () => {
       {/* موتور صدا — کاملاً imperative، هیچ UI ای رندر نمی‌کند. */}
       <AudioPlayer
         uri={jumpInOpen ? jumpInAudioUri : audioUri}
-        shouldPlay={jumpInOpen ? false : playing && !guideModalVisible}
-        playbackRate={jumpInOpen ? 1.0 : effectivePlaybackRate}
-        actionCommand={jumpInOpen ? jumpInCmd : actionCommand}
-        actionNonce={jumpInOpen ? jumpInNonce : audioNonce}
-        loadedRecordingPath={jumpInOpen ? null : playingRecordingUrl}
-        recordingProfile={jumpInOpen ? 'speech' : 'default'}
+        shouldPlay={jumpInOpen || patternDrillOpen ? false : playing && !guideModalVisible}
+        playbackRate={jumpInOpen || patternDrillOpen ? 1.0 : effectivePlaybackRate}
+        actionCommand={jumpInOpen ? jumpInCmd : patternDrillOpen ? drillCmd : actionCommand}
+        actionNonce={jumpInOpen ? jumpInNonce : patternDrillOpen ? drillNonce : audioNonce}
+        loadedRecordingPath={jumpInOpen || patternDrillOpen ? null : playingRecordingUrl}
+        recordingProfile={jumpInOpen || patternDrillOpen ? 'speech' : 'default'}
         onRecordingMeter={
           jumpInOpen
             ? (db, positionMs) => jumpInAudioHandlersRef.current?.onRecordingMeter(db, positionMs)
@@ -1470,6 +1572,11 @@ export const SceneScreen = () => {
           if (jumpInOpen) {
             setJumpInCmd('none');
             jumpInAudioHandlersRef.current?.onRecordingStatus(status, filePath, mimeType);
+            return;
+          }
+          if (patternDrillOpen) {
+            setDrillCmd('none');
+            drillAudioHandlersRef.current?.onRecordingStatus(status, filePath, mimeType);
             return;
           }
           handleRecordingStatus(status, filePath, mimeType);
@@ -1618,8 +1725,8 @@ export const SceneScreen = () => {
           hotspotProgressLabel={
             isShadowingMode
               ? language === 'fa'
-                ? `نقطه ${activeHotspotIndex + 1} از ${Math.max(1, sceneHotspots.length)} · جمله ${activeIndex + 1}`
-                : `Spot ${activeHotspotIndex + 1}/${Math.max(1, sceneHotspots.length)} · Line ${activeIndex + 1}`
+                ? `بخش ${activeHotspotIndex + 1} از ${Math.max(1, sceneHotspots.length)} · جمله ${activeIndex + 1}`
+                : `Part ${activeHotspotIndex + 1}/${Math.max(1, sceneHotspots.length)} · Line ${activeIndex + 1}`
               : undefined
           }
           speakerBadgeLabel={isShadowingMode ? currentDialogue.speaker || undefined : undefined}
@@ -1637,20 +1744,6 @@ export const SceneScreen = () => {
           ]}
         >
           <View style={styles.dragHandle} />
-
-          {isShadowingMode && !jumpInOpen && dialogueItems.length > 0 && (
-            <TouchableOpacity
-              activeOpacity={0.82}
-              style={styles.hotspotSelfCheckBar}
-              onPress={() => setHotspotSelfCheckOpen(true)}
-            >
-              <Text style={styles.hotspotSelfCheckText}>
-                {language === 'fa'
-                  ? `حفظ کل هات‌اسپات ${activeHotspotIndex + 1} (بدون نمره)`
-                  : `Memorize Spot ${activeHotspotIndex + 1} (No Score)`}
-              </Text>
-            </TouchableOpacity>
-          )}
 
           {/* موقتاً غیرفعال شده: دکمه ورود به صحنه و مشارکت زنده با AI
           {dialogueItems.length > 0 && !jumpInOpen && (
@@ -1673,6 +1766,8 @@ export const SceneScreen = () => {
           {jumpInOpen ? (
             <SceneJumpInCard
               scenarioId={String(scenarioId ?? scenario?.id ?? '')}
+              sceneTitle={scenario?.title}
+              sceneCategory={scenario?.category}
               seedLines={dialogueItems
                 .slice(0, activeIndex + 1)
                 .map((d) => ({ speaker: d.speaker, text: d.dialogue }))}
@@ -1775,7 +1870,63 @@ export const SceneScreen = () => {
               hasNextLine={activeIndex + 1 < dialogueItems.length}
               onOpenGuide={handleOpenGuide}
               onOpenSettings={() => setSettingsModalVisible(true)}
+              onSpeakChunk={(chunk) => {
+                dispatch({ type: 'PAUSE' });
+                if (SystemTts && typeof SystemTts.stop === 'function') {
+                  SystemTts.stop().catch(() => {});
+                }
+                if (SystemTts && typeof SystemTts.speak === 'function') {
+                  SystemTts.speak(chunk).catch(() => {});
+                }
+              }}
             />
+          )}
+
+          {isShadowingMode && !jumpInOpen && dialogueItems.length > 0 && (
+            <View style={styles.speakActionsRow}>
+              <TouchableOpacity
+                activeOpacity={0.82}
+                style={[styles.hotspotSelfCheckBar, styles.speakActionBtn]}
+                onPress={() => {
+                  dispatch({ type: 'PAUSE' });
+                  setPatternDrillOpen(true);
+                }}
+              >
+                <Text style={styles.hotspotSelfCheckText}>
+                  {language === 'fa' ? 'تمرین الگو (Speak)' : 'Pattern Drill'}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.82}
+                style={[styles.hotspotSelfCheckBar, styles.speakActionBtn]}
+                onPress={() => {
+                  if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
+                  dispatch({ type: 'PAUSE' });
+                  setJumpInCmd('none');
+                  setJumpInAudioUri(null);
+                  setJumpInOpen(true);
+                }}
+              >
+                <Text style={styles.hotspotSelfCheckText}>
+                  {language === 'fa' ? 'مکالمه زنده (Apply)' : 'Live AI Roleplay'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {isShadowingMode && !jumpInOpen && dialogueItems.length > 0 && (
+            <TouchableOpacity
+              activeOpacity={0.82}
+              style={styles.hotspotSelfCheckBar}
+              onPress={() => setHotspotSelfCheckOpen(true)}
+            >
+              <Text style={styles.hotspotSelfCheckText}>
+                {language === 'fa'
+                  ? `مرور کل بخش ${activeHotspotIndex + 1} (بدون نمره)`
+                  : `Practice Part ${activeHotspotIndex + 1} (No Score)`}
+              </Text>
+            </TouchableOpacity>
           )}
         </View>
       </ScrollView>
@@ -1870,7 +2021,7 @@ export const SceneScreen = () => {
             id: hs.id || String(idx),
             title:
               hs.speaker ||
-              (language === 'fa' ? `هات‌اسپات ${idx + 1}` : `Spot ${idx + 1}`),
+              (language === 'fa' ? `بخش ${idx + 1}` : `Part ${idx + 1}`),
             lines: dialogueItems
               .filter((d) => d.hotspotId === hs.id)
               .map((d, li) => ({
@@ -1883,6 +2034,33 @@ export const SceneScreen = () => {
           }))
           .filter((g) => g.lines.length > 0)}
         initialHotspotIndex={activeHotspotIndex}
+        rtl={language === 'fa'}
+      />
+
+      <PatternDrillModal
+        visible={patternDrillOpen}
+        onClose={() => {
+          setDrillCmd('none');
+          setPatternDrillOpen(false);
+        }}
+        dialogueItems={dialogueItems}
+        onSpeakText={(txt) => {
+          if (SystemTts && typeof SystemTts.stop === 'function') {
+            SystemTts.stop().catch(() => {});
+          }
+          if (SystemTts && typeof SystemTts.speak === 'function') {
+            SystemTts.speak(txt).catch(() => {});
+          }
+        }}
+        onStartRecord={() => {
+          setDrillCmd('start_record');
+          setDrillNonce((n) => n + 1);
+        }}
+        onStopRecord={() => {
+          setDrillCmd('stop_record');
+          setDrillNonce((n) => n + 1);
+        }}
+        registerAudioHandlers={registerDrillHandlers}
         rtl={language === 'fa'}
       />
     </View>
@@ -1905,6 +2083,15 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F7F4',
     paddingHorizontal: 16,
     paddingTop: 6,
+  },
+  speakActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  speakActionBtn: {
+    flex: 1,
+    marginTop: 0,
   },
   noAudioHint: {
     color: '#DC2626',

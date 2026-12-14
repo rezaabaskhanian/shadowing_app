@@ -7,6 +7,7 @@ import {
   Play,
   Sparkles,
   TrendingUp,
+  X,
 } from 'lucide-react-native';
 import { type VerbPending } from '../../api/verbs';
 import { SPACING } from '../../theme/colors';
@@ -21,6 +22,7 @@ interface HomeVerbNoticeCardProps {
 
 interface HomeRetestNoticeCardProps {
   onPress: () => void;
+  onDismiss?: () => void;
   rtl: boolean;
 }
 
@@ -93,62 +95,75 @@ export const HomeVerbNoticeCard: React.FC<HomeVerbNoticeCardProps> = ({
 };
 
 /**
- * کارت پیشنهاد ارزیابی مجدد تعیین سطح بعد از ۲۸ روز
+ * بنر ظریف و قابل بستن برای پیشنهاد سنجش مجدد سطح گفتاری بعد از ۲۸ روز
  */
 export const HomeRetestNoticeCard: React.FC<HomeRetestNoticeCardProps> = ({
   onPress,
+  onDismiss,
   rtl,
 }) => {
   return (
     <TouchableOpacity
-      style={[styles.card, { borderColor: '#EFECE6', borderRadius: 24, shadowColor: '#181615' }]}
+      style={[
+        styles.card,
+        {
+          borderColor: '#EFECE6',
+          borderRadius: 20,
+          paddingVertical: 12,
+          paddingHorizontal: 14,
+          gap: 0,
+        },
+      ]}
       onPress={onPress}
       activeOpacity={0.9}
     >
-      <View style={[styles.topRow, rtl && styles.rowReverse]}>
-        <View style={[styles.badgePill, { backgroundColor: '#FFF0EB', borderRadius: 999 }, rtl && styles.rowReverse]}>
-          <TrendingUp size={12} color="#FF4D15" strokeWidth={2.4} />
-          <Text style={[styles.badgeText, { color: '#FF4D15' }]}>
-            {rtl ? 'ارزیابی رشد گفتاری' : 'Progress Retest'}
-          </Text>
-        </View>
-        <Text style={{ fontFamily: FONT_FAMILY.medium, fontSize: 11, color: '#6B6560' }}>
-          {rtl ? '۲۸ روز گذشته' : '28 days ago'}
-        </Text>
-      </View>
-
-      <View style={[styles.mainRow, rtl && styles.rowReverse]}>
-        <View style={[styles.iconCircle, { backgroundColor: '#E9F7F1' }]}>
-          <TrendingUp size={22} color="#0E7C5B" strokeWidth={2.2} />
+      <View style={[styles.mainRow, rtl && styles.rowReverse, { gap: 10 }]}>
+        <View style={[styles.iconCircle, { width: 38, height: 38, borderRadius: 12, backgroundColor: '#E9F7F1' }]}>
+          <TrendingUp size={18} color="#0E7C5B" strokeWidth={2.2} />
         </View>
 
         <View style={[styles.textCol, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-          <Text style={[styles.title, { color: '#181615', textAlign: rtl ? 'right' : 'left' }]}>
-            {rtl ? 'زمان سنجش مجدد سطح گفتاری شماست' : 'Time for a Speaking Retest'}
+          <Text style={[styles.title, { fontSize: 13.5, color: '#181615', textAlign: rtl ? 'right' : 'left' }]} numberOfLines={1}>
+            {rtl ? 'سنجش مجدد سطح گفتاری' : 'Speaking Level Retest'}
           </Text>
-          <Text style={[styles.subtitle, { color: '#6B6560', textAlign: rtl ? 'right' : 'left' }]}>
-            {rtl
-              ? 'مهارت گفتاری خود را پس از یک ماه تمرین دوباره بسنجید.'
-              : 'Measure your speaking improvements after a month of practice.'}
+          <Text style={[styles.subtitle, { fontSize: 11.5, color: '#6B6560', textAlign: rtl ? 'right' : 'left' }]} numberOfLines={1}>
+            {rtl ? 'یک ماه از آخرین تست شما گذشته است' : '1 month since your last test'}
           </Text>
         </View>
-      </View>
 
-      <View
-        style={{
-          flexDirection: rtl ? 'row-reverse' : 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          backgroundColor: '#FF4D15',
-          borderRadius: 999,
-          height: 46,
-        }}
-      >
-        <Play size={13} color="#FFFFFF" fill="#FFFFFF" />
-        <Text style={{ fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#FFFFFF' }}>
-          {rtl ? 'شروع تست مجدد' : 'Start Retest'}
-        </Text>
+        <View
+          style={{
+            backgroundColor: '#FFF0EB',
+            paddingHorizontal: 12,
+            paddingVertical: 7,
+            borderRadius: 999,
+          }}
+        >
+          <Text style={{ fontFamily: FONT_FAMILY.bold, fontSize: 11.5, color: '#FF4D15' }}>
+            {rtl ? 'شروع' : 'Start'}
+          </Text>
+        </View>
+
+        {onDismiss && (
+          <TouchableOpacity
+            onPress={(e) => {
+              e.stopPropagation();
+              onDismiss();
+            }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={{
+              width: 26,
+              height: 26,
+              borderRadius: 13,
+              backgroundColor: '#FAF9F6',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            accessibilityLabel="Dismiss"
+          >
+            <X size={14} color="#6B6560" />
+          </TouchableOpacity>
+        )}
       </View>
     </TouchableOpacity>
   );

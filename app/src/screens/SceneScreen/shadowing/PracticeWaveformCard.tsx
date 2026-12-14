@@ -102,8 +102,8 @@ export const PracticeWaveformCard: React.FC<{
                 </Text>
                 <Text style={[styles.classicShadowDesc, rtl && { textAlign: 'right' }]}>
                   {rtl
-                    ? 'هم‌زمان با پخش صدا، با گوینده تکرار کنید. در این مرحله صدایی ضبط نمی‌شود تا با آرامش تمرین کنید؛ ضبط مستقل در مرحله‌ی بعد است.'
-                    : 'Repeat aloud alongside the audio. Your voice is not recorded here so you can practice freely; solo recording is in the next step.'}
+                    ? 'هم‌زمان با پخش صدا تکرار کن (در این مرحله ضبط نمی‌شود).'
+                    : 'Repeat aloud with the audio (not recorded in this step).'}
                 </Text>
               </View>
             </View>
@@ -124,12 +124,12 @@ export const PracticeWaveformCard: React.FC<{
               </View>
               <View style={[styles.readyTexts, rtl && { alignItems: 'flex-end' }]}>
                 <Text style={styles.readyTitle}>
-                  {rtl ? '✨ نوبت شماست!' : '✨ Your Turn!'}
+                  {rtl ? 'نوبت شماست!' : 'Your Turn!'}
                 </Text>
                 <Text style={[styles.readySubtitle, rtl && { textAlign: 'right' }]}>
                   {rtl
-                    ? 'می‌توانید مستقیم وارد ضبط شوید یا ابتدا با زمزمه آرام گرم کنید'
-                    : 'Start full shadowing now or do a quick mumbling warm-up'}
+                    ? 'آماده‌ای با ریتم گوینده تکرار کنی؟'
+                    : 'Ready to repeat with the speaker?'}
                 </Text>
               </View>
             </View>
@@ -141,7 +141,7 @@ export const PracticeWaveformCard: React.FC<{
               >
                 <Sparkles size={14} color="#FFF" />
                 <Text style={styles.readyPrimaryBtnText} numberOfLines={1} adjustsFontSizeToFit>
-                  {rtl ? 'آماده‌ام! شروع تکرار 🚀' : "I'm Ready! Let's Go 🚀"}
+                  {rtl ? 'شروع تکرار و ضبط' : 'Start Repeat & Record'}
                 </Text>
               </TouchableOpacity>
               {onStartMumbling && (
@@ -152,7 +152,7 @@ export const PracticeWaveformCard: React.FC<{
                 >
                   <Volume2 size={13} color="#7C3AED" />
                   <Text style={styles.readyMumbleBtnText} numberOfLines={1} adjustsFontSizeToFit>
-                    {rtl ? '🗣️ گرم‌کردن با زمزمه' : '🗣️ Mumble Warm-up'}
+                    {rtl ? 'گرم‌کردن آرام' : 'Warm-up'}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -166,12 +166,12 @@ export const PracticeWaveformCard: React.FC<{
               </View>
               <View style={[styles.mumblingTexts, rtl && { alignItems: 'flex-end' }]}>
                 <Text style={styles.mumblingTitle}>
-                  {rtl ? '🗣️ حالت زمزمه و گرم‌کردن (Mumbling)' : '🗣️ Mumbling & Warm-up Mode'}
+                  {rtl ? 'گرم‌کردن آرام' : 'Gentle Warm-up'}
                 </Text>
                 <Text style={[styles.mumblingDesc, rtl && { textAlign: 'right' }]}>
                   {rtl
-                    ? 'بدون استرس ضبط، زیر لب همراه با گوینده زمزمه کنید تا ریتم در دهان بنشیند.'
-                    : 'Murmur along with the speaker, matching rhythm without worrying about perfect articulation.'}
+                    ? 'بدون استرس ضبط، زیر لب همراه گوینده تکرار کن.'
+                    : 'Murmur along with the speaker without recording.'}
                 </Text>
               </View>
             </View>
@@ -186,7 +186,7 @@ export const PracticeWaveformCard: React.FC<{
               >
                 <Sparkles size={14} color="#FFF" />
                 <Text style={styles.mumblingReadyBtnText}>
-                  {rtl ? 'حالا آماده شادوئینگ کامل هستم! 🚀' : 'Ready for Full Shadowing 🚀'}
+                  {rtl ? 'شروع ضبط اصلی' : 'Start Main Recording'}
                 </Text>
               </TouchableOpacity>
               {onStartMumbling && (
@@ -226,9 +226,9 @@ export const PracticeWaveformCard: React.FC<{
             <View style={styles.elsaMicPulseBadge}>
               <Mic size={22} color="#EF4444" />
             </View>
-            <Text style={styles.elsaSpeakingTitle}>🔴 در حال ضبط خودکار صدای شما...</Text>
+            <Text style={styles.elsaSpeakingTitle}>{rtl ? 'در حال ضبط صدای شما...' : 'Recording your voice...'}</Text>
             <Text style={styles.elsaSpeakingSubtitle}>
-              جمله را تکرار کنید؛ پس از اتمام دکمه پایان را بزنید
+              {rtl ? 'جمله را بگو و دکمه پایان را بزن' : 'Say the line, then tap Stop'}
             </Text>
             <View style={styles.elsaWaveContainer}>
               <WaveBars active={true} color="#EF4444" />
