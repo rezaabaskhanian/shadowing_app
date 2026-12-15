@@ -2,10 +2,14 @@ package videocliphandler
 
 import (
 	"net/http"
+	"os"
+	"strconv"
+	"strings"
 
 	"shadowing-backend/internal/delivery/middlware"
 	"shadowing-backend/internal/pkg/claims"
 	"shadowing-backend/internal/pkg/errorhandling"
+	"shadowing-backend/internal/pkg/upload"
 	authservice "shadowing-backend/internal/service/auth"
 	videoclipservice "shadowing-backend/internal/service/videoclip"
 
@@ -29,6 +33,7 @@ func (h Handler) SetVideoClipRoutes(e *echo.Echo) {
 	app.GET("", h.List)
 	app.GET("/:id", h.Get)
 	app.POST("/:id/attempts", h.RecordAttempt)
+	app.POST("/:id/checkpoint-check", h.CheckCheckpoint)
 
 	admin := e.Group("/v1/admin/video-clips", auth, middlware.AdminOnly)
 	admin.GET("", h.AdminList)
@@ -36,6 +41,8 @@ func (h Handler) SetVideoClipRoutes(e *echo.Echo) {
 	admin.POST("/upload-video", h.AdminUploadVideo)
 	admin.POST("/detect-lines", h.AdminDetectLines)
 	admin.POST("/complete", h.AdminComplete)
+	admin.POST("/analyze", h.AdminStartAnalyze)
+	admin.GET("/analyze/:jobId", h.AdminGetAnalyzeJob)
 	admin.GET("/settings", h.AdminGetSettings)
 	admin.PUT("/settings", h.AdminSaveSettings)
 	admin.GET("/:id", h.AdminGet)
@@ -170,4 +177,64 @@ func (h Handler) AdminSaveSettings(c echo.Context) error {
 	}
 	st, err := h.svc.AdminSaveSettings(c.Request().Context(), req)
 	return respond(c, st, err)
+}
+
+func (h Handler) AdminStartAnalyze(c echo.Context) error {
+	var req struct {
+		ClipID        string `json:"clip_id"`
+		VideoURL      string `json:"video_url"`
+		Title         string `json:"title"`
+		DescriptionFa string `json:"description_fa"`
+		Level         string `json:"level"`
+		Force         bool   `json:"force"`
+	}
+	if err := c.Bind(&req); err != nil {
+		return c.JSON(http.StatusBadRequest, map[string]string{"message": "درخواست نامعتبر"})
+	}
+	job, err := h.svc.AdminStartAnalyze(c.Request().Context(), req.ClipID, req.VideoURL, req.Title, req.DescriptionFa, req.Level, req.Force)
+	return respond(c, job, err)
+}
+
+func (h Handler) AdminGetAnalyzeJob(c echo.Context) error {
+	job, err := h.svc.AdminGetAnalyzeJob(c.Request().Context(), c.Param("jobId"))
+	return respond(c, job, err)
+}
+
+func (h Handler) CheckCheckpoint(c echo.Context) error {
+	uid, err := userID(c)
+	if uid == "" {
+		return err
+	}
+	clipID := c.Param("id")
+	var localPath, textInput string
+	linePos := 0
+
+	if strings.Contains(c.Request().Header.Get("Content-Type"), "multipart/form-data") {
+		if pStr := c.FormValue("line_position"); pStr != "" {
+			if n, convErr := strconv.Atoi(pStr); convErr == nil {
+				linePos = n
+			}
+		}
+		textInput = c.FormValue("text")
+		if fh, ferr := c.FormFile("audio"); ferr == nil && fh != nil {
+			p, uerr := upload.SaveRecording(fh, os.TempDir())
+			if uerr != nil {
+				return errorhandling.ErrorHandling(uerr, c)
+			}
+			localPath = p
+		}
+	} else {
+		var body struct {
+			LinePosition int    `json:"line_position"`
+			Text         string `json:"text"`
+		}
+		if bindErr := c.Bind(&body); bindErr != nil {
+			return c.JSON(http.StatusBadRequest, map[string]string{"message": "درخواست نامعتبر"})
+		}
+		linePos = body.LinePosition
+		textInput = body.Text
+	}
+
+	res, err := h.svc.CheckCheckpointVoice(c.Request().Context(), clipID, linePos, localPath, textInput)
+	return respond(c, res, err)
 }

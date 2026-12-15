@@ -587,6 +587,18 @@ export interface SpeakingTopicSuggestion {
 // ---------- تمرین با ویدیو ----------
 export type VideoClipLevel = "beginner" | "intermediate" | "advanced" | "proficient";
 
+export interface CheckpointExercise {
+  level: number;
+  type: "meaning_choice" | "fill_blank" | "voice_response";
+  prompt_fa: string;
+  prompt_en?: string;
+  options?: string[];
+  answer_index?: number;
+  blank_sentence?: string;
+  expected_answer?: string;
+  acceptable_variations?: string[];
+}
+
 export interface VideoClipLine {
   id?: string;
   position: number;
@@ -595,6 +607,26 @@ export interface VideoClipLine {
   translation_fa: string;
   start_ms: number;
   end_ms: number;
+  is_checkpoint?: boolean;
+  target_phrase?: string;
+  target_pattern?: string;
+  phrase_meaning_fa?: string;
+  confidence?: number;
+  exercises?: CheckpointExercise[];
+}
+
+export interface VideoAnalysisJob {
+  id: string;
+  clip_id?: string;
+  video_url: string;
+  status: "pending" | "processing" | "done" | "failed";
+  progress_pct: number;
+  stage: string;
+  ai_suggestions?: {
+    lines: VideoClipLine[];
+    questions: VideoClipQuestion[];
+  };
+  error_message?: string;
 }
 
 export interface VideoClipQuestion {

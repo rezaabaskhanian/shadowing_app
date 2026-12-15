@@ -6,17 +6,19 @@ import {
   completeVideoClip,
   deleteVideoClip,
   detectVideoLines,
+  getVideoAnalysisJob,
   getVideoClip,
   getVideoClipSettings,
   listVideoClips,
   saveVideoClip,
   saveVideoClipSettings,
+  startVideoAnalysis,
   uploadImage,
   uploadVideo,
 } from "@/lib/api";
 import { SCENE_CATEGORIES } from "@/lib/types";
 import { formatTimecode, parseTimecode, srtToLines } from "@/lib/srt";
-import type { VideoClip, VideoClipLevel, VideoClipLine, VideoClipQuestion } from "@/lib/types";
+import type { VideoAnalysisJob, VideoClip, VideoClipLevel, VideoClipLine, VideoClipQuestion } from "@/lib/types";
 
 const LEVELS: { id: VideoClipLevel; label: string }[] = [
   { id: "beginner", label: "مبتدی" },
@@ -273,6 +275,38 @@ export default function VideoClipsPanel({
       const lines = await detectVideoLines(draft.video_url);
       update({ lines });
       notify(`${lines.length} دیالوگ تشخیص داده شد؛ گوینده‌ها را با «تکمیل با AI» یا دستی پر کن.`);
+    });
+
+  const [analysisJob, setAnalysisJob] = useState<VideoAnalysisJob | null>(null);
+  const handleAnalyzeWithAI = (force = false) =>
+    run("analyze", async () => {
+      if (!draft?.video_url) throw new Error("اول ویدیو را آپلود کن");
+      if (draft.lines.length > 0 && !force && !confirm("تحلیل هوشمند دیالوگ‌ها و Checkpointهای پیشنهادی را می‌سازد (پیش‌نویس جایگزین می‌شود). ادامه؟")) return;
+      let job = await startVideoAnalysis({
+        clip_id: draft.id,
+        video_url: draft.video_url,
+        title: draft.title || "Untitled Video Lesson",
+        description_fa: draft.description_fa || "",
+        level: draft.level,
+        force,
+      });
+      setAnalysisJob(job);
+      while (job.status === "pending" || job.status === "processing") {
+        await new Promise((r) => setTimeout(r, 1500));
+        job = await getVideoAnalysisJob(job.id);
+        setAnalysisJob(job);
+      }
+      if (job.status === "failed") {
+        throw new Error(job.error_message || "تحلیل ویدیو ناموفق بود");
+      }
+      if (job.ai_suggestions?.lines?.length) {
+        update({
+          lines: job.ai_suggestions.lines,
+          questions: job.ai_suggestions.questions?.length ? job.ai_suggestions.questions : draft.questions,
+        });
+        const cpCount = job.ai_suggestions.lines.filter((l) => l.is_checkpoint).length;
+        notify(`تحلیل کامل شد: ${job.ai_suggestions.lines.length} دیالوگ و ${cpCount} Checkpoint پیشنهادی آماده بررسی است.`);
+      }
     });
 
   const handleComplete = () =>
@@ -539,6 +573,11 @@ export default function VideoClipsPanel({
               <button className="btn btn-ghost btn-sm" onClick={() => srtRef.current?.click()} disabled={!!busy}>
                 {busy === "srt" ? "در حال خواندن..." : "📄 ورود زیرنویس (.srt)"}
               </button>
+              <button className="btn btn-primary btn-sm" onClick={() => handleAnalyzeWithAI(false)} disabled={!!busy || !draft.video_url}>
+                {busy === "analyze"
+                  ? `در حال تحلیل (${analysisJob?.progress_pct || 10}٪)...`
+                  : "🤖 تحلیل ویدیو با AI (ساخت درس و Checkpoint)"}
+              </button>
               <button className="btn btn-ghost btn-sm" onClick={handleDetect} disabled={!!busy || !draft.video_url}>
                 {busy === "detect" ? "در حال تشخیص..." : "🎙 تشخیص خودکار دیالوگ‌ها"}
               </button>
@@ -617,6 +656,47 @@ export default function VideoClipsPanel({
                       </td>
                       <td style={{ padding: 4, minWidth: 220 }}>
                         <textarea dir="ltr" rows={2} value={l.text} onChange={(e) => updateLine(i, { text: e.target.value })} />
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 6, flexWrap: "wrap" }}>
+                          <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, cursor: "pointer", margin: 0 }}>
+                            <input
+                              type="checkbox"
+                              checked={!!l.is_checkpoint}
+                              onChange={(e) => updateLine(i, { is_checkpoint: e.target.checked })}
+                            />
+                            <strong>📍 Checkpoint آموزشی</strong>
+                          </label>
+                          {typeof l.confidence === "number" && l.confidence > 0 && (
+                            <span style={{ fontSize: 11, opacity: 0.7 }}>
+                              اطمینان AI: {Math.round(l.confidence * 100)}٪
+                            </span>
+                          )}
+                        </div>
+                        {l.is_checkpoint && (
+                          <div style={{ marginTop: 6, padding: 8, borderRadius: 8, background: "rgba(255,77,21,0.06)", border: "1px solid rgba(255,77,21,0.25)", display: "flex", flexDirection: "column", gap: 4 }}>
+                            <input
+                              dir="ltr"
+                              placeholder="عبارت هدف (مثلاً Would you like...?)"
+                              value={l.target_phrase || ""}
+                              onChange={(e) => updateLine(i, { target_phrase: e.target.value })}
+                            />
+                            <input
+                              dir="ltr"
+                              placeholder="الگوی ساختار (مثلاً Would you like + noun?)"
+                              value={l.target_pattern || ""}
+                              onChange={(e) => updateLine(i, { target_pattern: e.target.value })}
+                            />
+                            <input
+                              placeholder="معنی فارسی عبارت"
+                              value={l.phrase_meaning_fa || ""}
+                              onChange={(e) => updateLine(i, { phrase_meaning_fa: e.target.value })}
+                            />
+                            {l.exercises && l.exercises.length > 0 && (
+                              <div style={{ fontSize: 11, opacity: 0.85 }}>
+                                تمرین ۳ سطحی آماده ({l.exercises.length} مرحله): {l.exercises.map((ex) => ex.type).join(" ← ")}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td style={{ padding: 4, minWidth: 180 }}>
                         <textarea rows={2} value={l.translation_fa} onChange={(e) => updateLine(i, { translation_fa: e.target.value })} />

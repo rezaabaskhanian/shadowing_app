@@ -7,6 +7,18 @@ import { authFetch, jsonOrThrow } from './client';
 
 export type ClipLevel = 'beginner' | 'intermediate' | 'advanced' | 'proficient';
 
+export interface CheckpointExercise {
+  level: number;
+  type: 'meaning_choice' | 'fill_blank' | 'voice_response';
+  prompt_fa: string;
+  prompt_en?: string;
+  options?: string[];
+  answer_index?: number;
+  blank_sentence?: string;
+  expected_answer?: string;
+  acceptable_variations?: string[];
+}
+
 export interface VideoClipLine {
   id?: string;
   position: number;
@@ -15,6 +27,12 @@ export interface VideoClipLine {
   translation_fa: string;
   start_ms: number;
   end_ms: number;
+  is_checkpoint?: boolean;
+  target_phrase?: string;
+  target_pattern?: string;
+  phrase_meaning_fa?: string;
+  confidence?: number;
+  exercises?: CheckpointExercise[];
 }
 
 export interface VideoClipQuestion {
@@ -81,4 +99,39 @@ export async function recordVideoClipAttempt(id: string, speaker: string, score:
     body: JSON.stringify({ speaker, score: Math.round(score) }),
   });
   await jsonOrThrow(res);
+}
+
+export interface CheckpointCheckResult {
+  transcript: string;
+  content_correct: boolean;
+  target_phrase_used: boolean;
+  feedback_fa: string;
+}
+
+export async function checkVideoCheckpointVoice(
+  clipId: string,
+  params: { linePosition: number; filePath?: string; mimeType?: string; text?: string }
+): Promise<CheckpointCheckResult> {
+  if (params.filePath) {
+    const form = new FormData();
+    const type = params.mimeType || 'audio/m4a';
+    const uri = params.filePath.startsWith('file://') ? params.filePath : `file://${params.filePath}`;
+    form.append('line_position', String(params.linePosition));
+    form.append('audio', { uri, name: 'checkpoint.m4a', type } as any);
+    const res = await authFetch(`/v1/video-clips/${clipId}/checkpoint-check`, {
+      method: 'POST',
+      body: form,
+    });
+    return (await jsonOrThrow(res)) as CheckpointCheckResult;
+  }
+
+  const res = await authFetch(`/v1/video-clips/${clipId}/checkpoint-check`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      line_position: params.linePosition,
+      text: params.text || '',
+    }),
+  });
+  return (await jsonOrThrow(res)) as CheckpointCheckResult;
 }

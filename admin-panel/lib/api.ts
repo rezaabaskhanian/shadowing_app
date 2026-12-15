@@ -901,6 +901,27 @@ export async function detectVideoLines(videoUrl: string): Promise<VideoClipLine[
   );
 }
 
+export async function startVideoAnalysis(payload: {
+  clip_id?: string;
+  video_url: string;
+  title: string;
+  description_fa: string;
+  level: string;
+  force?: boolean;
+}): Promise<import("./types").VideoAnalysisJob> {
+  return jsonOrThrow(
+    await authFetch("/v1/admin/video-clips/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+  );
+}
+
+export async function getVideoAnalysisJob(jobId: string): Promise<import("./types").VideoAnalysisJob> {
+  return jsonOrThrow(await authFetch(`/v1/admin/video-clips/analyze/${jobId}`, { method: "GET" }));
+}
+
 export async function completeVideoClip(payload: {
   title: string;
   description_fa: string;

@@ -448,8 +448,8 @@ func setupservice(cfg config.Config) (authservice.Service, userservice.Service,
 	// «صحبت درباره‌ی یک موضوع» (۱ تا ۲ دقیقه) — ببینید topicspeakingservice.
 	topicSpeakingSvc := topicspeakingservice.New(postgrestopicspeaking.New(MyPostgresgresRepo.DB), aiservice.New(settingsSvc), aiAccessSvc, evaluator)
 
-	// «تمرین با ویدیو» (کلیپ Flow / تکه‌ی فیلم + جای شخصیت حرف زدن) — ببینید videoclipservice.
-	videoClipSvc := videoclipservice.New(postgresvideoclip.New(MyPostgresgresRepo.DB), aiservice.New(settingsSvc), store, speecheval.NewGroqClient(settingsSvc), settingsSvc)
+	// «تمرین با ویدیو» (کلیپ Flow / تکه‌ی فیلم + جای شخصیت حرف زدن + Video Lesson Builder)
+	videoClipSvc := videoclipservice.New(postgresvideoclip.New(MyPostgresgresRepo.DB), aiservice.New(settingsSvc), store, speecheval.NewGroqClient(settingsSvc), settingsSvc).WithTranscriber(evaluator)
 
 	// «پادکست» (گفتگوی دو مجری با متن هم‌زمان؛ صدا در پس‌زمینه) — ببینید podcastservice.
 	podcastSvc := podcastservice.New(postgrespodcast.New(MyPostgresgresRepo.DB), aiservice.New(settingsSvc), ttsservice.New(settingsSvc), store, settingsSvc)

@@ -25,14 +25,59 @@ type Question struct {
 	AnswerIndex int      `json:"answer_index"`
 }
 
+type CheckpointExercise struct {
+	Level                int      `json:"level"` // 1 | 2 | 3
+	Type                 string   `json:"type"`  // "meaning_choice" | "fill_blank" | "voice_response"
+	PromptFA             string   `json:"prompt_fa"`
+	PromptEN             string   `json:"prompt_en,omitempty"`
+	Options              []string `json:"options,omitempty"`
+	AnswerIndex          int      `json:"answer_index,omitempty"`
+	BlankSentence        string   `json:"blank_sentence,omitempty"`
+	ExpectedAnswer       string   `json:"expected_answer,omitempty"`
+	AcceptableVariations []string `json:"acceptable_variations,omitempty"`
+}
+
 type Line struct {
-	ID            string `json:"id,omitempty"`
-	Position      int    `json:"position"`
-	Speaker       string `json:"speaker"`
-	Text          string `json:"text"`
-	TranslationFa string `json:"translation_fa"`
-	StartMs       int    `json:"start_ms"`
-	EndMs         int    `json:"end_ms"`
+	ID              string               `json:"id,omitempty"`
+	Position        int                  `json:"position"`
+	Speaker         string               `json:"speaker"`
+	Text            string               `json:"text"`
+	TranslationFa   string               `json:"translation_fa"`
+	StartMs         int                  `json:"start_ms"`
+	EndMs           int                  `json:"end_ms"`
+	IsCheckpoint    bool                 `json:"is_checkpoint"`
+	TargetPhrase    string               `json:"target_phrase,omitempty"`
+	TargetPattern   string               `json:"target_pattern,omitempty"`
+	PhraseMeaningFA string               `json:"phrase_meaning_fa,omitempty"`
+	Confidence      float64              `json:"confidence,omitempty"`
+	Exercises       []CheckpointExercise `json:"exercises,omitempty"`
+}
+
+type RawTranscriptSegment struct {
+	StartMs int     `json:"start_ms"`
+	EndMs   int     `json:"end_ms"`
+	Text    string  `json:"text"`
+	Speaker string  `json:"speaker,omitempty"`
+	Conf    float64 `json:"confidence,omitempty"`
+}
+
+type AISuggestedClipContent struct {
+	Lines     []Line     `json:"lines"`
+	Questions []Question `json:"questions"`
+}
+
+type AnalysisJob struct {
+	ID            string                  `json:"id"`
+	ClipID        string                  `json:"clip_id,omitempty"`
+	VideoURL      string                  `json:"video_url"`
+	Status        string                  `json:"status"` // pending | processing | done | failed
+	ProgressPct   int                     `json:"progress_pct"`
+	Stage         string                  `json:"stage"`
+	RawTranscript []RawTranscriptSegment  `json:"raw_transcript"`
+	AISuggestions *AISuggestedClipContent `json:"ai_suggestions,omitempty"`
+	ErrorMessage  string                  `json:"error_message,omitempty"`
+	CreatedAt     string                  `json:"created_at"`
+	UpdatedAt     string                  `json:"updated_at"`
 }
 
 type Clip struct {
@@ -151,7 +196,8 @@ func (r DB) Get(ctx context.Context, id string) (Clip, error) {
 	}
 
 	rows, err := r.conn.Query(ctx, `
-		SELECT id::text, position, speaker, text, translation_fa, start_ms, end_ms
+		SELECT id::text, position, speaker, text, translation_fa, start_ms, end_ms,
+			is_checkpoint, target_phrase, target_pattern, phrase_meaning_fa, confidence, exercises
 		FROM video_clip_lines WHERE clip_id = $1::uuid ORDER BY start_ms, position`, id)
 	if err != nil {
 		return Clip{}, richerror.New(op).WithErr(err)
@@ -159,8 +205,15 @@ func (r DB) Get(ctx context.Context, id string) (Clip, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var l Line
-		if err := rows.Scan(&l.ID, &l.Position, &l.Speaker, &l.Text, &l.TranslationFa, &l.StartMs, &l.EndMs); err != nil {
+		var exRaw []byte
+		if err := rows.Scan(
+			&l.ID, &l.Position, &l.Speaker, &l.Text, &l.TranslationFa, &l.StartMs, &l.EndMs,
+			&l.IsCheckpoint, &l.TargetPhrase, &l.TargetPattern, &l.PhraseMeaningFA, &l.Confidence, &exRaw,
+		); err != nil {
 			return Clip{}, richerror.New(op).WithErr(err)
+		}
+		if len(exRaw) > 0 {
+			_ = json.Unmarshal(exRaw, &l.Exercises)
 		}
 		c.Lines = append(c.Lines, l)
 	}
@@ -214,10 +267,17 @@ func (r DB) Save(ctx context.Context, c Clip) (string, error) {
 		return "", richerror.New(op).WithErr(err)
 	}
 	for i, l := range c.Lines {
+		exRaw, _ := json.Marshal(l.Exercises)
+		if len(exRaw) == 0 || string(exRaw) == "null" {
+			exRaw = []byte("[]")
+		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO video_clip_lines (clip_id, position, speaker, text, translation_fa, start_ms, end_ms)
-			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7)`,
-			id, i, l.Speaker, l.Text, l.TranslationFa, l.StartMs, l.EndMs); err != nil {
+			INSERT INTO video_clip_lines (
+				clip_id, position, speaker, text, translation_fa, start_ms, end_ms,
+				is_checkpoint, target_phrase, target_pattern, phrase_meaning_fa, confidence, exercises
+			) VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+			id, i, l.Speaker, l.Text, l.TranslationFa, l.StartMs, l.EndMs,
+			l.IsCheckpoint, l.TargetPhrase, l.TargetPattern, l.PhraseMeaningFA, l.Confidence, exRaw); err != nil {
 			return "", richerror.New(op).WithErr(err).WithMessage("خطا در ذخیره‌ی دیالوگ‌ها")
 		}
 	}
@@ -244,4 +304,98 @@ func (r DB) InsertAttempt(ctx context.Context, userID, clipID, speaker string, s
 		return richerror.New(op).WithErr(err).WithMessage("خطا در ثبت تلاش")
 	}
 	return nil
+}
+
+func (r DB) FindDoneJobByVideoURL(ctx context.Context, videoURL string) (*AnalysisJob, error) {
+	const op = "postgresvideoclip.FindDoneJobByVideoURL"
+	row := r.conn.QueryRow(ctx, `
+		SELECT id::text, COALESCE(clip_id::text, ''), video_url, status, progress_pct, stage,
+			raw_transcript, ai_suggestions, error_message, created_at::text, updated_at::text
+		FROM video_clip_analysis_jobs
+		WHERE video_url = $1 AND status = 'done'
+		ORDER BY created_at DESC LIMIT 1`, videoURL)
+	job, err := scanAnalysisJob(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, richerror.New(op).WithErr(err)
+	}
+	return job, nil
+}
+
+func (r DB) CreateAnalysisJob(ctx context.Context, clipID, videoURL string) (AnalysisJob, error) {
+	const op = "postgresvideoclip.CreateAnalysisJob"
+	row := r.conn.QueryRow(ctx, `
+		INSERT INTO video_clip_analysis_jobs (clip_id, video_url, status, progress_pct, stage)
+		VALUES (NULLIF($1, '')::uuid, $2, 'pending', 5, 'queued')
+		RETURNING id::text, COALESCE(clip_id::text, ''), video_url, status, progress_pct, stage,
+			raw_transcript, ai_suggestions, error_message, created_at::text, updated_at::text`,
+		clipID, videoURL)
+	job, err := scanAnalysisJob(row)
+	if err != nil {
+		return AnalysisJob{}, richerror.New(op).WithErr(err)
+	}
+	return *job, nil
+}
+
+func (r DB) GetAnalysisJob(ctx context.Context, jobID string) (AnalysisJob, error) {
+	const op = "postgresvideoclip.GetAnalysisJob"
+	row := r.conn.QueryRow(ctx, `
+		SELECT id::text, COALESCE(clip_id::text, ''), video_url, status, progress_pct, stage,
+			raw_transcript, ai_suggestions, error_message, created_at::text, updated_at::text
+		FROM video_clip_analysis_jobs
+		WHERE id = $1::uuid`, jobID)
+	job, err := scanAnalysisJob(row)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AnalysisJob{}, richerror.New(op).WithKind(richerror.KindNotFound).WithMessage("job تحلیل پیدا نشد")
+	}
+	if err != nil {
+		return AnalysisJob{}, richerror.New(op).WithErr(err)
+	}
+	return *job, nil
+}
+
+func (r DB) UpdateAnalysisJob(ctx context.Context, job AnalysisJob) error {
+	const op = "postgresvideoclip.UpdateAnalysisJob"
+	rawTr, _ := json.Marshal(job.RawTranscript)
+	if len(rawTr) == 0 || string(rawTr) == "null" {
+		rawTr = []byte("[]")
+	}
+	aiSug, _ := json.Marshal(job.AISuggestions)
+	if len(aiSug) == 0 || string(aiSug) == "null" {
+		aiSug = []byte("{}")
+	}
+	_, err := r.conn.Exec(ctx, `
+		UPDATE video_clip_analysis_jobs
+		SET status = $2, progress_pct = $3, stage = $4, raw_transcript = $5,
+			ai_suggestions = $6, error_message = $7, updated_at = NOW()
+		WHERE id = $1::uuid`,
+		job.ID, job.Status, job.ProgressPct, job.Stage, rawTr, aiSug, job.ErrorMessage)
+	if err != nil {
+		return richerror.New(op).WithErr(err)
+	}
+	return nil
+}
+
+func scanAnalysisJob(row pgx.Row) (*AnalysisJob, error) {
+	var j AnalysisJob
+	var rawTr, aiSug []byte
+	if err := row.Scan(
+		&j.ID, &j.ClipID, &j.VideoURL, &j.Status, &j.ProgressPct, &j.Stage,
+		&rawTr, &aiSug, &j.ErrorMessage, &j.CreatedAt, &j.UpdatedAt,
+	); err != nil {
+		return nil, err
+	}
+	j.RawTranscript = []RawTranscriptSegment{}
+	if len(rawTr) > 0 {
+		_ = json.Unmarshal(rawTr, &j.RawTranscript)
+	}
+	if len(aiSug) > 2 {
+		var sug AISuggestedClipContent
+		if err := json.Unmarshal(aiSug, &sug); err == nil && len(sug.Lines) > 0 {
+			j.AISuggestions = &sug
+		}
+	}
+	return &j, nil
 }

@@ -32,6 +32,7 @@ import { ensureMicPermission } from '../../services/micPermission';
 import { absUrl } from '../../api/config';
 import { evaluateRecording, type EvaluationResult } from '../../api/shadowing';
 import { getVideoClip, recordVideoClipAttempt, type VideoClip, type VideoClipLine } from '../../api/videoClips';
+import { CheckpointPracticeModal } from './CheckpointPracticeModal';
 import { track } from '../../services/analytics';
 
 type Step = 'watch' | 'quiz' | 'pick' | 'perform' | 'scoring' | 'result';
@@ -107,6 +108,8 @@ export const VideoClipScreen: React.FC = () => {
   const [subtitleMode, setSubtitleMode] = useState<SubtitleMode>('en');
   /** پخش جمله‌ی اصلی در صفحه‌ی نتیجه: در این لحظه می‌ایستد. */
   const stopAtMsRef = useRef<number | null>(null);
+  const [activeCheckpoint, setActiveCheckpoint] = useState<VideoClipLine | null>(null);
+  const completedCheckpointsRef = useRef<Set<number>>(new Set());
 
   // ---- سؤال‌های فهم ----
   const [qIndex, setQIndex] = useState(0);
@@ -267,6 +270,20 @@ export const VideoClipScreen: React.FC = () => {
       stopAtMsRef.current = null;
       setPaused(true);
       return;
+    }
+    if (step === 'watch' && !paused && !activeCheckpoint) {
+      const cp = lines.find(
+        (l) =>
+          l.is_checkpoint &&
+          !completedCheckpointsRef.current.has(l.position) &&
+          ms >= l.end_ms
+      );
+      if (cp) {
+        completedCheckpointsRef.current.add(cp.position);
+        setPaused(true);
+        setActiveCheckpoint(cp);
+        return;
+      }
     }
     if (step !== 'perform') return;
 
@@ -1202,6 +1219,15 @@ export const VideoClipScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         )}
+      <CheckpointPracticeModal
+        visible={!!activeCheckpoint}
+        clipId={clip?.id || ''}
+        line={activeCheckpoint}
+        onResumeVideo={() => {
+          setActiveCheckpoint(null);
+          setPaused(false);
+        }}
+      />
     </View>
   );
 };

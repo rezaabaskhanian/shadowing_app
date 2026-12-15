@@ -35,6 +35,10 @@ type repository interface {
 	Save(ctx context.Context, c postgresvideoclip.Clip) (string, error)
 	Delete(ctx context.Context, id string) error
 	InsertAttempt(ctx context.Context, userID, clipID, speaker string, score int) error
+	FindDoneJobByVideoURL(ctx context.Context, videoURL string) (*postgresvideoclip.AnalysisJob, error)
+	CreateAnalysisJob(ctx context.Context, clipID, videoURL string) (postgresvideoclip.AnalysisJob, error)
+	GetAnalysisJob(ctx context.Context, jobID string) (postgresvideoclip.AnalysisJob, error)
+	UpdateAnalysisJob(ctx context.Context, job postgresvideoclip.AnalysisJob) error
 }
 
 // segmentTranscriber همان GroqClient — رونویسیِ تکه‌تکه با زمان‌بندی.
@@ -47,6 +51,8 @@ type Clip = postgresvideoclip.Clip
 type UserClip = postgresvideoclip.UserClip
 type Line = postgresvideoclip.Line
 type Question = postgresvideoclip.Question
+type CheckpointExercise = postgresvideoclip.CheckpointExercise
+type AnalysisJob = postgresvideoclip.AnalysisJob
 
 // settingsStore همان settingsservice — برای سوئیچِ سراسریِ «پنهان کردن کلیپ‌های فیلم».
 type settingsStore interface {
@@ -62,15 +68,21 @@ const KeyHideMovieClips = "VIDEO_CLIPS_HIDE_MOVIE"
 const DefaultMutePaddingMs = 250
 
 type Service struct {
-	repo     repository
-	ai       aiservice.Service
-	store    filestore.Store
-	groq     segmentTranscriber
-	settings settingsStore
+	repo        repository
+	ai          aiservice.Service
+	store       filestore.Store
+	groq        segmentTranscriber
+	settings    settingsStore
+	transcriber speecheval.Transcriber
 }
 
 func New(repo repository, ai aiservice.Service, store filestore.Store, groq segmentTranscriber, settings settingsStore) *Service {
 	return &Service{repo: repo, ai: ai, store: store, groq: groq, settings: settings}
+}
+
+func (s *Service) WithTranscriber(t speecheval.Transcriber) *Service {
+	s.transcriber = t
+	return s
 }
 
 func (s *Service) movieClipsHidden() bool {
@@ -305,6 +317,245 @@ func (s *Service) AdminDelete(ctx context.Context, id string) error {
 
 // maxDetectSeconds بیشتر از این از صدای کلیپ برای تشخیص دیالوگ فرستاده نمی‌شود.
 const maxDetectSeconds = 300
+
+// AdminStartAnalyze یک Job پس‌زمینه برای تحلیل کامل ویدیو (Whisper + AI + Checkpointهای ۳ سطحی)
+// می‌سازد. اگر همین ویدیو قبلاً با موفقیت تحلیل شده باشد (و force=false)، نتیجه‌ی کش برمی‌گردد.
+func (s *Service) AdminStartAnalyze(ctx context.Context, clipID, videoURL, title, descriptionFa, level string, force bool) (AnalysisJob, error) {
+	const op = "videoclip.AdminStartAnalyze"
+	videoURL = strings.TrimSpace(videoURL)
+	if videoURL == "" {
+		return AnalysisJob{}, richerror.New(op).WithKind(richerror.KindInvalid).WithMessage("آدرس ویدیو الزامی است")
+	}
+	if !force {
+		if existing, err := s.repo.FindDoneJobByVideoURL(ctx, videoURL); err == nil && existing != nil {
+			return *existing, nil
+		}
+	}
+	if s.groq == nil || !s.groq.Enabled() {
+		return AnalysisJob{}, richerror.New(op).WithKind(richerror.KindInvalid).WithMessage("کلید Groq (GROQ_API_KEY) برای استخراج زمان‌بندی دیالوگ‌ها تنظیم نشده است")
+	}
+
+	job, err := s.repo.CreateAnalysisJob(ctx, clipID, videoURL)
+	if err != nil {
+		return AnalysisJob{}, err
+	}
+
+	go s.runAnalysisJob(job, strings.TrimSpace(title), strings.TrimSpace(descriptionFa), strings.TrimSpace(level))
+	return job, nil
+}
+
+func (s *Service) AdminGetAnalyzeJob(ctx context.Context, jobID string) (AnalysisJob, error) {
+	const op = "videoclip.AdminGetAnalyzeJob"
+	if err := parseID(op, jobID); err != nil {
+		return AnalysisJob{}, err
+	}
+	return s.repo.GetAnalysisJob(ctx, jobID)
+}
+
+func (s *Service) runAnalysisJob(job AnalysisJob, title, descriptionFa, level string) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	fail := func(msg string) {
+		job.Status = "failed"
+		job.ErrorMessage = msg
+		_ = s.repo.UpdateAnalysisJob(ctx, job)
+	}
+
+	job.Status = "processing"
+	job.ProgressPct = 20
+	job.Stage = "extracting_audio"
+	_ = s.repo.UpdateAnalysisJob(ctx, job)
+
+	videoPath, cleanup, err := s.localVideo(ctx, job.VideoURL)
+	if err != nil {
+		fail("فایل ویدیو در دسترس نیست")
+		return
+	}
+	defer cleanup()
+
+	wavPath, err := audio.ToWAV16kMonoMax(ctx, videoPath, maxDetectSeconds)
+	if err != nil {
+		fail("جدا کردن صدای ویدیو ناموفق بود")
+		return
+	}
+	defer os.Remove(wavPath)
+
+	job.ProgressPct = 45
+	job.Stage = "transcribing"
+	_ = s.repo.UpdateAnalysisJob(ctx, job)
+
+	segs, err := s.groq.TranscribeSegments(ctx, wavPath)
+	if err != nil || len(segs) == 0 {
+		fail("تشخیص گفتار ویدیو با Whisper ناموفق بود")
+		return
+	}
+
+	rawSegs := make([]postgresvideoclip.RawTranscriptSegment, 0, len(segs))
+	aiInputs := make([]aiservice.VideoSegmentInput, 0, len(segs))
+	for i, sg := range segs {
+		start, end := int(sg.Start*1000), int(sg.End*1000)
+		if end <= start {
+			end = start + 500
+		}
+		rawSegs = append(rawSegs, postgresvideoclip.RawTranscriptSegment{
+			StartMs: start,
+			EndMs:   end,
+			Text:    sg.Text,
+			Conf:    0.9,
+		})
+		aiInputs = append(aiInputs, aiservice.VideoSegmentInput{
+			Index:   i,
+			StartMs: start,
+			EndMs:   end,
+			Text:    sg.Text,
+		})
+	}
+	job.RawTranscript = rawSegs
+	job.ProgressPct = 70
+	job.Stage = "analyzing_ai"
+	_ = s.repo.UpdateAnalysisJob(ctx, job)
+
+	if level == "" {
+		level = "beginner"
+	}
+	analysis, err := s.ai.AnalyzeVideoLesson(ctx, title, descriptionFa, level, aiInputs)
+	if err != nil {
+		fail("تحلیل آموزشی و پیشنهاد Checkpoint با AI ناموفق بود: " + err.Error())
+		return
+	}
+
+	byIdx := make(map[int]aiservice.VideoAnalyzedLine, len(analysis.Lines))
+	for _, al := range analysis.Lines {
+		byIdx[al.Index] = al
+	}
+
+	outLines := make([]Line, 0, len(rawSegs))
+	for i, raw := range rawSegs {
+		l := Line{
+			Position: i,
+			Text:     raw.Text,
+			StartMs:  raw.StartMs,
+			EndMs:    raw.EndMs,
+		}
+		if al, ok := byIdx[i]; ok {
+			l.Speaker = strings.TrimSpace(al.Speaker)
+			l.TranslationFa = strings.TrimSpace(al.TranslationFA)
+			l.Confidence = al.Confidence
+			l.IsCheckpoint = al.IsCheckpoint
+			l.TargetPhrase = strings.TrimSpace(al.TargetPhrase)
+			l.TargetPattern = strings.TrimSpace(al.TargetPattern)
+			l.PhraseMeaningFA = strings.TrimSpace(al.PhraseMeaningFA)
+			for _, ex := range al.Exercises {
+				l.Exercises = append(l.Exercises, CheckpointExercise{
+					Level:                ex.Level,
+					Type:                 ex.Type,
+					PromptFA:             ex.PromptFA,
+					PromptEN:             ex.PromptEN,
+					Options:              ex.Options,
+					AnswerIndex:          ex.AnswerIndex,
+					BlankSentence:        ex.BlankSentence,
+					ExpectedAnswer:       ex.ExpectedAnswer,
+					AcceptableVariations: ex.AcceptableVariations,
+				})
+			}
+		}
+		outLines = append(outLines, l)
+	}
+
+	outQs := make([]Question, 0, len(analysis.Questions))
+	for _, q := range analysis.Questions {
+		outQs = append(outQs, Question{
+			QuestionFa:  q.QuestionFa,
+			Options:     q.Options,
+			AnswerIndex: q.AnswerIndex,
+		})
+	}
+
+	job.AISuggestions = &postgresvideoclip.AISuggestedClipContent{
+		Lines:     outLines,
+		Questions: outQs,
+	}
+	job.Status = "done"
+	job.ProgressPct = 100
+	job.Stage = "ready"
+	_ = s.repo.UpdateAnalysisJob(ctx, job)
+}
+
+type CheckpointCheckResult struct {
+	Transcript       string `json:"transcript"`
+	ContentCorrect   bool   `json:"content_correct"`
+	TargetPhraseUsed bool   `json:"target_phrase_used"`
+	FeedbackFA       string `json:"feedback_fa"`
+}
+
+func (s *Service) CheckCheckpointVoice(ctx context.Context, clipID string, linePosition int, localAudioPath, textInput string) (CheckpointCheckResult, error) {
+	const op = "videoclip.CheckCheckpointVoice"
+	if localAudioPath != "" {
+		defer os.Remove(localAudioPath)
+	}
+	if err := parseID(op, clipID); err != nil {
+		return CheckpointCheckResult{}, err
+	}
+	clip, err := s.repo.Get(ctx, clipID)
+	if err != nil {
+		return CheckpointCheckResult{}, err
+	}
+	var targetLine *Line
+	for i := range clip.Lines {
+		if clip.Lines[i].Position == linePosition || i == linePosition {
+			targetLine = &clip.Lines[i]
+			break
+		}
+	}
+	if targetLine == nil {
+		return CheckpointCheckResult{}, richerror.New(op).WithKind(richerror.KindNotFound).WithMessage("خط دیالوگ پیدا نشد")
+	}
+
+	transcript := strings.TrimSpace(textInput)
+	if localAudioPath != "" {
+		if s.transcriber == nil {
+			return CheckpointCheckResult{}, richerror.New(op).WithMessage("سرویس تشخیص گفتار در دسترس نیست")
+		}
+		tr, terr := s.transcriber.TranscribeOnly(ctx, localAudioPath)
+		if terr != nil || strings.TrimSpace(tr) == "" {
+			return CheckpointCheckResult{
+				Transcript:       "",
+				ContentCorrect:   false,
+				TargetPhraseUsed: false,
+				FeedbackFA:       "صدایت واضح شنیده نشد؛ لطفاً یک بار دیگر بگو.",
+			}, nil
+		}
+		transcript = strings.TrimSpace(tr)
+	}
+	if transcript == "" {
+		return CheckpointCheckResult{}, richerror.New(op).WithKind(richerror.KindInvalid).WithMessage("متن یا صدا الزامی است")
+	}
+
+	var acceptable []string
+	for _, ex := range targetLine.Exercises {
+		if ex.Type == "voice_response" {
+			acceptable = append(acceptable, ex.AcceptableVariations...)
+			if ex.ExpectedAnswer != "" {
+				acceptable = append(acceptable, ex.ExpectedAnswer)
+			}
+		}
+	}
+	if len(acceptable) == 0 {
+		acceptable = append(acceptable, targetLine.Text)
+	}
+
+	eval, err := s.ai.EvaluateVideoCheckpointVoice(ctx, targetLine.TargetPhrase, targetLine.TargetPattern, acceptable, transcript)
+	if err != nil {
+		return CheckpointCheckResult{}, richerror.New(op).WithErr(err)
+	}
+	return CheckpointCheckResult{
+		Transcript:       transcript,
+		ContentCorrect:   eval.ContentCorrect,
+		TargetPhraseUsed: eval.TargetPhraseUsed,
+		FeedbackFA:       eval.FeedbackFA,
+	}, nil
+}
 
 // AdminDetectLines صدای ویدیوی آپلودشده را جدا و با Groq تکه‌تکه (با زمان‌بندی)
 // رونویسی می‌کند تا ادمین مجبور نباشد شروع/پایان هر دیالوگ را دستی بزند.
