@@ -285,6 +285,27 @@ export const SceneScreen = () => {
   const registerSpeakHandlers = useCallback((h: LessonAudioHandlers | null) => {
     speakAudioHandlersRef.current = h;
   }, []);
+  const handleSpeakPlayRemoteAudio = useCallback((uri: string) => {
+    setSpeakAudioUri(uri);
+    setSpeakCmd('play_original');
+    setSpeakNonce((n) => n + 1);
+  }, []);
+  const handleSpeakFallbackTTS = useCallback((txt: string) => {
+    if (SystemTts && typeof SystemTts.stop === 'function') {
+      SystemTts.stop().catch(() => {});
+    }
+    if (SystemTts && typeof SystemTts.speak === 'function') {
+      SystemTts.speak(txt).catch(() => {});
+    }
+  }, []);
+  const handleSpeakStartRecord = useCallback(() => {
+    setSpeakCmd('start_record');
+    setSpeakNonce((n) => n + 1);
+  }, []);
+  const handleSpeakStopRecord = useCallback(() => {
+    setSpeakCmd('stop_record');
+    setSpeakNonce((n) => n + 1);
+  }, []);
   const [jumpInAudioUri, setJumpInAudioUri] = useState<string | null>(null);
   const [jumpInCmd, setJumpInCmd] = useState<'none' | 'start_record' | 'stop_record' | 'play_original'>('none');
   const [jumpInNonce, setJumpInNonce] = useState(0);
@@ -1377,27 +1398,10 @@ export const SceneScreen = () => {
             dispatch({ type: 'START_SHADOWING', items: dialogueItems });
           }}
           onOpenPaywall={() => navigation.navigate('Paywall')}
-          onPlayRemoteAudio={(uri) => {
-            setSpeakAudioUri(uri);
-            setSpeakCmd('play_original');
-            setSpeakNonce((n) => n + 1);
-          }}
-          onSpeakFallbackTTS={(txt) => {
-            if (SystemTts && typeof SystemTts.stop === 'function') {
-              SystemTts.stop().catch(() => {});
-            }
-            if (SystemTts && typeof SystemTts.speak === 'function') {
-              SystemTts.speak(txt).catch(() => {});
-            }
-          }}
-          onStartRecord={() => {
-            setSpeakCmd('start_record');
-            setSpeakNonce((n) => n + 1);
-          }}
-          onStopRecord={() => {
-            setSpeakCmd('stop_record');
-            setSpeakNonce((n) => n + 1);
-          }}
+          onPlayRemoteAudio={handleSpeakPlayRemoteAudio}
+          onSpeakFallbackTTS={handleSpeakFallbackTTS}
+          onStartRecord={handleSpeakStartRecord}
+          onStopRecord={handleSpeakStopRecord}
           registerAudioHandlers={registerSpeakHandlers}
           rtl={language === 'fa'}
         />
