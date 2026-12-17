@@ -159,10 +159,12 @@ type SetLevelRequest struct {
 // داده می‌شود؛ Stage=2 فقط اگر کاربر در لایه‌ی ۳ دست‌کم ۷۰٪ را بداند. Band
 // کلمه‌های ساختگی صفر است.
 type VocabItemDTO struct {
-	ID    string `json:"id"`
-	Word  string `json:"word"`
-	Band  int    `json:"band"`
-	Stage int    `json:"stage"`
+	ID           string   `json:"id"`
+	Word         string   `json:"word"`
+	Band         int      `json:"band"`
+	Stage        int      `json:"stage"`
+	Options      []string `json:"options,omitempty"`
+	CorrectIndex int      `json:"correct_index,omitempty"`
 }
 
 // ListenItemDTO یک جمله‌ی بخش شنیدن. متن جمله ارسال نمی‌شود. گزینه‌ی درست

@@ -104,12 +104,15 @@ export const SceneScreen = () => {
   const toast = useToast();
   const {
     repeatsPerStep,
+    setRepeatsPerStep,
     textDisplayMode,
     setTextDisplayMode,
     flowMode,
     setFlowMode,
     showProsodyGuide,
     setShowProsodyGuide,
+    progressiveShadowing,
+    setProgressiveShadowing,
   } = usePracticeSettings();
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
 
@@ -2003,6 +2006,10 @@ export const SceneScreen = () => {
         onChangeFlowMode={setFlowMode}
         textDisplayMode={textDisplayMode}
         onChangeTextDisplayMode={setTextDisplayMode}
+        repeatsPerStep={repeatsPerStep}
+        onChangeRepeatsPerStep={setRepeatsPerStep}
+        progressiveShadowing={progressiveShadowing}
+        onToggleProgressiveShadowing={setProgressiveShadowing}
         showProsodyGuide={showProsodyGuide}
         onToggleProsodyGuide={setShowProsodyGuide}
         onOpenGuide={handleOpenGuide}

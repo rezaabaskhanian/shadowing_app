@@ -182,7 +182,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   onNextLine,
   hasNextLine = false,
   onOpenGuide,
-  onOpenSettings: _onOpenSettings,
+  onOpenSettings,
   onSpeakChunk,
 }) => {
   const rtl = language === 'fa';
@@ -199,6 +199,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         onChangeFlowMode={onChangeFlowMode}
         smartPhase={smartPhase}
         onOpenGuide={onOpenGuide}
+        onOpenSettings={onOpenSettings}
         t={t}
       />
 

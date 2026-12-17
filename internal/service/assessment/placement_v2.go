@@ -63,7 +63,14 @@ func (s *Service) GetTestV2(ctx context.Context) (*dto.GetTestV2Response, error)
 			if it.Band >= 4 {
 				stage = 2
 			}
-			resp.Vocab = append(resp.Vocab, dto.VocabItemDTO{ID: it.ID.String(), Word: it.PromptText, Band: it.Band, Stage: stage})
+			resp.Vocab = append(resp.Vocab, dto.VocabItemDTO{
+				ID:           it.ID.String(),
+				Word:         it.PromptText,
+				Band:         it.Band,
+				Stage:        stage,
+				Options:      it.Options,
+				CorrectIndex: it.CorrectIndex,
+			})
 		case assessment.KindListenChoice:
 			if perLevel[it.CEFR] >= listenItemsPerLevel {
 				continue

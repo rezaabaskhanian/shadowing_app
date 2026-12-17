@@ -263,8 +263,14 @@ export const ActiveRecallScreen: React.FC = () => {
         (d) => d.dialogue && d.translation
       );
       if (items.length > 0) {
-        // کل دیالوگ‌های صحنه در مرور فعال می‌آیند تا کاربر کل مکالمه را تمرین کند
-        const questions = items;
+        // ۵ تا ۶ دیالوگ کلیدی از صحنه انتخاب می‌شوند تا تمرین ۵ ثانیه‌ای خسته‌کننده نشود
+        const maxSceneItems = 6;
+        const questions =
+          items.length <= maxSceneItems
+            ? items
+            : Array.from({ length: maxSceneItems }, (_, idx) =>
+                items[Math.min(items.length - 1, Math.floor((idx * items.length) / maxSceneItems))]
+              );
 
         // از سطح B1 به بالا به‌صورت پیش‌فرض سوالات انگلیسی پرسیده شوند
         const lvl = (full.level || '').toLowerCase();
@@ -356,9 +362,14 @@ export const ActiveRecallScreen: React.FC = () => {
 
   // افشای پاسخ و پخش صدای نیتیو
   const revealAnswer = useCallback(() => {
+    if (userRecording) {
+      setActionCommand('stop_record');
+      setActionNonce((n) => n + 1);
+      setUserRecording(false);
+    }
     setPhase('reveal');
     playCurrentItemAudio(dialogueList[currentIndex]);
-  }, [dialogueList, currentIndex, playCurrentItemAudio]);
+  }, [dialogueList, currentIndex, playCurrentItemAudio, userRecording]);
 
   // تایمر ۵ ثانیه‌ای تفکر (Thinking Window)
   // تا وقتی مودال راهنما باز است یا کاربر در حال ضبط پاسخ است مکث می‌ماند
@@ -972,7 +983,9 @@ export const ActiveRecallScreen: React.FC = () => {
               {/* حالت فارسی به انگلیسی: مفهوم و پیامی که باید به انگلیسی بازتولید شود */}
               <View style={styles.targetConceptBox}>
                 <Text style={styles.targetConceptLabel}>
-                  {rtl ? '🎯 مفهوم و پاسخی که باید به انگلیسی بگویید:' : '🎯 Target English statement to produce:'}
+                  {selectedScenario?.title
+                    ? (rtl ? `🎯 صحنه «${selectedScenario.title}» — به انگلیسی بگو:` : `🎯 Scene "${selectedScenario.title}" — Say in English:`)
+                    : (rtl ? '🎯 مفهوم و پاسخی که باید به انگلیسی بگویید:' : '🎯 Target English statement to produce:')}
                 </Text>
                 <Text style={[styles.persianPromptText, tr]}>
                   «{currentDialogue?.translation}»

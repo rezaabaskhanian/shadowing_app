@@ -8,6 +8,7 @@ import { COLORS, hexToRgba } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 import { useLanguage } from '../../data/i18n';
+import { getLevelRoadmap } from '../../data/levelRoadmap';
 import { useScenes } from '../../data/ScenesContext';
 import { LEVEL_LABEL_KEY, LEVEL_BADGE_STYLE } from '../../components/SceneListCard';
 import type { Scenario } from '../../data/scenarios';
@@ -409,6 +410,29 @@ export const CurriculumMapScreen = () => {
               );
             })}
           </View>
+
+          {/* کارت شفاف مسیر و دستاورد سطح انتخاب‌شده */}
+          {(() => {
+            const info = getLevelRoadmap(currentLevel);
+            return (
+              <View style={styles.levelRoadmapCard}>
+                <View style={[styles.levelRoadmapHeader, rtl && styles.rowReverse]}>
+                  <Text style={styles.levelRoadmapTitle}>
+                    {rtl ? `مسیر سطح ${info.titleFa} (${info.cefr})` : `${info.titleEn} Roadmap (${info.cefr})`}
+                  </Text>
+                </View>
+                <Text style={[styles.levelRoadmapLine, rtl && styles.textRight]}>
+                  {rtl ? `• شروع: ${info.startFa}` : `• Start: ${info.startEn}`}
+                </Text>
+                <Text style={[styles.levelRoadmapLine, rtl && styles.textRight]}>
+                  {rtl ? `• یادگیری: ${info.learnFa}` : `• Learn: ${info.learnEn}`}
+                </Text>
+                <Text style={[styles.levelRoadmapOutcome, rtl && styles.textRight]}>
+                  {rtl ? `🎯 ${info.outcomeFa}` : `🎯 ${info.outcomeEn}`}
+                </Text>
+              </View>
+            );
+          })()}
 
           {/* بنر چالش ۲۸ روزه تمرین مکالمه */}
           <TouchableOpacity
@@ -1095,6 +1119,39 @@ const styles = StyleSheet.create({
   levelTabTextActive: {
     fontFamily: FONT_FAMILY.bold,
     color: '#FF4D15',
+  },
+  levelRoadmapCard: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: '#FFFDF9',
+    borderWidth: 1,
+    borderColor: '#ECE5DC',
+    gap: 4,
+  },
+  levelRoadmapHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  levelRoadmapTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 13.5,
+    color: '#181615',
+  },
+  levelRoadmapLine: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12,
+    color: '#57534E',
+    lineHeight: 18,
+  },
+  levelRoadmapOutcome: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 12,
+    color: '#FF4D15',
+    lineHeight: 18,
+    marginTop: 2,
   },
   myLevelDot: {
     width: 6,

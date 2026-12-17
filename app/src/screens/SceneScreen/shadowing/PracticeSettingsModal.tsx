@@ -5,7 +5,7 @@ import { BookOpen, ChevronLeft, Flame, HelpCircle, Layers, MessageCircle, Music,
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { SHADOWS } from '../../../theme/elevation';
-import type { PracticeFlowMode, TextDisplayMode } from '../../../data/PracticeSettingsContext';
+import { REPEAT_OPTIONS, type PracticeFlowMode, type RepeatsPerStep, type TextDisplayMode } from '../../../data/PracticeSettingsContext';
 
 interface PracticeSettingsModalProps {
   visible: boolean;
@@ -15,6 +15,10 @@ interface PracticeSettingsModalProps {
   onChangeFlowMode: (mode: PracticeFlowMode) => void;
   textDisplayMode: TextDisplayMode;
   onChangeTextDisplayMode: (mode: TextDisplayMode) => void;
+  repeatsPerStep: RepeatsPerStep;
+  onChangeRepeatsPerStep: (val: RepeatsPerStep) => void;
+  progressiveShadowing: boolean;
+  onToggleProgressiveShadowing: (val: boolean) => void;
   showProsodyGuide: boolean;
   onToggleProsodyGuide: (val: boolean) => void;
   onOpenGuide?: () => void;
@@ -34,6 +38,10 @@ export const PracticeSettingsModal: React.FC<PracticeSettingsModalProps> = ({
   onChangeFlowMode,
   textDisplayMode,
   onChangeTextDisplayMode,
+  repeatsPerStep,
+  onChangeRepeatsPerStep,
+  progressiveShadowing,
+  onToggleProgressiveShadowing,
   showProsodyGuide,
   onToggleProsodyGuide,
   onOpenGuide,
@@ -108,8 +116,52 @@ export const PracticeSettingsModal: React.FC<PracticeSettingsModalProps> = ({
             </TouchableOpacity>
           </View>
 
+          {/* تعداد تکرار هر مرحله */}
+          <Text style={[styles.sectionLabel, tr]}>
+            {rtl ? 'تعداد تکرار هر مرحله' : 'Repetitions per Stage'}
+          </Text>
+          <View style={[styles.segmentRow, row]}>
+            {REPEAT_OPTIONS.map((opt) => {
+              const active = repeatsPerStep === opt;
+              const label = opt === 0 ? (rtl ? 'بی‌نهایت' : 'Loop') : (rtl ? `${opt} بار` : `${opt}x`);
+              return (
+                <TouchableOpacity
+                  key={opt}
+                  style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                  onPress={() => onChangeRepeatsPerStep(opt)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
           {/* کارت یکپارچه تنظیمات و میان‌برها */}
           <View style={styles.groupedCard}>
+            {/* شادویینگ پلکانی ۳ ← ۵ ← کامل */}
+            <View style={[styles.switchRow, row]}>
+              <View style={[styles.switchLabelWrap, row]}>
+                <View style={[styles.iconBox, { backgroundColor: '#ECFDF5' }]}>
+                  <Layers size={16} color="#059669" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.switchTitle, tr]}>
+                    {rtl ? 'شادویینگ پلکانی (۳ ← ۵ ← کامل)' : 'Progressive Chunking'}
+                  </Text>
+                  <Text style={[styles.switchSub, tr]}>
+                    {rtl ? 'شکستن جمله‌های طولانی به مراحل ساده' : 'Break long sentences into 3→5→full steps'}
+                  </Text>
+                </View>
+              </View>
+              <Switch
+                value={progressiveShadowing}
+                onValueChange={onToggleProgressiveShadowing}
+                trackColor={{ false: '#E8E3DC', true: '#A7F3D0' }}
+                thumbColor={progressiveShadowing ? '#059669' : '#FFFFFF'}
+              />
+            </View>
+            <View style={styles.rowDivider} />
             {/* راهنمای ریتم و لحن */}
             <View style={[styles.switchRow, row]}>
               <View style={[styles.switchLabelWrap, row]}>

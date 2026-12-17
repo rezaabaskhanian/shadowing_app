@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Flag, Flame, Mic, RotateCcw, SlidersHorizontal, Sparkles, Volume2, X } from 'lucide-react-native';
+import { Flag, Flame, Mic, RotateCcw, Sparkles, Volume2, X } from 'lucide-react-native';
 
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
@@ -169,7 +169,7 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
   rtl = true,
   isShadowingMode = false,
   onFinishAndReport,
-  onOpenSettings,
+  onOpenSettings: _onOpenSettings,
   hotspotProgressLabel,
   speakerBadgeLabel,
 }) => {
@@ -401,20 +401,11 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
         )}
       </Animated.View>
 
-      {/* Overlay Header: in shadowing mode show Settings + Finish & Report (left) & Close X (right) */}
+      {/* Overlay Header: in shadowing mode show Finish & Report (left, hidden while speech bubble is open) & Close X (right); Settings lives in StepTabs below */}
       <View style={[styles.imageHeaderOverlay, { top: insetsTop + 8 }]}>
         {isShadowingMode ? (
           <View style={styles.heroLeftActions}>
-            {onOpenSettings && (
-              <TouchableOpacity
-                activeOpacity={0.85}
-                style={styles.darkCircleBtn}
-                onPress={onOpenSettings}
-              >
-                <SlidersHorizontal size={16} color="#FFFFFF" />
-              </TouchableOpacity>
-            )}
-            {onFinishAndReport && (
+            {onFinishAndReport && !bubbleVisible && (
               <TouchableOpacity
                 activeOpacity={0.85}
                 style={styles.finishReportPill}

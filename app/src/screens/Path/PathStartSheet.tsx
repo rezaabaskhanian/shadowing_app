@@ -5,6 +5,7 @@ import { ChevronLeft, ListChecks, Mic, Play, Sprout } from 'lucide-react-native'
 import { COLORS, SPACING, BORDER_RADIUS } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { useLanguage } from '../../data/i18n';
+import { getLevelRoadmap } from '../../data/levelRoadmap';
 import type { MyLevel, SceneLevel } from '../../api/assessment';
 
 const LEVELS: { id: SceneLevel; labelKey: string }[] = [
@@ -39,7 +40,8 @@ export const PathStartSheet: React.FC<PathStartSheetProps> = ({
   onTakeTest,
   onStart,
 }) => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const rtl = language === 'fa';
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -76,12 +78,25 @@ export const PathStartSheet: React.FC<PathStartSheetProps> = ({
             <ActivityIndicator color={COLORS.primary} style={{ marginVertical: SPACING.l }} />
           ) : picking ? (
             <View style={styles.list}>
-              {available.map((l) => (
-                <TouchableOpacity key={l.id} style={styles.levelRow} onPress={() => start(l.id, true)}>
-                  <Text style={styles.levelText}>{t(l.labelKey)}</Text>
-                  <ChevronLeft size={18} color={COLORS.muted} />
-                </TouchableOpacity>
-              ))}
+              {available.map((l) => {
+                const info = getLevelRoadmap(l.id);
+                return (
+                  <TouchableOpacity key={l.id} style={styles.levelRow} onPress={() => start(l.id, true)}>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={styles.levelText}>
+                        {t(l.labelKey)} ({info.cefr})
+                      </Text>
+                      <Text style={styles.levelMeta}>
+                        {rtl ? info.learnFa : info.learnEn}
+                      </Text>
+                      <Text style={styles.levelOutcome}>
+                        {rtl ? info.outcomeFa : info.outcomeEn}
+                      </Text>
+                    </View>
+                    <ChevronLeft size={18} color={COLORS.muted} />
+                  </TouchableOpacity>
+                );
+              })}
               <TouchableOpacity onPress={() => setPicking(false)}>
                 <Text style={styles.back}>{t('pathStartBack')}</Text>
               </TouchableOpacity>
@@ -188,5 +203,7 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surfaceHigh,
   },
   levelText: { ...TEXT_STYLES.bodyLg, color: COLORS.text, fontFamily: FONT_FAMILY.semiBold },
+  levelMeta: { fontFamily: FONT_FAMILY.regular, fontSize: 11.5, color: COLORS.textSecondary, lineHeight: 17 },
+  levelOutcome: { fontFamily: FONT_FAMILY.medium, fontSize: 11.5, color: COLORS.primary, lineHeight: 17 },
   back: { ...TEXT_STYLES.bodyMd, color: COLORS.primary, textAlign: 'center', marginTop: SPACING.xs },
 });

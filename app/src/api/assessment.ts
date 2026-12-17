@@ -156,6 +156,9 @@ export interface VocabTestItem {
   band: number;
   /** ۱ = دور اول؛ ۲ = فقط اگر کاربر لایه‌ی ۳ را خوب بداند */
   stage: number;
+  /** گزینه‌های ۴تایی معنی (در صورت وجود از سرور) */
+  options?: string[];
+  correct_index?: number;
 }
 
 export interface ListenTestItem {

@@ -7,12 +7,45 @@ import { FONT_FAMILY } from '../../../theme/typography';
 import { SHADOWS } from '../../../theme/elevation';
 import type { DialogueItem } from '../../../data/scenarios';
 import type { EvaluationResult } from '../../../api/shadowing';
-import type { TextDisplayMode } from '../../../data/PracticeSettingsContext';
+import { usePracticeSettings, type TextDisplayMode } from '../../../data/PracticeSettingsContext';
 import { DialogueSentenceContent } from './DialogueSentenceContent';
 import { DialogueVocabChips } from './DialogueVocabChips';
 import { DialoguePhrases } from './DialoguePhrases';
 import { DialogueVerbTags } from './DialogueVerbTags';
 import { WordDictionaryModal } from '../../../components/WordDictionaryModal';
+import { matchPhrasalVerbs } from '../../../data/phrasalVerbs';
+
+/**
+ * شادویینگ پلکانی برای جمله‌های طولانی (۳ کلمه ← ۵ کلمه ← جمله کامل)
+ * تا زبان‌آموز بتواند جمله را گام‌به‌گام و بدون فشار ذهنی سایه‌زنی کند.
+ */
+const buildProgressiveStages = (raw: string): { labelFa: string; labelEn: string; text: string }[] => {
+  const clean = (raw || '').trim().replace(/\s+/g, ' ');
+  if (!clean) return [];
+  const words = clean.split(' ');
+  if (words.length <= 4) return [];
+
+  const stages: { labelFa: string; labelEn: string; text: string }[] = [];
+  const firstCount = words.length === 5 ? 2 : 3;
+  stages.push({
+    labelFa: `گام ۱ (${firstCount} کلمه)`,
+    labelEn: `Step 1 (${firstCount}w)`,
+    text: `${words.slice(0, firstCount).join(' ')}...`,
+  });
+  if (words.length > 5) {
+    stages.push({
+      labelFa: 'گام ۲ (۵ کلمه)',
+      labelEn: 'Step 2 (5w)',
+      text: `${words.slice(0, 5).join(' ')}...`,
+    });
+  }
+  stages.push({
+    labelFa: 'گام پایانی (کامل)',
+    labelEn: 'Final (Full)',
+    text: clean,
+  });
+  return stages;
+};
 
 /** تقسیم جمله‌های طولانی به ۲ تا ۳ تکه‌ی کوتاه قابل‌تکرار (الگوی Speak Chunking) */
 const splitSentenceChunks = (raw: string): string[] => {
@@ -75,23 +108,38 @@ export const DialogueSentenceBox: React.FC<{
   rtl = false,
   t,
 }) => {
+  const { repeatsPerStep, progressiveShadowing } = usePracticeSettings();
   const speakerName = currentDialogue.speaker || '';
   const [sentenceWord, setSentenceWord] = React.useState<string | null>(null);
   const [vocabExpanded, setVocabExpanded] = React.useState(false);
   const [chunkExpanded, setChunkExpanded] = React.useState(false);
+  const [activeStageIdx, setActiveStageIdx] = React.useState(0);
 
   React.useEffect(() => {
     setVocabExpanded(false);
     setChunkExpanded(false);
+    setActiveStageIdx(0);
   }, [currentDialogue.dialogue]);
+
+  const progressiveStages = React.useMemo(
+    () => (progressiveShadowing ? buildProgressiveStages(currentDialogue.dialogue || '') : []),
+    [currentDialogue.dialogue, progressiveShadowing]
+  );
 
   const sentenceChunks = React.useMemo(
     () => splitSentenceChunks(currentDialogue.dialogue || ''),
     [currentDialogue.dialogue]
   );
 
+  const detectedPhrasals = React.useMemo(
+    () => matchPhrasalVerbs(currentDialogue.dialogue || ''),
+    [currentDialogue.dialogue]
+  );
+
   const vocabAndPhraseCount =
-    (currentDialogue.words?.length || 0) + (currentDialogue.phrases?.length || 0);
+    (currentDialogue.words?.length || 0) +
+    (currentDialogue.phrases?.length || 0) +
+    detectedPhrasals.length;
 
   return (
     <View style={styles.cardContainer}>
@@ -195,6 +243,59 @@ export const DialogueSentenceBox: React.FC<{
             </TouchableOpacity>
           )}
         </>
+      )}
+
+      {/* شادویینگ پلکانی ۳ ← ۵ ← کامل برای جمله‌های طولانی + نمایش تعداد تکرار */}
+      {activeStepIndex !== 2 && progressiveStages.length >= 2 && (
+        <View style={styles.vocabCollapseWrap}>
+          <View style={[styles.chunkToggleBtn, rtl && styles.rowReverse]}>
+            <View style={[styles.chunkToggleLeft, rtl && styles.rowReverse]}>
+              <Scissors size={13} color="#FF4D15" />
+              <Text style={styles.chunkToggleText}>
+                {rtl ? 'شادویینگ پلکانی (ساده به کامل)' : 'Progressive Shadowing'}
+              </Text>
+            </View>
+            <View style={styles.repeatTargetBadge}>
+              <Text style={styles.repeatTargetText}>
+                {repeatsPerStep === 0
+                  ? (rtl ? 'تکرار: بی‌نهایت' : 'Loop: ∞')
+                  : (rtl ? `تکرار هر مرحله: ${repeatsPerStep}×` : `${repeatsPerStep}× per step`)}
+              </Text>
+            </View>
+          </View>
+          <View style={[styles.stageChipsRow, rtl && styles.rowReverse]}>
+            {progressiveStages.map((st, idx) => {
+              const selected = activeStageIdx === idx;
+              return (
+                <TouchableOpacity
+                  key={idx}
+                  activeOpacity={0.8}
+                  style={[styles.stageChip, selected && styles.stageChipActive]}
+                  onPress={() => {
+                    setActiveStageIdx(idx);
+                    onSpeakChunk?.(st.text.replace(/\.\.\.$/, ''));
+                  }}
+                >
+                  <Text style={[styles.stageChipText, selected && styles.stageChipTextActive]}>
+                    {rtl ? st.labelFa : st.labelEn}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={styles.stagePreviewBox}
+            onPress={() => onSpeakChunk?.((progressiveStages[activeStageIdx]?.text || '').replace(/\.\.\.$/, ''))}
+          >
+            <Text style={styles.stagePreviewText}>
+              {progressiveStages[activeStageIdx]?.text}
+            </Text>
+            <View style={styles.chunkSpeakBadge}>
+              <Volume2 size={14} color="#FF4D15" />
+            </View>
+          </TouchableOpacity>
+        </View>
       )}
 
       {/* تمرین تکه-تکه برای جمله‌های طولانی (الگوی Speak) */}
@@ -672,5 +773,60 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF0EB',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  repeatTargetBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: '#FFF0EB',
+  },
+  repeatTargetText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11,
+    color: '#FF4D15',
+  },
+  stageChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  stageChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#F3EFEA',
+  },
+  stageChipActive: {
+    backgroundColor: '#FF4D15',
+  },
+  stageChipText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#57534E',
+  },
+  stageChipTextActive: {
+    fontFamily: FONT_FAMILY.bold,
+    color: '#FFFFFF',
+  },
+  stagePreviewBox: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E8E3DC',
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+  },
+  stagePreviewText: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 14,
+    color: '#181615',
+    textAlign: 'left',
   },
 });

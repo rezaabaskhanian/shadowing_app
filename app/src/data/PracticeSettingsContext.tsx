@@ -43,6 +43,7 @@ const TEXT_DISPLAY_MODE_KEY = 'practice_text_display_mode';
 const HIGHLIGHT_COLOR_KEY = 'practice_highlight_color';
 const FLOW_MODE_KEY = 'practice_flow_mode';
 const PROSODY_GUIDE_KEY = 'practice_show_prosody_guide';
+const PROGRESSIVE_SHADOWING_KEY = 'practice_progressive_shadowing';
 
 interface PracticeSettingsContextType {
   repeatsPerStep: RepeatsPerStep;
@@ -55,6 +56,8 @@ interface PracticeSettingsContextType {
   setFlowMode: (value: PracticeFlowMode) => void;
   showProsodyGuide: boolean;
   setShowProsodyGuide: (value: boolean) => void;
+  progressiveShadowing: boolean;
+  setProgressiveShadowing: (value: boolean) => void;
 }
 
 const PracticeSettingsContext = createContext<PracticeSettingsContextType>({
@@ -68,6 +71,8 @@ const PracticeSettingsContext = createContext<PracticeSettingsContextType>({
   setFlowMode: () => {},
   showProsodyGuide: true,
   setShowProsodyGuide: () => {},
+  progressiveShadowing: true,
+  setProgressiveShadowing: () => {},
 });
 
 export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -76,6 +81,7 @@ export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> =
   const [highlightColor, setHighlightColorState] = useState<string>(DEFAULT_HIGHLIGHT_COLOR);
   const [flowMode, setFlowModeState] = useState<PracticeFlowMode>(DEFAULT_FLOW_MODE);
   const [showProsodyGuide, setShowProsodyGuideState] = useState<boolean>(true);
+  const [progressiveShadowing, setProgressiveShadowingState] = useState<boolean>(true);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -102,6 +108,14 @@ export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> =
       .then((raw) => {
         if (raw !== null) {
           setShowProsodyGuideState(raw === 'true');
+        }
+      })
+      .catch(() => {});
+
+    AsyncStorage.getItem(PROGRESSIVE_SHADOWING_KEY)
+      .then((raw) => {
+        if (raw !== null) {
+          setProgressiveShadowingState(raw === 'true');
         }
       })
       .catch(() => {});
@@ -147,6 +161,11 @@ export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> =
     AsyncStorage.setItem(PROSODY_GUIDE_KEY, String(value)).catch(() => {});
   }, []);
 
+  const setProgressiveShadowing = useCallback((value: boolean) => {
+    setProgressiveShadowingState(value);
+    AsyncStorage.setItem(PROGRESSIVE_SHADOWING_KEY, String(value)).catch(() => {});
+  }, []);
+
   const value = useMemo<PracticeSettingsContextType>(
     () => ({
       repeatsPerStep,
@@ -159,6 +178,8 @@ export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> =
       setFlowMode,
       showProsodyGuide,
       setShowProsodyGuide,
+      progressiveShadowing,
+      setProgressiveShadowing,
     }),
     [
       repeatsPerStep,
@@ -171,6 +192,8 @@ export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> =
       setFlowMode,
       showProsodyGuide,
       setShowProsodyGuide,
+      progressiveShadowing,
+      setProgressiveShadowing,
     ]
   );
 

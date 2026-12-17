@@ -7,6 +7,7 @@ import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { PhraseEntry } from '../../../data/scenarios';
 import { listIdioms, matchIdioms } from '../../../api/idioms';
+import { matchPhrasalVerbs } from '../../../data/phrasalVerbs';
 import { useVocab } from '../../../data/VocabContext';
 
 export const idiomKeys = { list: ['idioms'] as const };
@@ -25,11 +26,18 @@ export const DialoguePhrases: React.FC<{
   const { has, add } = useVocab();
   const { data: idioms } = useQuery({ queryKey: idiomKeys.list, queryFn: () => listIdioms(), staleTime: 60 * 60 * 1000 });
 
-  const items: PhraseEntry[] = [...(phrases || [])];
+  const items: (PhraseEntry & { isPhrasal?: boolean })[] = [...(phrases || [])];
   if (sentence && idioms?.length) {
     for (const i of matchIdioms(sentence, idioms)) {
       if (!items.some((p) => p.phrase.toLowerCase() === i.phrase.toLowerCase())) {
         items.push({ phrase: i.phrase, meaning: i.meaning_fa });
+      }
+    }
+  }
+  if (sentence) {
+    for (const pv of matchPhrasalVerbs(sentence)) {
+      if (!items.some((p) => p.phrase.toLowerCase() === pv.phrase.toLowerCase())) {
+        items.push({ phrase: pv.phrase, meaning: pv.meaning_fa, isPhrasal: true });
       }
     }
   }
@@ -43,7 +51,14 @@ export const DialoguePhrases: React.FC<{
         return (
           <View key={`${p.phrase}-${idx}`} style={[styles.row, idx > 0 && styles.rowBorder]}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={styles.phrase}>{p.phrase}</Text>
+              <View style={styles.phraseTopRow}>
+                <Text style={styles.phrase}>{p.phrase}</Text>
+                {p.isPhrasal && (
+                  <View style={styles.phrasalBadge}>
+                    <Text style={styles.phrasalBadgeText}>Phrasal Verb</Text>
+                  </View>
+                )}
+              </View>
               {!!p.meaning && <Text style={styles.meaning}>{p.meaning}</Text>}
             </View>
             <TouchableOpacity
@@ -86,6 +101,23 @@ const styles = StyleSheet.create({
   rowBorder: {
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
+  },
+  phraseTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  phrasalBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+    backgroundColor: '#EEF2FF',
+  },
+  phrasalBadgeText: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 10,
+    color: '#4338CA',
   },
   phrase: {
     color: COLORS.text,

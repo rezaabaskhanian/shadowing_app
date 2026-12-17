@@ -285,6 +285,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({
           await TrackPlayer.play().catch(() => {});
         }
         await Sound.stopPlayer().catch(() => {});
+        await Sound.stopRecorder().catch(() => {});
         Sound.removeRecordBackListener();
 
         const enableMeter = Boolean(onRecordingMeterRef.current);
