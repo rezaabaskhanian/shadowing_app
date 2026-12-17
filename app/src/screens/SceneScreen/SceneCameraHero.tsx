@@ -405,7 +405,7 @@ export const SceneCameraHero: React.FC<SceneCameraHeroProps> = ({
       <View style={[styles.imageHeaderOverlay, { top: insetsTop + 8 }]}>
         {isShadowingMode ? (
           <View style={styles.heroLeftActions}>
-            {onFinishAndReport && !bubbleVisible && (
+            {onFinishAndReport && (
               <TouchableOpacity
                 activeOpacity={0.85}
                 style={styles.finishReportPill}

@@ -38,6 +38,8 @@ interface SessionResultScreenProps {
   hasRecordings?: boolean;
   onPracticeAgain: () => void;
   onFinishLesson: () => void;
+  nextPartLabel?: string;
+  onNextPart?: () => void;
 }
 
 export function SessionResultScreen({
@@ -49,6 +51,8 @@ export function SessionResultScreen({
   hasRecordings = true,
   onPracticeAgain,
   onFinishLesson,
+  nextPartLabel,
+  onNextPart,
 }: SessionResultScreenProps) {
   const navigation = useNavigation<any>();
   const { t, language } = useLanguage();
@@ -209,6 +213,16 @@ export function SessionResultScreen({
         </TouchableOpacity>
 
         <TwoStepRatingCard eligible={!hasRecordings || score >= 50} rtl={rtl} />
+
+        {onNextPart && (
+          <TouchableOpacity style={[styles.primaryBtn, { marginBottom: 10 }]} onPress={onNextPart}>
+            <GradientFill from="#0E7C5B" to="#10B981" horizontal />
+            <Text style={styles.primaryBtnText}>
+              {nextPartLabel || (rtl ? 'ادامه به پارت بعدی' : 'Continue to Next Part')}
+            </Text>
+            <ArrowRight size={18} color={COLORS.white} />
+          </TouchableOpacity>
+        )}
 
         <View style={[styles.actionsRow, row]}>
           <TouchableOpacity style={styles.secondaryBtn} onPress={onPracticeAgain}>

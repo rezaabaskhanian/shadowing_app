@@ -25,7 +25,7 @@ export const DEFAULT_TEXT_DISPLAY_MODE: TextDisplayMode = 'card';
  *  - classic_steps: روش سنتی با تب‌های ۴گانه دستی (Listen / Shadow / Record / Compare)
  */
 export type PracticeFlowMode = 'smart_flow' | 'classic_steps';
-export const DEFAULT_FLOW_MODE: PracticeFlowMode = 'smart_flow';
+export const DEFAULT_FLOW_MODE: PracticeFlowMode = 'classic_steps';
 
 /** پالت رنگ‌های مجاز برای هایلایتِ کلمه‌به‌کلمه؛ کاربر از پروفایل انتخاب می‌کند. */
 export const HIGHLIGHT_COLOR_OPTIONS: string[] = [
@@ -120,19 +120,17 @@ export const PracticeSettingsProvider: React.FC<{ children: React.ReactNode }> =
       })
       .catch(() => {});
 
-    // پیش‌فرض باز شدن اپلیکیشن همیشه روی سایه‌زنی هوشمند باشد
     AsyncStorage.getItem(FLOW_MODE_KEY)
       .then((raw) => {
-        if (raw === 'smart_flow') {
-          setFlowModeState('smart_flow');
+        if (raw === 'smart_flow' || raw === 'classic_steps') {
+          setFlowModeState(raw);
         } else {
-          // پیش‌فرض در شروع همیشه سایه‌زنی هوشمند است
-          setFlowModeState('smart_flow');
-          AsyncStorage.setItem(FLOW_MODE_KEY, 'smart_flow').catch(() => {});
+          setFlowModeState('classic_steps');
+          AsyncStorage.setItem(FLOW_MODE_KEY, 'classic_steps').catch(() => {});
         }
       })
       .catch(() => {
-        setFlowModeState('smart_flow');
+        setFlowModeState('classic_steps');
       });
   }, []);
 

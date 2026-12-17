@@ -9,7 +9,6 @@ import type { AudioActionCommand } from '../types';
 import type { PracticeFlowMode, TextDisplayMode } from '../../../data/PracticeSettingsContext';
 
 import { StepTabs } from './StepTabs';
-import { LineChipsRow } from './LineChipsRow';
 import { DialogueSentenceBox } from './DialogueSentenceBox';
 import { PracticeWaveformCard } from './PracticeWaveformCard';
 import { RecordingsList } from './RecordingsList';
@@ -145,7 +144,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   evalError,
   onScoreCurrentLine,
   recordedLines,
-  passedLines = [],
+  passedLines: _passedLines = [],
   hasRecordingForCurrentLine,
   onPlayMyRecording,
   onPlayRecordingOfLine,
@@ -182,7 +181,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
   onNextLine,
   hasNextLine = false,
   onOpenGuide,
-  onOpenSettings,
+  onOpenSettings: _onOpenSettings,
   onSpeakChunk,
 }) => {
   const rtl = language === 'fa';
@@ -199,62 +198,28 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         onChangeFlowMode={onChangeFlowMode}
         smartPhase={smartPhase}
         onOpenGuide={onOpenGuide}
-        onOpenSettings={onOpenSettings}
         t={t}
       />
 
-      {flowMode === 'classic_steps' &&
-        (activeStepIndex === 2 || activeStepIndex === 3) &&
-        (dialogueLines.length > 1 || !!onNextStep) && (
-          <View style={[panelStyles.lineStripRow, rtl && panelStyles.rowReverse]}>
-            <View style={panelStyles.chipsFlex}>
-              {dialogueLines.length > 1 && (
-                <LineChipsRow
-                  lineCount={dialogueLines.length}
-                  recordedLines={recordedLines}
-                  passedLines={passedLines}
-                  activeLineIndex={activeLineIndex}
-                  onSelectLine={onSelectLine}
-                  sequentialLockEnabled={false}
-                  accentColor={accentColor}
-                  accentLightColor={accentLightColor}
-                  rtl={rtl}
-                />
-              )}
-            </View>
-            <TouchableOpacity
-              activeOpacity={0.85}
-              style={
-                activeStepIndex === 2
-                  ? [panelStyles.nextStagePillBtn, rtl && panelStyles.rowReverse]
-                  : panelStyles.finishPillBtn
-              }
-              onPress={onNextStep}
-            >
-              <Text
-                style={
-                  activeStepIndex === 2
-                    ? panelStyles.nextStagePillText
-                    : panelStyles.finishPillText
-                }
-              >
-                {activeStepIndex === 2
-                  ? rtl
-                    ? 'مرحله بعد'
-                    : 'Next Step'
-                  : rtl
-                  ? 'پایان تمرین و کارنامه'
-                  : 'Finish & Report'}
-              </Text>
-              {activeStepIndex === 2 &&
-                (rtl ? (
-                  <ArrowLeft size={13} color="#181615" />
-                ) : (
-                  <ArrowRight size={13} color="#181615" />
-                ))}
-            </TouchableOpacity>
-          </View>
-        )}
+      {flowMode === 'classic_steps' && activeStepIndex === 2 && (
+        <View style={[panelStyles.lineStripRow, rtl && panelStyles.rowReverse]}>
+          <View style={panelStyles.chipsFlex} />
+          <TouchableOpacity
+            activeOpacity={0.85}
+            style={[panelStyles.nextStagePillBtn, rtl && panelStyles.rowReverse]}
+            onPress={onNextStep}
+          >
+            <Text style={panelStyles.nextStagePillText}>
+              {rtl ? 'مرحله بعد' : 'Next Step'}
+            </Text>
+            {rtl ? (
+              <ArrowLeft size={13} color="#181615" />
+            ) : (
+              <ArrowRight size={13} color="#181615" />
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
 
       <DialogueSentenceBox
         activeStepIndex={activeStepIndex}
@@ -274,7 +239,7 @@ export const ShadowingPracticePanel: React.FC<ShadowingPracticePanelProps> = ({
         t={t}
       />
 
-      {!(flowMode === 'classic_steps' && activeStepIndex === 2) && (
+      {(flowMode === 'smart_flow' || activeStepIndex === 3) && (
         <PracticeWaveformCard
           activeStepIndex={activeStepIndex}
           accentColor={accentColor}

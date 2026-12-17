@@ -260,7 +260,7 @@ export const PlayerControlsBar: React.FC<{
             activeStepIndex === 0
               ? togglePlay
               : activeStepIndex === 1
-              ? (playing ? togglePlay : onReplay)
+              ? onReplay
               : activeStepIndex === 2
               ? onPlayMyRecording
               : activeStepIndex === 3
@@ -275,11 +275,7 @@ export const PlayerControlsBar: React.FC<{
               <RotateCcw size={16} color="#FFFFFF" />
             )
           ) : activeStepIndex === 1 ? (
-            playing ? (
-              <Pause size={16} color="#FFFFFF" fill="#FFFFFF" />
-            ) : (
-              <RotateCcw size={16} color="#FFFFFF" />
-            )
+            <RotateCcw size={16} color="#FFFFFF" />
           ) : activeStepIndex === 3 ? (
             <Mic size={17} color="#FFFFFF" />
           ) : (

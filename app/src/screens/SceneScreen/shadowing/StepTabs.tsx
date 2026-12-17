@@ -8,11 +8,11 @@ import { SHADOWS } from '../../../theme/elevation';
 import type { PracticeFlowMode } from '../../../data/PracticeSettingsContext';
 
 type StepKey = 'tabListen' | 'tabShadow' | 'tabRecord' | 'tabCompare';
-const STEP_TABS: { num: 1 | 2 | 3 | 4; key: StepKey }[] = [
-  { num: 1, key: 'tabListen' },
-  { num: 2, key: 'tabShadow' },
-  { num: 3, key: 'tabRecord' },
-  { num: 4, key: 'tabCompare' },
+const STEP_TABS: { num: 1 | 2 | 3 | 4; key: StepKey; labelFa: string; labelEn: string }[] = [
+  { num: 1, key: 'tabListen', labelFa: '۱. گوش دادن', labelEn: '1. Listen' },
+  { num: 2, key: 'tabShadow', labelFa: '۲. شدو پلکانی', labelEn: '2. Chunking' },
+  { num: 3, key: 'tabRecord', labelFa: '۳. بدون متن', labelEn: '3. Blind' },
+  { num: 4, key: 'tabCompare', labelFa: '۴. اکو و نمره', labelEn: '4. Echo' },
 ];
 
 const STEP_LISTEN_BLUE = '#181615';
@@ -70,7 +70,7 @@ export const StepTabs: React.FC<{
   flowMode = 'smart_flow',
   smartPhase = 'listen',
   onOpenSettings,
-  t,
+  t: _t,
 }) => {
   const isRtl = language === 'fa';
   const orderedStepTabs = isRtl ? [...STEP_TABS].reverse() : STEP_TABS;
@@ -78,7 +78,18 @@ export const StepTabs: React.FC<{
 
   return (
     <View style={styles.wrapper}>
-      <View style={[styles.modeToggleHeader, isRtl && styles.rowReverse]}>
+      <View style={styles.modeToggleHeader}>
+        {onOpenSettings && (
+          <TouchableOpacity
+            activeOpacity={0.75}
+            style={[styles.guideHelpBtn, { marginRight: 8 }]}
+            onPress={onOpenSettings}
+            hitSlop={8}
+            accessibilityLabel={isRtl ? 'تنظیمات' : 'Settings'}
+          >
+            <Settings size={16} color="#4B5563" />
+          </TouchableOpacity>
+        )}
         <View style={{ flex: 1 }}>
           {flowMode === 'smart_flow' ? (
             <View style={styles.smartFlowContainer}>
@@ -154,7 +165,7 @@ export const StepTabs: React.FC<{
                       ]}
                       numberOfLines={1}
                     >
-                      {t(st.key)}
+                      {isRtl ? st.labelFa : st.labelEn}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -162,18 +173,6 @@ export const StepTabs: React.FC<{
             </View>
           )}
         </View>
-
-        {onOpenSettings && (
-          <TouchableOpacity
-            activeOpacity={0.75}
-            style={[styles.guideHelpBtn, isRtl && styles.rowReverse, { marginStart: 8 }]}
-            onPress={onOpenSettings}
-            hitSlop={8}
-          >
-            <Settings size={15} color="#4B5563" />
-            <Text style={styles.guideHelpText}>{isRtl ? 'تنظیمات' : 'Settings'}</Text>
-          </TouchableOpacity>
-        )}
       </View>
     </View>
   );
@@ -194,18 +193,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   guideHelpBtn: {
-    flexDirection: 'row',
+    width: 34,
+    height: 34,
     alignItems: 'center',
-    gap: 4,
+    justifyContent: 'center',
     backgroundColor: '#F3F4F6',
-    borderRadius: 14,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-  },
-  guideHelpText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
-    color: '#6B7280',
+    borderRadius: 17,
   },
   modeToggleGroup: {
     flexDirection: 'row',

@@ -47,30 +47,6 @@ const buildProgressiveStages = (raw: string): { labelFa: string; labelEn: string
   return stages;
 };
 
-/** تقسیم جمله‌های طولانی به ۲ تا ۳ تکه‌ی کوتاه قابل‌تکرار (الگوی Speak Chunking) */
-const splitSentenceChunks = (raw: string): string[] => {
-  const clean = (raw || '').trim().replace(/\s+/g, ' ');
-  if (!clean) return [];
-  const words = clean.split(' ');
-  if (words.length <= 7) return [];
-
-  const byPunct = clean
-    .split(/(?<=[,;?!.])\s+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (byPunct.length >= 2 && byPunct.every((p) => p.split(' ').length >= 2)) {
-    return byPunct.slice(0, 3);
-  }
-
-  const conjMatch = clean.match(/^(.{12,}?)\s+(and|but|so|because|when|if|or)\s+(.{8,})$/i);
-  if (conjMatch) {
-    return [conjMatch[1].trim(), `${conjMatch[2]} ${conjMatch[3]}`.trim()];
-  }
-
-  const mid = Math.ceil(words.length / 2);
-  return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
-};
-
 /**
  * جعبه‌ی متن دیالوگ در استودیوی شدویینگ (Editorial Polish)
  * با فرمت کارت کتابی، سربرگ نام شخصیت، ترجمه گرم، دکمه آشکارسازی و لایتنر
@@ -112,23 +88,16 @@ export const DialogueSentenceBox: React.FC<{
   const speakerName = currentDialogue.speaker || '';
   const [sentenceWord, setSentenceWord] = React.useState<string | null>(null);
   const [vocabExpanded, setVocabExpanded] = React.useState(false);
-  const [chunkExpanded, setChunkExpanded] = React.useState(false);
   const [activeStageIdx, setActiveStageIdx] = React.useState(0);
 
   React.useEffect(() => {
     setVocabExpanded(false);
-    setChunkExpanded(false);
     setActiveStageIdx(0);
   }, [currentDialogue.dialogue]);
 
   const progressiveStages = React.useMemo(
     () => (progressiveShadowing ? buildProgressiveStages(currentDialogue.dialogue || '') : []),
     [currentDialogue.dialogue, progressiveShadowing]
-  );
-
-  const sentenceChunks = React.useMemo(
-    () => splitSentenceChunks(currentDialogue.dialogue || ''),
-    [currentDialogue.dialogue]
   );
 
   const detectedPhrasals = React.useMemo(
@@ -245,8 +214,8 @@ export const DialogueSentenceBox: React.FC<{
         </>
       )}
 
-      {/* شادویینگ پلکانی ۳ ← ۵ ← کامل برای جمله‌های طولانی + نمایش تعداد تکرار */}
-      {activeStepIndex !== 2 && progressiveStages.length >= 2 && (
+      {/* شادویینگ پلکانی ۳ ← ۵ ← کامل فقط در مرحله ۲ (شدو پلکانی) */}
+      {activeStepIndex === 1 && progressiveStages.length >= 2 && (
         <View style={styles.vocabCollapseWrap}>
           <View style={[styles.chunkToggleBtn, rtl && styles.rowReverse]}>
             <View style={[styles.chunkToggleLeft, rtl && styles.rowReverse]}>
@@ -295,50 +264,6 @@ export const DialogueSentenceBox: React.FC<{
               <Volume2 size={14} color="#FF4D15" />
             </View>
           </TouchableOpacity>
-        </View>
-      )}
-
-      {/* تمرین تکه-تکه برای جمله‌های طولانی (الگوی Speak) */}
-      {activeStepIndex !== 2 && sentenceChunks.length >= 2 && (
-        <View style={styles.vocabCollapseWrap}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={[styles.chunkToggleBtn, rtl && styles.rowReverse]}
-            onPress={() => setChunkExpanded((v) => !v)}
-          >
-            <View style={[styles.chunkToggleLeft, rtl && styles.rowReverse]}>
-              <Scissors size={13} color="#FF4D15" />
-              <Text style={styles.chunkToggleText}>
-                {rtl
-                  ? `تمرین تکه-تکه (${sentenceChunks.length} بخش کوتاه)`
-                  : `Practice in ${sentenceChunks.length} Chunks`}
-              </Text>
-            </View>
-            {chunkExpanded ? (
-              <ChevronUp size={15} color="#FF4D15" />
-            ) : (
-              <ChevronDown size={15} color="#FF4D15" />
-            )}
-          </TouchableOpacity>
-
-          {chunkExpanded && (
-            <View style={styles.chunkList}>
-              {sentenceChunks.map((chunk, idx) => (
-                <TouchableOpacity
-                  key={idx}
-                  activeOpacity={0.8}
-                  style={styles.chunkItem}
-                  onPress={() => onSpeakChunk?.(chunk)}
-                >
-                  <Text style={styles.chunkIndex}>{idx + 1}.</Text>
-                  <Text style={styles.chunkText}>{chunk}</Text>
-                  <View style={styles.chunkSpeakBadge}>
-                    <Volume2 size={14} color="#FF4D15" />
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
         </View>
       )}
 

@@ -78,6 +78,8 @@ export type PlaybackAction =
   | { type: 'RESUME' }
   /** ورود به حالت تمرین: همیشه از جمله‌ی اول و با حافظه‌ی خالی. */
   | { type: 'START_SHADOWING'; items: DialogueItem[] }
+  /** خروج از حالت شادویینگ و برگشت به مرحله‌ی اول (صحنه‌ی هات‌اسپات‌ها). */
+  | { type: 'EXIT_SHADOWING' }
   /**
    * تعویض مرحله در یک گذارِ اتمیک: جمله‌ی مرحله‌ی فعلی ذخیره و جمله‌ی مرحله‌ی
    * مقصد بازیابی می‌شود. چون همه‌چیز اینجا اتفاق می‌افتد، دیگر افکتی لازم
@@ -183,7 +185,16 @@ export function playbackReducer(state: PlaybackState, action: PlaybackAction): P
       return {
         ...playLine({ ...state, stepLines: {} }, 0, action.items),
         shadowing: true,
-        step: state.step,
+        step: 0,
+        repeatCount: 1,
+      };
+
+    case 'EXIT_SHADOWING':
+      return {
+        ...state,
+        shadowing: false,
+        playing: false,
+        command: 'none',
         repeatCount: 1,
       };
 

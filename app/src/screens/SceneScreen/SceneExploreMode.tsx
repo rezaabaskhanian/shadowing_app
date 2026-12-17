@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Mic, Volume2 } from 'lucide-react-native';
+import { Languages, Mic, Volume2 } from 'lucide-react-native';
 
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
@@ -15,6 +15,9 @@ interface SceneExploreModeProps {
   onStartShadowing: () => void;
   /** پخش دوباره‌ی جمله‌ی نمایش‌داده‌شده. */
   onPlayLine: () => void;
+  repeatsPerStep: 0 | 1 | 3 | 5;
+  onChangeRepeatsPerStep: (n: 0 | 1 | 3 | 5) => void;
+  repeatCount: number;
   rtl: boolean;
   t: (key: string) => string;
 }
@@ -32,11 +35,19 @@ export const SceneExploreMode: React.FC<SceneExploreModeProps> = ({
   onGoToHotspot,
   onStartShadowing,
   onPlayLine,
+  repeatsPerStep,
+  onChangeRepeatsPerStep,
+  repeatCount,
   rtl,
   t,
 }) => {
+  const [showMeaning, setShowMeaning] = useState(false);
+
+  useEffect(() => {
+    setShowMeaning(false);
+  }, [currentDialogue.dialogue]);
+
   const row = rtl && styles.rowReverse;
-  const count = String(sceneHotspots.length);
   return (
     <View style={styles.exploreModeContainer}>
       <View style={styles.lineCard}>
@@ -47,34 +58,49 @@ export const SceneExploreMode: React.FC<SceneExploreModeProps> = ({
             </View>
             <Text style={styles.firstLineLabel}>{t('exploreFirstLine')}</Text>
           </View>
-          <TouchableOpacity style={styles.speakerBtn} onPress={onPlayLine} activeOpacity={0.8}>
-            <Volume2 size={18} color={COLORS.primary} fill={COLORS.primary} />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <TouchableOpacity
+              style={styles.meaningToggleBtn}
+              onPress={() => setShowMeaning((v) => !v)}
+              activeOpacity={0.8}
+            >
+              <Languages size={14} color="#4B5563" />
+              <Text style={styles.meaningToggleText}>
+                {rtl ? (showMeaning ? 'مخفی کردن معنی' : 'نمایش معنی') : (showMeaning ? 'Hide' : 'Meaning')}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.speakerBtn} onPress={onPlayLine} activeOpacity={0.8}>
+              <Volume2 size={18} color={COLORS.primary} fill={COLORS.primary} />
+            </TouchableOpacity>
+          </View>
         </View>
 
-        <Text style={styles.englishText}>{currentDialogue.dialogue}</Text>
-        <Text style={[styles.translationText, rtl && styles.textRight]}>{currentDialogue.translation}</Text>
+        <View style={styles.centeredTextBlock}>
+          <Text style={styles.englishText}>{currentDialogue.dialogue}</Text>
+          {showMeaning && !!currentDialogue.translation && (
+            <Text style={styles.translationText}>{currentDialogue.translation}</Text>
+          )}
+        </View>
       </View>
 
-      <View>
-        <View style={[styles.roleHeader, row]}>
-          <Text style={styles.roleTitle}>{t('exploreChooseRole')}</Text>
-          <Text style={styles.roleCount}>
-            {t('exploreCharacters').replace('{n}', rtl ? toFa(count) : count)}
-          </Text>
-        </View>
-        <View style={[styles.roleRow, row]}>
-          {sceneHotspots.map((hs, i) => {
-            const on = activeHotspotIndex === i;
+      <View style={[styles.repeatBar, row]}>
+        <Text style={styles.repeatLabel}>
+          {rtl
+            ? `تکرار خودکار${repeatsPerStep > 0 ? ` (دور ${toFa(String(Math.min(repeatCount, repeatsPerStep)))} از ${toFa(String(repeatsPerStep))})` : ''}`
+            : `Auto repeat${repeatsPerStep > 0 ? ` (${Math.min(repeatCount, repeatsPerStep)}/${repeatsPerStep})` : ''}`}
+        </Text>
+        <View style={styles.repeatOptions}>
+          {([1, 3, 5] as const).map((n) => {
+            const active = repeatsPerStep === n;
             return (
               <TouchableOpacity
-                key={hs.id || i}
-                style={[styles.roleBtn, on && styles.roleBtnActive]}
-                onPress={() => onGoToHotspot(i)}
-                activeOpacity={0.85}
+                key={n}
+                style={[styles.repeatChip, active && styles.repeatChipActive]}
+                onPress={() => onChangeRepeatsPerStep(n)}
+                activeOpacity={0.8}
               >
-                <Text style={[styles.roleBtnText, on && styles.roleBtnTextActive]} numberOfLines={1}>
-                  #{i + 1} {hs.speaker}
+                <Text style={[styles.repeatChipText, active && styles.repeatChipTextActive]}>
+                  {rtl ? `${toFa(String(n))} بار` : `${n}x`}
                 </Text>
               </TouchableOpacity>
             );
@@ -86,7 +112,9 @@ export const SceneExploreMode: React.FC<SceneExploreModeProps> = ({
         <GradientFill from="#FF4D15" to="#FF7043" horizontal />
         <View style={[styles.ctaInner, row]}>
           <Mic size={20} color={COLORS.white} />
-          <Text style={styles.startShadowingCtaText}>{t('startFourStepPractice')}</Text>
+          <Text style={styles.startShadowingCtaText}>
+            {rtl ? 'شروع شدویینگ' : 'Start Shadowing'}
+          </Text>
         </View>
       </TouchableOpacity>
     </View>
@@ -99,7 +127,44 @@ const styles = StyleSheet.create({
   exploreModeContainer: {
     flex: 1,
     paddingTop: 6,
-    gap: 28,
+    gap: 18,
+  },
+  repeatBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  repeatLabel: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 12,
+    color: '#6B6560',
+  },
+  repeatOptions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  repeatChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#F3EFEA',
+    borderWidth: 1,
+    borderColor: '#E8E2D9',
+  },
+  repeatChipActive: {
+    backgroundColor: COLORS.primaryLight,
+    borderColor: COLORS.primary,
+  },
+  repeatChipText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#4B5563',
+  },
+  repeatChipTextActive: {
+    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.bold,
   },
   lineCard: {
     backgroundColor: '#FFFFFF',
@@ -141,19 +206,41 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  meaningToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: '#F3EFEA',
+  },
+  meaningToggleText: {
+    fontFamily: FONT_FAMILY.medium,
+    fontSize: 11.5,
+    color: '#4B5563',
+  },
+  centeredTextBlock: {
+    paddingTop: 18,
+    paddingBottom: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
   englishText: {
     color: COLORS.text,
     fontFamily: FONT_FAMILY.bold,
     fontSize: 22,
-    lineHeight: 30,
-    textAlign: 'left',
+    lineHeight: 32,
+    textAlign: 'center',
     writingDirection: 'ltr',
     marginBottom: 2,
   },
   translationText: {
     color: COLORS.textSecondary,
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 14,
+    fontSize: 14.5,
+    textAlign: 'center',
   },
   roleHeader: {
     flexDirection: 'row',
