@@ -1,11 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Check, ChevronDown, ChevronUp, Layers, Lock } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, Lock } from 'lucide-react-native';
 
 import type { PathItem, PathWeek } from '../../api/path';
 import { FONT_FAMILY } from '../../theme/typography';
 import { cleanWeekTitle, formatNum, getDisplaySessions, getWeekLessonStats, type NextStep } from './pathHelpers';
 import { PathSessionRow } from './PathSessionRow';
+import { PathWeekExtrasBar } from './PathWeekExtrasBar';
 
 interface PathWeekCardProps {
   week: PathWeek;
@@ -84,8 +85,6 @@ export const PathWeekCard: React.FC<PathWeekCardProps> = ({
   else if (week.done) { eyebrow = `${weekLabelPrefix} · ${rtl ? 'تکمیل شده' : 'Completed'}`; eyebrowColor = '#059669'; }
 
   const displaySessions = getDisplaySessions(week);
-  const leitnerTitle = rtl ? `مرور لایتنر هفته ${numPos} (اختیاری)` : `Week ${week.position} Leitner review (optional)`;
-  const leitnerTime = rtl ? `${formatNum(10, true)} دقیقه` : '10 min';
 
   return (
     <View style={styles.expandedCard}>
@@ -130,13 +129,15 @@ export const PathWeekCard: React.FC<PathWeekCardProps> = ({
         })}
       </View>
 
-      <TouchableOpacity style={[styles.leitnerBar, rtl && styles.rowReverse]} onPress={() => onOpenLeitner(week)} activeOpacity={0.82}>
-        <View style={[styles.leitnerGroup, rtl && styles.rowReverse]}>
-          <Layers size={16} color="#57534E" />
-          <Text style={styles.leitnerText} numberOfLines={1}>{leitnerTitle}</Text>
-        </View>
-        <Text style={styles.leitnerTime}>{leitnerTime}</Text>
-      </TouchableOpacity>
+      <PathWeekExtrasBar
+        week={week}
+        numPos={numPos}
+        isSubscribed={isSubscribed}
+        rtl={rtl}
+        onOpenItem={onOpenItem}
+        onOpenLeitner={onOpenLeitner}
+        onOpenPaywall={onOpenPaywall}
+      />
     </View>
   );
 };
@@ -175,8 +176,4 @@ const styles = StyleSheet.create({
   eyebrow: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12 },
   expandedTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17, color: '#181615' },
   sessionList: { gap: 4 },
-  leitnerBar: { marginTop: 12, borderRadius: 14, borderWidth: 1, borderColor: '#EAE5DC', backgroundColor: '#FCFBF9', paddingVertical: 11, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  leitnerGroup: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
-  leitnerText: { fontFamily: FONT_FAMILY.medium, fontSize: 13, color: '#181615', flexShrink: 1 },
-  leitnerTime: { fontFamily: FONT_FAMILY.regular, fontSize: 12, color: '#78716C' },
 });

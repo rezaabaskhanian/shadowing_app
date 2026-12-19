@@ -179,3 +179,21 @@ export function getWeekLessonStats(week: PathWeek): { done: number; total: numbe
   };
 }
 
+export function getWeekBonusItems(week: PathWeek): {
+  podcast: PathItem | null;
+  speaking: PathItem | null;
+} {
+  if (week.cefr !== 'B1' && week.cefr !== 'B2') {
+    return { podcast: null, speaking: null };
+  }
+  let podcast: PathItem | null = null;
+  let speaking: PathItem | null = null;
+  for (const session of week.sessions) {
+    for (const item of session.items) {
+      if (!podcast && item.kind === 'podcast') podcast = item;
+      if (!speaking && item.kind === 'speaking_topic') speaking = item;
+    }
+  }
+  return { podcast, speaking };
+}
+
