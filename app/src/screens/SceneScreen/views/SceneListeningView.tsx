@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Languages, Volume2, X } from 'lucide-react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Languages, Volume2 } from 'lucide-react-native';
 
 import { FONT_FAMILY } from '../../../theme/typography';
 import {
@@ -9,6 +9,7 @@ import {
 } from '../shadowing/selectKeyLines';
 import type { SceneController } from '../hooks/useSceneController';
 import { SceneListeningDock } from './SceneListeningDock';
+import { SceneListeningHero } from './SceneListeningHero';
 
 const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const FA_ORDINALS = [
@@ -26,7 +27,10 @@ export const SceneListeningView: React.FC<{ c: SceneController }> = ({ c }) => {
 
   const total = Math.max(1, c.dialogueItems.length);
   const progressPct = Math.max(5, Math.min(100, ((c.activeIndex + 1) / total) * 100));
-  const heroHeight = Math.min(270, Math.max(210, Math.round(c.topViewHeight || 245)));
+  const activeItem = c.dialogueItems[c.activeIndex];
+  const activeTarget = activeItem
+    ? { x: activeItem.x, y: activeItem.y, hotspotId: activeItem.hotspotId }
+    : undefined;
   const speakerName = (c.currentDialogue.speaker || '').trim().toUpperCase();
   const ordinalLabel = c.rtl ? faLineOrdinal(c.activeIndex) : `Line ${c.activeIndex + 1}`;
   const meaningLabel = c.rtl
@@ -35,21 +39,22 @@ export const SceneListeningView: React.FC<{ c: SceneController }> = ({ c }) => {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.hero, { height: heroHeight }]}>
-        <Image source={c.coverImage} style={styles.heroImage} resizeMode="cover" />
-
-        <TouchableOpacity
-          style={[styles.closeBtn, { top: c.insets.top + 10 }]}
-          onPress={c.resetToHome}
-          activeOpacity={0.85}
-        >
-          <X size={20} color="#181615" />
-        </TouchableOpacity>
-
-        <View style={[styles.progressTrack, c.rtl && styles.rowReverse]}>
-          <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
-        </View>
-      </View>
+      <SceneListeningHero
+        coverImage={c.coverImage}
+        onCoverLoad={c.handleCoverLoad}
+        topViewHeight={c.topViewHeight}
+        imageWidth={c.heroImageWidth}
+        imageHeight={c.heroImageHeight}
+        screenWidth={c.screenWidth}
+        insetsTop={c.insets.top}
+        hotspots={c.sceneHotspots}
+        activeTarget={activeTarget}
+        sceneFinished={c.sceneFinished}
+        progressPct={progressPct}
+        rtl={c.rtl}
+        onSelectHotspot={c.goToHotspot}
+        onClose={c.resetToHome}
+      />
 
       <View style={styles.middleCanvas}>
         <View style={styles.card}>
@@ -129,20 +134,6 @@ export const SceneListeningView: React.FC<{ c: SceneController }> = ({ c }) => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#FAF8F5' },
-  rowReverse: { flexDirection: 'row-reverse' },
-  hero: { width: '100%', backgroundColor: '#1C1917', position: 'relative' },
-  heroImage: { width: '100%', height: '100%' },
-  closeBtn: {
-    position: 'absolute', right: 16, width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000000', shadowOpacity: 0.14, shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 }, elevation: 4,
-  },
-  progressTrack: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, height: 3.5,
-    backgroundColor: 'rgba(255,255,255,0.28)', flexDirection: 'row',
-  },
-  progressFill: { height: '100%', backgroundColor: '#F24E1E' },
   middleCanvas: { flex: 1, justifyContent: 'center', paddingHorizontal: 18 },
   card: {
     backgroundColor: '#FFFFFF', borderRadius: 26, borderWidth: 1, borderColor: '#ECE7DF',
@@ -187,4 +178,3 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.medium, fontSize: 13.5, color: '#6B6560', textAlign: 'center',
   },
 });
-

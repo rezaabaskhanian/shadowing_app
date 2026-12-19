@@ -5,12 +5,14 @@ import { BookmarkPlus, Check, Gauge, RotateCcw, Volume2, XCircle } from 'lucide-
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { StageThreeQuestion } from './extractGrammarQuestions';
+import { StitchQaB1Cue } from './StitchQaB1Cue';
 import { stitchStyles } from './StitchShadowingStyles';
 
 interface StitchQaCardProps {
   rtl: boolean;
   question?: StageThreeQuestion;
   showHint: boolean;
+  isExtendedB1?: boolean;
   transcript?: string;
   checking: boolean;
   qaPassed: boolean | null;
@@ -23,18 +25,8 @@ interface StitchQaCardProps {
 }
 
 export const StitchQaCard: React.FC<StitchQaCardProps> = ({
-  rtl,
-  question,
-  showHint,
-  transcript,
-  checking,
-  qaPassed,
-  feedbackFa,
-  playbackRate,
-  onToggleSpeed,
-  onReplayQuestion,
-  onRetry,
-  onContinue,
+  rtl, question, showHint, isExtendedB1, transcript, checking, qaPassed,
+  feedbackFa, playbackRate, onToggleSpeed, onReplayQuestion, onRetry, onContinue,
 }) => {
   if (!question) return null;
 
@@ -79,6 +71,7 @@ export const StitchQaCard: React.FC<StitchQaCardProps> = ({
         <Text style={[styles.questionFa, rtl && stitchStyles.textRight]}>
           {question.questionFa}
         </Text>
+        {isExtendedB1 && qaPassed === null && <StitchQaB1Cue rtl={rtl} />}
 
         {showHint && !!question.hintFa && qaPassed === null && (
           <View style={styles.hintBox}>

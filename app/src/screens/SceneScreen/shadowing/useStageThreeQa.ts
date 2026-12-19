@@ -12,6 +12,12 @@ import {
   extractGrammarQuestions,
   type StageThreeQuestion,
 } from './extractGrammarQuestions';
+import {
+  B1_SHORT_FEEDBACK_EN,
+  B1_SHORT_FEEDBACK_FA,
+  hasExtendedB1Response,
+  isB1PlusLevel,
+} from './b1ExtendedQa';
 import { evaluateQaAttempt } from './matchSemanticIntent';
 
 export type QaQuestionItem = StageThreeQuestion;
@@ -32,19 +38,24 @@ export function useStageThreeQa(
   selectedLines: DialogueItem[],
   allDialogueItems: DialogueItem[],
   sceneTitle?: string,
-  grammarNote?: GrammarNote
+  grammarNote?: GrammarNote,
+  sceneLevel?: string,
+  rtl = true
 ) {
   const [aiPrompts, setAiPrompts] = useState<PracticePrompt[] | null>(null);
+  const [lessonCefr, setLessonCefr] = useState<string | undefined>(undefined);
   const canUseApi = Boolean(sceneId && UUID_RE.test(sceneId));
 
   useEffect(() => {
     setAiPrompts(null);
+    setLessonCefr(undefined);
     if (!canUseApi || !sceneId) return;
 
     let cancelled = false;
     getSpeakingLesson(sceneId)
       .then((res) => {
         if (cancelled) return;
+        if (res?.lesson?.cefr_level) setLessonCefr(res.lesson.cefr_level);
         const prompts = (res?.lesson?.practice_prompts || [])
           .filter((p) => Boolean(p?.question_en?.trim()))
           .slice(0, 3);
@@ -58,6 +69,8 @@ export function useStageThreeQa(
       cancelled = true;
     };
   }, [sceneId, canUseApi]);
+
+  const isExtendedB1 = isB1PlusLevel(lessonCefr || sceneLevel);
 
   const fallbackQuestions = useMemo(
     () => extractGrammarQuestions(selectedLines, allDialogueItems, sceneTitle, grammarNote),
@@ -91,6 +104,14 @@ export function useStageThreeQa(
       const q = questions[qIdx];
       if (!q) return { passed: true };
 
+      const transcript = (evaluation.transcript || '').trim();
+      if (isExtendedB1 && transcript && !evaluation.is_estimated && !hasExtendedB1Response(transcript)) {
+        return {
+          passed: false,
+          feedbackFa: rtl ? B1_SHORT_FEEDBACK_FA : B1_SHORT_FEEDBACK_EN,
+        };
+      }
+
       const candidates = q.acceptableAnswers.length > 0
         ? q.acceptableAnswers
         : [q.fallbackSentence].filter(Boolean);
@@ -106,7 +127,6 @@ export function useStageThreeQa(
 
       if (canUseApi && sceneId && q.promptIndex !== undefined) {
         if (isExact) return { passed: true };
-        const transcript = (evaluation.transcript || '').trim();
         if (!transcript && !evaluation.is_estimated) return { passed: false };
 
         if (transcript) {
@@ -115,8 +135,11 @@ export function useStageThreeQa(
               text: transcript,
               promptIndex: q.promptIndex,
             });
+            const passed = isExtendedB1
+              ? Boolean(turn.answer_accepted && !turn.retry_recommended)
+              : Boolean(turn.intent_understood || turn.answer_accepted);
             return {
-              passed: Boolean(turn.intent_understood || turn.answer_accepted),
+              passed,
               feedbackFa: turn.feedback?.explanation_fa || turn.hint_fa || undefined,
             };
           } catch {
@@ -128,8 +151,8 @@ export function useStageThreeQa(
 
       return { passed: localFallbackPass() };
     },
-    [questions, canUseApi, sceneId]
+    [questions, canUseApi, sceneId, isExtendedB1, rtl]
   );
 
-  return { questions, verifyAnswer };
+  return { questions, verifyAnswer, isExtendedB1 };
 }

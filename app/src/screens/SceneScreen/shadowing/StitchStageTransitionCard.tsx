@@ -8,6 +8,7 @@ import { FONT_FAMILY } from '../../../theme/typography';
 interface StitchStageTransitionCardProps {
   targetRound: 2 | 3 | 4;
   rtl: boolean;
+  isExtendedB1?: boolean;
   onStart: () => void;
 }
 
@@ -55,9 +56,19 @@ const COPY: Record<
 export const StitchStageTransitionCard: React.FC<StitchStageTransitionCardProps> = ({
   targetRound,
   rtl,
+  isExtendedB1,
   onStart,
 }) => {
-  const c = COPY[targetRound];
+  const c =
+    targetRound === 4 && isExtendedB1
+      ? {
+          ...COPY[4],
+          titleFa: 'حالا نوبت پاسخ کامل و پیوسته است!',
+          titleEn: 'Now give fuller answers!',
+          descFa: 'در سطح B1 به بالا، هر سوال را در ۲ جمله جواب بده و با because یا so دلیلش را هم بگو.',
+          descEn: 'At B1+, answer each question in 2 sentences and add a reason using because or so.',
+        }
+      : COPY[targetRound];
 
   return (
     <View style={styles.card}>

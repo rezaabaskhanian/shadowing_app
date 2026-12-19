@@ -20,7 +20,7 @@ export interface StitchShadowingViewProps {
   insetsTop: number; insetsBottom: number; rtl: boolean; sceneId?: string;
   currentDialogue: DialogueItem; selectedLines: DialogueItem[];
   activeIndex: number; totalLines: number; allDialogueItems: DialogueItem[];
-  sceneTitle?: string; grammarNote?: GrammarNote;
+  sceneTitle?: string; sceneLevel?: string; grammarNote?: GrammarNote;
   playing: boolean; masterPositionSeconds: number; playbackRate: number;
   hasRecording: boolean; recording: boolean;
   evalState: 'idle' | 'scoring' | 'done' | 'error'; evalError?: string | null; evaluation?: EvaluationResult;
@@ -116,9 +116,8 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
           />
         ) : f.pendingIntroRound !== null ? (
           <StitchStageTransitionCard
-            targetRound={f.pendingIntroRound}
-            rtl={rtl}
-            onStart={f.confirmStartNextRound}
+            targetRound={f.pendingIntroRound} rtl={rtl}
+            isExtendedB1={f.isExtendedB1} onStart={f.confirmStartNextRound}
           />
         ) : f.round === 1 ? (
           <StitchKaraokeCard
@@ -160,18 +159,13 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
           />
         ) : (
           <StitchQaCard
-            rtl={rtl}
-            question={f.currentQuestion}
-            showHint={f.showMeaning}
-            transcript={evaluation?.transcript}
+            rtl={rtl} question={f.currentQuestion} showHint={f.showMeaning}
+            isExtendedB1={f.isExtendedB1} transcript={evaluation?.transcript}
             checking={evalState === 'scoring' || f.verifyingQa}
-            qaPassed={f.qaPassed}
-            feedbackFa={f.qaFeedbackFa}
-            playbackRate={playbackRate}
-            onToggleSpeed={onToggleSpeed}
+            qaPassed={f.qaPassed} feedbackFa={f.qaFeedbackFa}
+            playbackRate={playbackRate} onToggleSpeed={onToggleSpeed}
             onReplayQuestion={f.handleReplayButton}
-            onRetry={f.retryQaQuestion}
-            onContinue={f.advanceQaQuestion}
+            onRetry={f.retryQaQuestion} onContinue={f.advanceQaQuestion}
           />
         )}
       </View>

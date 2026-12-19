@@ -14,7 +14,7 @@ export type ShadowingRound = 1 | 2 | 3 | 4;
 interface UseStitchFlowParams {
   rtl: boolean; sceneId?: string; currentDialogue: DialogueItem;
   selectedLines: DialogueItem[]; activeIndex: number; totalLines: number;
-  allDialogueItems: DialogueItem[]; sceneTitle?: string; grammarNote?: GrammarNote;
+  allDialogueItems: DialogueItem[]; sceneTitle?: string; sceneLevel?: string; grammarNote?: GrammarNote;
   evalState: 'idle' | 'scoring' | 'done' | 'error'; evaluation?: EvaluationResult;
   onReplayAudio: () => void; onSelectLine: (idx: number) => void;
   onPlayRemoteAudio?: (url: string, fallbackText: string) => void;
@@ -23,7 +23,7 @@ interface UseStitchFlowParams {
 
 export function useStitchShadowingFlow({
   rtl, sceneId, currentDialogue, selectedLines, activeIndex, totalLines,
-  allDialogueItems, sceneTitle, grammarNote, evalState, evaluation,
+  allDialogueItems, sceneTitle, sceneLevel, grammarNote, evalState, evaluation,
   onReplayAudio, onSelectLine, onPlayRemoteAudio, onStopRemoteAudio,
 }: UseStitchFlowParams) {
   const { add: addToLeitner } = useVocab();
@@ -39,7 +39,7 @@ export function useStitchShadowingFlow({
   const [qaFeedbackFa, setQaFeedbackFa] = useState<string | null>(null);
   const [awaitingEval, setAwaitingEval] = useState(false);
 
-  const qa = useStageThreeQa(sceneId, selectedLines, allDialogueItems, sceneTitle, grammarNote);
+  const qa = useStageThreeQa(sceneId, selectedLines, allDialogueItems, sceneTitle, grammarNote, sceneLevel, rtl);
   const currentQuestion = qa.questions[qaIndex];
   const consumedEvalRef = useRef<EvaluationResult | undefined>(evaluation);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -187,6 +187,7 @@ export function useStitchShadowingFlow({
     round, pendingIntroRound, showSummary, confirmStartNextRound,
     showMeaning, setShowMeaning, clozeFeedback, stats: stats.summary,
     qaIndex, qaTotal: Math.max(1, qa.questions.length), qaPassed, verifyingQa, qaFeedbackFa,
+    isExtendedB1: qa.isExtendedB1,
     currentQuestion, fullText, tokens,
     advanceLine, advanceQaQuestion, retryClozeLine, retryQaQuestion, restartFlow,
     pauseAutoAdvance: clearTimer, markRecordStart,

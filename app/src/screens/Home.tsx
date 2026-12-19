@@ -25,12 +25,10 @@ import {
 import { type BentoItem } from '../components/BentoGrid';
 import { HomeHeader } from '../components/home/HomeHeader';
 import { HomeHeroBanner } from '../components/home/HomeHeroBanner';
-import { HomeTodayPlanCard } from '../components/home/HomeTodayPlanCard';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { HomeRecommendedShelf, type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
 import { HomeExploreCard } from '../components/home/HomeExploreCard';
 import { HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
-import { HomeCityMapCard } from '../components/home/HomeCityMapCard';
 import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
 import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
 import { LEVEL_BADGE_STYLE, LEVEL_LABEL_KEY as SCENE_LEVEL_LABEL_KEY } from '../components/SceneListCard';
@@ -947,41 +945,6 @@ export const HomeScreen = () => {
           remainingMinutes={todaysMission?.estimated_minutes || 10}
           rtl={rtl}
         />
-
-        {/* 3. برنامه امروز (بعد از اولین تمرین برای کاربر فعال ظاهر می‌شود) */}
-        {!isFirstTimeUser && (
-          <HomeTodayPlanCard
-            sceneTitle={featuredScenario?.title}
-            sceneProgress={featuredScenario?.progress || 0}
-            shadowingDone={dailyFlow.shadowing || todaySessions > 0}
-            recallDone={dailyFlow.recall}
-            onPressPath={() => {
-              if (homePath?.started) {
-                navigation.navigate('PathHome', { level: homePath.level });
-              } else {
-                setPathStartVisible(true);
-              }
-            }}
-            onStartShadowing={() => {
-              if (featuredScenario) {
-                openScene(featuredScenario, true);
-              } else {
-                navigation.navigate('CurriculumMap');
-              }
-            }}
-            onStartRecall={() => navigation.navigate('ActiveRecall', { openedAt: Date.now() })}
-            onOpenLeitner={() => navigation.navigate('Leitner')}
-            rtl={rtl}
-          />
-        )}
-
-        {/* 4. نقشه شهر و موقعیت‌ها (بعد از اولین تمرین) */}
-        {!isFirstTimeUser && (
-          <HomeCityMapCard
-            onPress={() => navigation.navigate('GoalMap', { openedAt: Date.now() })}
-            rtl={rtl}
-          />
-        )}
 
         {/* 5. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
         {recommendedSceneItems.length > 0 && (

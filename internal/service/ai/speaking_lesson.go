@@ -38,6 +38,15 @@ type PracticeEvalOutput struct {
 	RetryRecommended  bool   `json:"retry_recommended"`
 }
 
+func isB1OrHigher(cefr string) bool {
+	switch strings.ToUpper(strings.TrimSpace(cefr)) {
+	case "B1", "B2", "C1", "C2":
+		return true
+	default:
+		return false
+	}
+}
+
 // GenerateSpeakingLesson از روی دیالوگ‌های موجود یک صحنه، الگوهای کاربردی (Learn) و
 // سوال‌های تعاملی (Practice) متناسب با سطح CEFR می‌سازد.
 func (s Service) GenerateSpeakingLesson(ctx context.Context, sceneTitle, cefrLevel, dialoguesText string) (*GeneratedSpeakingLesson, TokenUsage, error) {
@@ -79,6 +88,14 @@ Rules:
 - Keep all English strictly within the target CEFR level.
 - Keep all Persian explanations natural, concise, and beginner-friendly.`
 
+	if isB1OrHigher(cefrLevel) {
+		systemPrompt += `
+B1+ Extended Response Rules:
+- Each practice_prompts[i].question_en MUST invite a 2-sentence answer with a reason or brief explanation (for example, asking for a choice or opinion and why).
+- Every acceptable_examples entry should be a natural 2-sentence answer (or compound answer using connectors like because, so, although, or since).
+- Each hint_fa should gently nudge the learner to answer in 2 sentences and include a reason.`
+	}
+
 	userText := fmt.Sprintf("Scene Title: %s\nCEFR Level: %s\n\nExisting Dialogues:\n%s", sceneTitle, cefrLevel, dialoguesText)
 
 	var out GeneratedSpeakingLesson
@@ -113,6 +130,13 @@ Rules:
 3. If an important mistake exists (e.g., wrong phrasing for the lesson goal), set feedback_type="correction", provide ONE short corrected sentence in "corrected", and a 1-sentence Persian explanation in "explanation_fa". Set retry_recommended=true only when retrying genuinely helps.
 4. If the learner answer is unclear or off-topic, set intent_understood=false, answer_accepted=false, feedback_type="clarification", and give a gentle Persian hint in "hint_fa" with retry_recommended=true.
 5. Encourage the learner warmly in "tutor_reply_en" (1 short sentence).`
+
+	if isB1OrHigher(in.CEFRLevel) {
+		systemPrompt += `
+B1+ Extended Response Evaluation Rules:
+- Expect an extended answer: either 2 connected sentences OR a reasoned answer using connectors such as because, so, although, since, however, actually, or for example.
+- If the learner gives only a very short single sentence without a reason or supporting detail, set intent_understood=false, answer_accepted=false, feedback_type="clarification", retry_recommended=true, provide a natural 2-sentence model answer in "corrected", and write a warm concise Persian nudge in "explanation_fa" and "hint_fa" asking them to expand to 2 sentences with a reason (e.g., because or so).`
+	}
 
 	userText := fmt.Sprintf(
 		"Scene: %s\nCEFR Level: %s\nTutor Question: %s\nTarget Pattern: %s\nAcceptable Examples: %s\nLearner Said: %s\nNext Question Context: %s",

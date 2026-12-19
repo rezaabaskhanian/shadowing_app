@@ -44,6 +44,7 @@ export const SceneStitchShadowingSection: React.FC<{ c: SceneController }> = ({ 
       totalLines={c.dialogueItems.length}
       allDialogueItems={c.allDialogueItems}
       sceneTitle={c.scenario?.title}
+      sceneLevel={c.scenario?.level}
       grammarNote={c.scenario?.grammarNote}
       playing={c.playing}
       masterPositionSeconds={c.masterPositionSeconds}
