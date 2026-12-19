@@ -12,6 +12,8 @@ export interface AIUsageStatus {
   /** اعتبارِ توکنِ خریداری‌شده (تاپ‌آپ) — برخلافِ remaining_tokens هر روز صفر نمی‌شود. */
   credit_balance: number;
   estimated_cost_usd: number;
+  free_trial_available?: boolean;
+  approx_remaining_conversations?: number;
 }
 
 export async function getAIUsageStatus(): Promise<AIUsageStatus> {

@@ -82,13 +82,9 @@ export function useStepFlow(c: SceneCore, playDialogueAt: (idx: number) => void)
     // ——— یک دور کامل دیالوگ‌ها تمام شد ———
     if (autoTimeoutRef.current) clearTimeout(autoTimeoutRef.current);
 
-    // فاز ۱ (اکسپلور): targetRepeats بار پخش می‌شود و در پایان متوقف می‌ماند (خودکار وارد شدویینگ نمی‌شود).
+    // فاز ۱ (اکسپلور): یک دور پخش می‌شود و در پایان متوقف می‌ماند (بدون تکرار خودکار).
     if (!isShadowingMode) {
-      if (targetRepeats === 0 || repeatCount < targetRepeats) {
-        dispatch({ type: 'NEXT_REPEAT', items: dialogueItems });
-      } else {
-        dispatch({ type: 'SCENE_FINISHED' });
-      }
+      dispatch({ type: 'SCENE_FINISHED' });
       return;
     }
 

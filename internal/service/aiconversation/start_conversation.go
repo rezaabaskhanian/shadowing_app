@@ -50,7 +50,7 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 		tp = topic{Title: sc.Title, Description: sc.Description, Category: sc.Category}
 	}
 
-	if err := s.access.CheckAllowed(ctx, op, userIDStr); err != nil {
+	if err := s.access.CheckStartConversationAllowed(ctx, op, userIDStr); err != nil {
 		return nil, err
 	}
 
@@ -72,7 +72,16 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 		seedHistory = seedHistory[len(seedHistory)-10:]
 	}
 	topicDesc := tp.Description
-	if len(seedHistory) > 0 {
+	isCombinedChallenge := false
+	for _, sh := range seedHistory {
+		if strings.Contains(sh.Text, "[COMBINED 3-LESSON CHALLENGE]") {
+			isCombinedChallenge = true
+			break
+		}
+	}
+	if isCombinedChallenge {
+		topicDesc += "\n\n[COMBINED 3-LESSON CHALLENGE]: This is a short 2-minute (4-5 turn) real-life conversation challenge mixing grammar patterns and vocabulary from the learner's last 3 completed lessons listed above. Naturally invite the learner to use patterns from all 3 lessons in your questions."
+	} else if len(seedHistory) > 0 {
 		topicDesc += "\n\n[LIVE SCENE JUMP-IN]: The user was practicing this lesson scene and just jumped in right after the dialogue lines above. Keep the conversation tightly connected to the lesson's storyline and vocabulary. Invite the user to continue the scene naturally from this exact moment."
 	}
 

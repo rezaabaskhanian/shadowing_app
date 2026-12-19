@@ -10,6 +10,7 @@ export const SceneAudioEngine: React.FC<{ c: SceneController }> = ({ c }) => {
     patternDrillOpen,
     jumpIn,
     drill,
+    qaAudio,
     audioUri,
     playing,
     guideModalVisible,
@@ -46,13 +47,22 @@ export const SceneAudioEngine: React.FC<{ c: SceneController }> = ({ c }) => {
     }
   };
 
+  const qaAudioActive =
+    !jumpInOpen &&
+    !patternDrillOpen &&
+    isShadowingMode &&
+    qaAudio.cmd === 'play_original' &&
+    Boolean(qaAudio.uri) &&
+    actionCommand !== 'start_record' &&
+    actionCommand !== 'play_recording';
+
   return (
     <AudioPlayer
-      uri={jumpInOpen ? jumpIn.uri : audioUri}
-      shouldPlay={jumpInOpen || patternDrillOpen ? false : playing && !guideModalVisible}
+      uri={jumpInOpen ? jumpIn.uri : qaAudioActive ? qaAudio.uri : audioUri}
+      shouldPlay={jumpInOpen || patternDrillOpen ? false : qaAudioActive ? true : playing && !guideModalVisible}
       playbackRate={jumpInOpen || patternDrillOpen ? 1.0 : effectivePlaybackRate}
-      actionCommand={jumpInOpen ? jumpIn.cmd : patternDrillOpen ? drill.cmd : actionCommand}
-      actionNonce={jumpInOpen ? jumpIn.nonce : patternDrillOpen ? drill.nonce : audioNonce}
+      actionCommand={jumpInOpen ? jumpIn.cmd : patternDrillOpen ? drill.cmd : qaAudioActive ? 'play_original' : actionCommand}
+      actionNonce={jumpInOpen ? jumpIn.nonce : patternDrillOpen ? drill.nonce : qaAudioActive ? 10000 + qaAudio.nonce : audioNonce}
       loadedRecordingPath={jumpInOpen || patternDrillOpen ? null : playingRecordingUrl}
       recordingProfile={jumpInOpen || patternDrillOpen ? 'speech' : 'default'}
       onRecordingMeter={
@@ -82,6 +92,15 @@ export const SceneAudioEngine: React.FC<{ c: SceneController }> = ({ c }) => {
       onPlaybackStatusUpdate={(status) => {
         if (jumpInOpen) {
           jumpIn.handlersRef.current?.onPlaybackStatus(status);
+          return;
+        }
+        if (qaAudioActive) {
+          if (status === 'finished') {
+            qaAudio.setCmd('none');
+          } else if (status === 'error' || status === 'no_audio') {
+            qaAudio.setCmd('none');
+            qaAudio.handlersRef.current?.onFallbackTts();
+          }
           return;
         }
         if (guideModalVisible) return;

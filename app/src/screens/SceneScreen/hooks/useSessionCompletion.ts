@@ -74,11 +74,18 @@ export function useSessionCompletion(c: SceneCore) {
     setLessonCompleteVisible(true);
   }, [gradableIndexes, comparedCount, queryClient, toast, language, scenarioId, setLessonCompleteVisible]);
 
+  const markStitchSessionCompleted = useCallback(() => {
+    queryClient.invalidateQueries({ queryKey: sceneKeys.all });
+    track('scene_completed', scenarioId ? String(scenarioId) : undefined);
+    markTodayChallengeCompleted().catch(() => {});
+  }, [queryClient, scenarioId]);
+
   return {
     sessionScores,
     sessionResultLines,
     restartLesson,
     handleFinishLesson,
+    markStitchSessionCompleted,
   };
 }
 

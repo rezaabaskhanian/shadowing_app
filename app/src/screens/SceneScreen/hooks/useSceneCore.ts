@@ -11,7 +11,10 @@ import { recordDialogueProgress } from '../../../api/progress';
 import type { JumpInAudioHandlers } from '../SceneJumpInCard';
 import type { DrillAudioHandlers } from '../shadowing/PatternDrillModal';
 import type { LessonAudioHandlers } from '../SpeakingLessonView';
-import { selectKeyShadowingLines } from '../shadowing/selectKeyLines';
+import {
+  KEY_SHADOWING_LINES_COUNT,
+  selectKeyShadowingLines,
+} from '../shadowing/selectKeyLines';
 import { playbackReducer, initialPlaybackState } from '../playbackReducer';
 import { useSceneLoader } from './useSceneLoader';
 import { useSceneExtras } from './useSceneExtras';
@@ -61,9 +64,9 @@ export function useSceneCore() {
     autoStartedRef.current = false;
   }, [route.params]);
   const [showAllDialogues, setShowAllDialogues] = useState(false);
-  const [activePartIndex, setActivePartIndex] = useState<number | null>(0);
+  const [activePartIndex, setActivePartIndex] = useState<number | null>(null);
   useEffect(() => {
-    setActivePartIndex(0);
+    setActivePartIndex(null);
   }, [scenarioId]);
 
   const loader = useSceneLoader(scenarioId, getScene);
@@ -74,22 +77,30 @@ export function useSceneCore() {
   const [pb, dispatch] = useReducer(playbackReducer, initialPlaybackState);
   const playback = selectPlayback(pb);
 
-  // فاز ۱ (اکسپلور): تمام دیالوگ‌های پارت؛ فاز ۲ (شادویینگ): فقط ۳ جمله‌ی کلیدی.
+  // فاز ۱ (اکسپلور): تمام دیالوگ‌های صحنه؛ فاز ۲ (شادویینگ): ۳ جمله‌ی کلیدی و ثابت از کل صحنه.
   const dialogueItems = useMemo(() => {
+    if (playback.isShadowingMode) {
+      return selectKeyShadowingLines(
+        allDialogueItems,
+        KEY_SHADOWING_LINES_COUNT,
+        scenario?.grammarNote
+      );
+    }
     let base = allDialogueItems;
     if (activePartIndex !== null && sceneHotspots.length > 1 && sceneHotspots[activePartIndex]) {
       const hsId = sceneHotspots[activePartIndex].id;
       const partLines = allDialogueItems.filter((d) => d.hotspotId === hsId);
       if (partLines.length > 0) base = partLines;
     }
-    return playback.isShadowingMode ? selectKeyShadowingLines(base, 3) : base;
-  }, [allDialogueItems, sceneHotspots, activePartIndex, playback.isShadowingMode]);
+    return base;
+  }, [allDialogueItems, sceneHotspots, activePartIndex, playback.isShadowingMode, scenario?.grammarNote]);
 
   const [jumpInOpen, setJumpInOpen] = useState(false);
   const [patternDrillOpen, setPatternDrillOpen] = useState(false);
   const speak = useSubAudioChannel<LessonAudioHandlers>();
   const jumpIn = useSubAudioChannel<JumpInAudioHandlers>();
   const drill = useSubAudioChannel<DrillAudioHandlers>();
+  const qaAudio = useSubAudioChannel<{ onFallbackTts: () => void }>();
 
   const hero = useHeroLayout(scenario, scenes, scenarioId);
   const ps = usePracticeState();
@@ -149,6 +160,7 @@ export function useSceneCore() {
     speak,
     jumpIn,
     drill,
+    qaAudio,
     ...hero,
     ...ps,
     ...derived,

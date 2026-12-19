@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MutableRefObject } from 'react';
+import { useCallback, useState, type MutableRefObject } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { GUIDE_SEEN_KEY } from '../sceneConstants';
 
@@ -12,17 +12,6 @@ export function useGuideState({ clearPromptTimers, autoTimeoutRef }: GuideTimers
   const [guideModalVisible, setGuideModalVisible] = useState(false);
   const [warmUpVisible, setWarmUpVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
-
-  // راهنما فقط بار اول خودکار باز می‌شود.
-  useEffect(() => {
-    AsyncStorage.getItem(GUIDE_SEEN_KEY)
-      .then((val) => {
-        if (!val) {
-          setGuideModalVisible(true);
-        }
-      })
-      .catch(() => {});
-  }, []);
 
   /** بستن راهنما و ثبتِ «دیده شد» (بدون شروع پخش). */
   const handleCloseIntroGuide = useCallback(() => {

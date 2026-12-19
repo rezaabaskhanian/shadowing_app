@@ -1,11 +1,8 @@
-// Package aiaccessservice کنترل دسترسی به فیچرهای گران (AI Conversation، Free
-// Speech) را متمرکز می‌کند: دو شرط، هر دو قبل از هر فراخوانیِ AI چک می‌شوند —
-// (۱) کاربر اشتراکِ فعال دارد، (۲) از سقفِ توکنِ روزانه‌اش رد نشده. این سقف
-// عمداً سخاوتمندانه و ثابت برای همه‌ی کاربرهای مشترک است (نه بر اساسِ نوعِ
-// پلن): هدف جلوگیری از یک کاربرِ پرمصرفِ غیرعادی (باگ کلاینت یا سوءاستفاده)
-// است، نه سهمیه‌بندیِ دقیقِ اقتصادی. علاوه بر این، هزینه‌ی دلاریِ واقعیِ مصرف
-// (pricing.go) هم حساب می‌شود تا قیمت‌گذاریِ اشتراک/تاپ‌آپ بر اساسِ عدد واقعی
-// باشد، نه حدس.
+// Package aiaccessservice کنترل دسترسی و سقف مصرف فیچرهای AI-heavy
+// (AI Conversation، Free Speech و...) را متمرکز می‌کند:
+//   - کاربر رایگان: فقط ۱ مکالمه‌ی آزمایشی کوتاه (تا freeTrialTokenBudget).
+//   - کاربر دارای اشتراک: سقف محافظتی روزانه (پیش‌فرض ۲۵,۰۰۰ توکن، قابل تغییر
+//     از پنل ادمین) + امکان استفاده از اعتبار تاپ‌آپ پس از پر شدن سقف روزانه.
 package aiaccessservice
 
 import (
@@ -20,35 +17,24 @@ import (
 	settingsservice "shadowing-backend/internal/service/settings"
 )
 
-// defaultDailyTokenLimit وقتی از پنل ادمین (AI_DAILY_TOKEN_LIMIT) چیزی تنظیم
-// نشده استفاده می‌شود. تخمین: هر turnِ AI Conversation با تاریخچه‌ی رشدیابنده
-// چیزی حدودِ چندصد تا چندهزار توکن می‌خورد؛ این عدد چند مکالمه‌ی کاملِ روزانه
-// را برای یک کاربرِ عادی راحت پوشش می‌دهد.
-const defaultDailyTokenLimit = 100_000
-
-// EstimatedFlatCallInputTokens/OutputTokens برای فراخوانی‌هایی که هنوز توکنِ
-// واقعی برنمی‌گردانند (GrammarResult/RelevanceResult، در هیچ‌کدام از ۴
-// providerها) به‌جای نادیده‌گرفتنِ کاملِ مصرفشان استفاده می‌شود. چون سقفِ
-// روزانه محافظتی است نه دقیقِ اقتصادی، یک تخمینِ محافظه‌کارانه کافی است —
-// اضافه‌کردنِ Usage واقعی به آن دو تایپ در هر ۴ provider هزینه‌ی تغییرِ خیلی
-// بیشتری داشت. نسبتِ ورودی/خروجی هم تخمینی است (پرامپت + رونوشتِ کوتاه در
-// برابرِ یک جوابِ کوتاه‌تر).
 const (
+	// سقف روزانه‌ی محافظتی برای کاربر مشترک (~۳ تا ۴ مکالمه کوتاه ۵ نوبتی در روز).
+	defaultDailyTokenLimit = 25_000
+	// بودجه‌ی کل عمر برای ۱ مکالمه‌ی آزمایشی رایگان (کاربر بدون اشتراک).
+	freeTrialTokenBudget = 6_000
+	// تخمین محافظه‌کارانه برای فراخوانی‌هایی که توکن واقعی برنمی‌گردانند.
 	EstimatedFlatCallInputTokens  = 300
 	EstimatedFlatCallOutputTokens = 100
 )
 
-// SubscriptionChecker همان subscriptionservice.Service.HasActiveSubscription
-// است؛ اینترفیسِ جدا تا این پکیج به کلِ subscriptionservice وابسته نشود.
 type SubscriptionChecker interface {
 	HasActiveSubscription(ctx context.Context, userID string) (bool, error)
 }
 
-// UsageRepository مصرفِ روزانه‌ی توکنِ هر کاربر را نگه می‌دارد (جدولِ
-// ai_daily_usage، پیاده‌سازی در internal/repository/postgres/aiaccess).
 type UsageRepository interface {
 	AddAndGetTotal(ctx context.Context, userID string, day time.Time, inputTokens, outputTokens int) (int, error)
 	GetUsage(ctx context.Context, userID string, day time.Time) (inputTokens, outputTokens int, err error)
+	GetLifetimeTotal(ctx context.Context, userID string) (int, error)
 	Stats(ctx context.Context, days int) (postgresaiaccess.UsageStats, error)
 	GetCredit(ctx context.Context, userID string) (int, error)
 	AddCredit(ctx context.Context, userID string, tokens int) (int, error)
@@ -78,22 +64,22 @@ func today() time.Time {
 	return time.Now().UTC().Truncate(24 * time.Hour)
 }
 
-// CheckAllowed مشخص می‌کند کاربر همین الان اجازه‌ی یک فراخوانیِ تازه‌ی AI
-// Conversation/Free Speech را دارد یا نه: اشتراکِ فعال اجباری است؛ بعد از آن،
-// یا باید زیرِ سقفِ رایگانِ روزانه باشد یا اعتبارِ توکنِ خریداری‌شده
-// (ai_token_credits، از تاپ‌آپِ کافه‌بازاری) داشته باشد — نگاه کنید به
-// internal/service/tokentopup. خطای برگشتی همیشه KindForbidden است (برای
-// بدون‌اشتراک یا پرشده‌ی سقف+اعتبار)، جز خطای واقعیِ زیرساختی که
-// KindUnexpected می‌ماند — errorhandling.ErrorHandling این دو را به ۴۰۳ در
-// برابرِ ۵۰۰ تبدیل می‌کند.
+// CheckAllowed بررسی می‌کند کاربر اجازه‌ی یک فراخوانی جدید AI را دارد یا نه.
 func (s *Service) CheckAllowed(ctx context.Context, op richerror.Op, userID string) error {
 	active, err := s.subs.HasActiveSubscription(ctx, userID)
 	if err != nil {
 		return richerror.New(op).WithErr(err).WithMessage("خطا در بررسی اشتراک")
 	}
 	if !active {
+		lifetime, err := s.usage.GetLifetimeTotal(ctx, userID)
+		if err != nil {
+			return richerror.New(op).WithErr(err).WithMessage("خطا در بررسی سهمیه رایگان")
+		}
+		if lifetime < freeTrialTokenBudget {
+			return nil
+		}
 		return richerror.New(op).WithKind(richerror.KindForbidden).
-			WithMessage("این قابلیت فقط برای کاربران با اشتراک فعال در دسترس است")
+			WithMessage("سهمیه ۱ مکالمه رایگان با هوش مصنوعی تمام شده؛ برای ادامه اشتراک ویژه تهیه کن")
 	}
 
 	input, output, err := s.usage.GetUsage(ctx, userID, today())
@@ -110,31 +96,46 @@ func (s *Service) CheckAllowed(ctx context.Context, op richerror.Op, userID stri
 	}
 	if credit <= 0 {
 		return richerror.New(op).WithKind(richerror.KindForbidden).
-			WithMessage("سقف مصرف امروزِ این قابلیت تمام شده؛ فردا دوباره در دسترس است یا از داخل اپ توکن اضافه بخر")
+			WithMessage("سقف مصرف امروزِ هوش مصنوعی تمام شده؛ فردا دوباره در دسترس است یا از داخل اپ توکن اضافه بخر")
 	}
 	return nil
 }
 
-// RecordUsage توکنِ مصرف‌شده‌ی یک فراخوانیِ موفق را به مجموعِ امروزِ کاربر
-// اضافه می‌کند. عمداً خطا برنمی‌گرداند: یک شکستِ ثبتِ مصرف نباید جوابِ موفقِ
-// AI که کاربر گرفته را خراب کند؛ فقط لاگ می‌شود، مثلِ یک متریکِ best-effort.
-//
-// اگر این تماس بعد از رد شدن از سقفِ رایگانِ روزانه اتفاق افتاده باشد (یعنی
-// CheckAllowed آن را فقط به‌خاطرِ اعتبارِ خریداری‌شده اجازه داده)، همان مقدار
-// از اعتبار کم می‌شود. تفکیکِ دقیق‌تر (اینکه مثلاً نصفِ یک تماس از سهمیه‌ی
-// رایگان و نصفش از اعتبار باشد) عمداً انجام نشده — برای این سطح از دقتِ
-// محافظتی/تجاری لازم نیست.
+// CheckStartConversationAllowed اجازه‌ی شروع یک مکالمه‌ی جدید AI را می‌دهد:
+// کاربر رایگان فقط زمانی اجازه دارد که هنوز هیچ توکنی مصرف نکرده باشد (دقیقاً ۱ بار).
+func (s *Service) CheckStartConversationAllowed(ctx context.Context, op richerror.Op, userID string) error {
+	active, err := s.subs.HasActiveSubscription(ctx, userID)
+	if err != nil {
+		return richerror.New(op).WithErr(err).WithMessage("خطا در بررسی اشتراک")
+	}
+	if !active {
+		lifetime, err := s.usage.GetLifetimeTotal(ctx, userID)
+		if err != nil {
+			return richerror.New(op).WithErr(err).WithMessage("خطا در بررسی سهمیه رایگان")
+		}
+		if lifetime > 0 {
+			return richerror.New(op).WithKind(richerror.KindForbidden).
+				WithMessage("سهمیه ۱ مکالمه رایگان با هوش مصنوعی را استفاده کرده‌ای؛ برای مکالمه‌های بیشتر اشتراک ویژه تهیه کن")
+		}
+		return nil
+	}
+	return s.CheckAllowed(ctx, op, userID)
+}
+
+// RecordUsage مصرف توکن را ثبت می‌کند؛ فقط برای مشترک‌هایی که از سقف روزانه
+// گذشته‌اند از اعتبار تاپ‌آپ کم می‌شود (کاربر رایگان صرفاً در ai_daily_usage ثبت می‌شود).
 func (s *Service) RecordUsage(ctx context.Context, userID string, inputTokens, outputTokens int) {
 	total := inputTokens + outputTokens
 	if total <= 0 {
 		return
 	}
 
+	active, subErr := s.subs.HasActiveSubscription(ctx, userID)
 	beforeInput, beforeOutput, err := s.usage.GetUsage(ctx, userID, today())
 	if err != nil {
 		slog.Warn("aiaccess: failed to read usage before recording", "user_id", userID, "err", err)
 	}
-	wasOverDailyLimit := err == nil && beforeInput+beforeOutput >= s.dailyLimit()
+	wasOverDailyLimit := subErr == nil && active && err == nil && beforeInput+beforeOutput >= s.dailyLimit()
 
 	if _, err := s.usage.AddAndGetTotal(ctx, userID, today(), inputTokens, outputTokens); err != nil {
 		slog.Warn("aiaccess: failed to record usage", "user_id", userID, "err", err)
@@ -148,103 +149,10 @@ func (s *Service) RecordUsage(ctx context.Context, userID string, inputTokens, o
 	}
 }
 
-// AddCredit اعتبارِ توکنِ کاربر را بعد از یک خریدِ تاییدشده‌ی تاپ‌آپ بالا
-// می‌برد (نگاه کنید به tokentopupservice.VerifyAndGrant).
 func (s *Service) AddCredit(ctx context.Context, userID string, tokens int) error {
 	if tokens <= 0 {
 		return nil
 	}
 	_, err := s.usage.AddCredit(ctx, userID, tokens)
 	return err
-}
-
-// UsageStatus - جوابِ endpointِ کاربرمحورِ «مصرف امروز من» (نمایش نوار
-// مصرف/پیشنهاد خرید توکن در اپ).
-type UsageStatus struct {
-	HasActiveSubscription bool `json:"has_active_subscription"`
-	UsedTokens            int  `json:"used_tokens"`
-	DailyLimit            int  `json:"daily_limit"`
-	RemainingTokens       int  `json:"remaining_tokens"`
-	// CreditBalance اعتبارِ توکنِ خریداری‌شده (تاپ‌آپ) است که وقتی سقفِ رایگانِ
-	// روزانه تمام شد مصرف می‌شود؛ برخلافِ RemainingTokens هرگز خودکار صفر نمی‌شود.
-	CreditBalance    int     `json:"credit_balance"`
-	EstimatedCostUSD float64 `json:"estimated_cost_usd"`
-}
-
-// Status مصرفِ امروزِ کاربر را برمی‌گرداند — برای نمایش «امروز X از Y توکن
-// استفاده کردی» توی اپ. کاربرِ بدون اشتراک هم می‌تواند این را بخواند (فقط
-// HasActiveSubscription=false برمی‌گردد، خطا نه)، تا اپ بتواند پیامِ درست
-// («برای استفاده مشترک شو») را نشان بدهد.
-func (s *Service) Status(ctx context.Context, userID string) (UsageStatus, error) {
-	const op = "aiaccess.Status"
-
-	active, err := s.subs.HasActiveSubscription(ctx, userID)
-	if err != nil {
-		return UsageStatus{}, richerror.New(op).WithErr(err).WithMessage("خطا در بررسی اشتراک")
-	}
-
-	input, output, err := s.usage.GetUsage(ctx, userID, today())
-	if err != nil {
-		return UsageStatus{}, richerror.New(op).WithErr(err).WithMessage("خطا در خواندن مصرف امروز")
-	}
-
-	used := input + output
-	limit := s.dailyLimit()
-	remaining := limit - used
-	if remaining < 0 {
-		remaining = 0
-	}
-
-	credit, err := s.usage.GetCredit(ctx, userID)
-	if err != nil {
-		return UsageStatus{}, richerror.New(op).WithErr(err).WithMessage("خطا در خواندن اعتبار توکن")
-	}
-
-	return UsageStatus{
-		HasActiveSubscription: active,
-		UsedTokens:            used,
-		DailyLimit:            limit,
-		RemainingTokens:       remaining,
-		CreditBalance:         credit,
-		EstimatedCostUSD:      s.costUSD(input, output),
-	}, nil
-}
-
-// UsageReport - جوابِ endpointِ ادمینِ «هزینه‌ی واقعیِ AI» (عیناً هم‌الگوی
-// postgressubscription.RevenueStats، برای هم‌نشینیِ راحت با آن توی پنل ادمین).
-type UsageReport struct {
-	TotalCostUSD  float64                       `json:"total_cost_usd"`
-	PeriodCostUSD float64                       `json:"period_cost_usd"`
-	PeriodDays    int                           `json:"period_days"`
-	Daily         []postgresaiaccess.DailyUsage `json:"daily"`
-	DailyCostUSD  []float64                     `json:"daily_cost_usd"`
-}
-
-// Report هزینه‌ی دلاریِ واقعیِ مصرفِ AI را برای بازه‌ی داده‌شده حساب می‌کند
-// (بر اساسِ AI_TOKEN_PRICING فعلی — نگاه کنید به pricing.go برای محدودیت‌های
-// این تخمین).
-func (s *Service) Report(ctx context.Context, days int) (UsageReport, error) {
-	const op = "aiaccess.Report"
-
-	stats, err := s.usage.Stats(ctx, days)
-	if err != nil {
-		return UsageReport{}, richerror.New(op).WithErr(err)
-	}
-
-	// اسلایسِ nil در JSON می‌شود null و فرانت روی .length می‌ترکد؛ همیشه [] بده.
-	if stats.Daily == nil {
-		stats.Daily = []postgresaiaccess.DailyUsage{}
-	}
-
-	report := UsageReport{
-		TotalCostUSD:  s.costUSD(stats.TotalInputTokens, stats.TotalOutputTokens),
-		PeriodCostUSD: s.costUSD(stats.PeriodInputTokens, stats.PeriodOutputTokens),
-		PeriodDays:    days,
-		Daily:         stats.Daily,
-		DailyCostUSD:  make([]float64, len(stats.Daily)),
-	}
-	for i, d := range stats.Daily {
-		report.DailyCostUSD[i] = s.costUSD(d.InputTokens, d.OutputTokens)
-	}
-	return report, nil
 }

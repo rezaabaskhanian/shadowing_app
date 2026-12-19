@@ -35,6 +35,10 @@ export function useSpeedLadder({ shadowPromptState, repeatCount, flowMode, activ
     setSpeedMode(SPEED_MODES[nextIdx]);
   };
 
-  return { speedMode, effectivePlaybackRate, toggleSpeed };
+  const toggleSimpleSpeed = () => {
+    setSpeedMode(effectivePlaybackRate < 0.95 ? 1.0 : 0.8);
+  };
+
+  return { speedMode, effectivePlaybackRate, toggleSpeed, toggleSimpleSpeed };
 }
 

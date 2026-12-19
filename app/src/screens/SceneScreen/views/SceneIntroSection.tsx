@@ -1,13 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
+import type { SpokenSrsItem } from '../../../data/spokenSrs';
 import { SceneIntroScreen } from '../SceneIntroScreen';
-import { ShadowingGuideModal } from '../shadowing/ShadowingGuideModal';
-import { VocalWarmUpModal } from '../shadowing';
+import { SpokenRetentionBanner } from '../intro/SpokenRetentionBanner';
+import { SpokenReviewModal } from '../shadowing/SpokenReviewModal';
 import { sceneStyles } from '../sceneStyles';
 import type { SceneController } from '../hooks/useSceneController';
 
 export const SceneIntroSection: React.FC<{ c: SceneController }> = ({ c }) => {
   const activeScenario = c.scenario || c.metaScenario;
+  const [reviewItems, setReviewItems] = useState<SpokenSrsItem[]>([]);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [retentionRefresh, setRetentionRefresh] = useState(0);
 
   return (
     <View style={sceneStyles.container}>
@@ -18,19 +22,8 @@ export const SceneIntroSection: React.FC<{ c: SceneController }> = ({ c }) => {
         screenHeight={c.screenHeight}
         showAllDialogues={c.showAllDialogues}
         onShowAllDialogues={() => c.setShowAllDialogues(true)}
-        onClose={() => c.dispatch({ type: 'EXIT_SHADOWING' })}
+        onClose={c.resetToHome}
         onEnterScene={c.handleEnterScene}
-        onOpenGuide={c.handleOpenGuide}
-        onOpenWarmUp={() => c.setWarmUpVisible(true)}
-        onOpenLanguageLab={
-          activeScenario?.id
-            ? () =>
-                c.navigation.navigate('LanguageLab', {
-                  scenarioId: activeScenario.id,
-                  openedAt: Date.now(),
-                })
-            : undefined
-        }
         audioPrep={c.audioPrep}
         onRetryAudio={c.retryAudio}
         loadFailed={c.loadFailed}
@@ -48,24 +41,39 @@ export const SceneIntroSection: React.FC<{ c: SceneController }> = ({ c }) => {
                 })
             : undefined
         }
+        retentionSlot={
+          <SpokenRetentionBanner
+            rtl={c.rtl}
+            refreshKey={retentionRefresh}
+            onStartReview={(items) => {
+              setReviewItems(items);
+              setReviewOpen(true);
+            }}
+            onStartCombinedChallenge={(challenge) =>
+              c.navigation.navigate('AIConversation', {
+                scenarioId: challenge.anchorSceneId || c.scenarioId,
+                sceneTitle: c.rtl ? 'چالش مکالمه ترکیبی ۳ درس' : '3-Lesson AI Challenge',
+                jumpInLines: challenge.seedLines,
+                openedAt: Date.now(),
+              })
+            }
+            onOpenPaywall={() => c.navigation.navigate('Paywall')}
+            onOpenTokenTopup={() => c.navigation.navigate('TokenTopup')}
+          />
+        }
         rtl={c.rtl}
-        flowMode={c.flowMode}
         t={c.t}
       />
-      <ShadowingGuideModal
-        visible={c.guideModalVisible}
-        onClose={c.handleCloseIntroGuide}
-        language={c.language}
-        initialMode={c.flowMode}
-        onSelectMode={(mode) => c.setFlowMode(mode)}
-        onOpenWarmUp={() => c.setWarmUpVisible(true)}
-      />
-      <VocalWarmUpModal
-        visible={c.warmUpVisible}
-        onClose={() => c.setWarmUpVisible(false)}
+
+      <SpokenReviewModal
+        visible={reviewOpen}
+        items={reviewItems}
         rtl={c.rtl}
+        onClose={() => {
+          setReviewOpen(false);
+          setRetentionRefresh((n) => n + 1);
+        }}
       />
     </View>
   );
 };
-

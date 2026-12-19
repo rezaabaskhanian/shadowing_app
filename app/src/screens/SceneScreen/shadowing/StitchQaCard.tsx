@@ -1,165 +1,189 @@
 import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { BookmarkPlus, Check, HelpCircle, XCircle } from 'lucide-react-native';
+import { BookmarkPlus, Check, Gauge, RotateCcw, Volume2, XCircle } from 'lucide-react-native';
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
-import type { SentenceQuestion } from './buildSentenceQuestion';
-import type { QaMatchOutcome } from './matchSemanticIntent';
+import type { StageThreeQuestion } from './extractGrammarQuestions';
 import { stitchStyles } from './StitchShadowingStyles';
 
 interface StitchQaCardProps {
   rtl: boolean;
-  question: SentenceQuestion;
-  targetSentence: string;
+  question?: StageThreeQuestion;
+  showHint: boolean;
   transcript?: string;
-  evalState: 'idle' | 'scoring' | 'done' | 'error';
-  qaOutcome: QaMatchOutcome | null;
+  checking: boolean;
+  qaPassed: boolean | null;
+  feedbackFa?: string | null;
+  playbackRate: number;
+  onToggleSpeed: () => void;
+  onReplayQuestion: () => void;
+  onRetry: () => void;
   onContinue: () => void;
 }
 
 export const StitchQaCard: React.FC<StitchQaCardProps> = ({
   rtl,
   question,
-  targetSentence,
+  showHint,
   transcript,
-  evalState,
-  qaOutcome,
+  checking,
+  qaPassed,
+  feedbackFa,
+  playbackRate,
+  onToggleSpeed,
+  onReplayQuestion,
+  onRetry,
   onContinue,
 }) => {
-  const isPass = qaOutcome === 'exact' || qaOutcome === 'intent_ok';
-  const isFail = qaOutcome === 'wrong';
+  if (!question) return null;
 
   return (
     <View
       style={[
         stitchStyles.card,
-        isPass && stitchStyles.cardPass,
-        isFail && stitchStyles.cardFail,
+        qaPassed === true && stitchStyles.cardPass,
+        qaPassed === false && stitchStyles.cardFail,
       ]}
     >
-      <View style={[styles.headerBadge, rtl && stitchStyles.rowReverse]}>
-        <HelpCircle size={14} color={COLORS.primary} />
-        <Text style={styles.headerBadgeText}>
-          {rtl ? 'سوال و جواب از جملات منتخب' : 'Q&A Recall'}
-        </Text>
+      <View style={stitchStyles.cardTopRow}>
+        <TouchableOpacity
+          style={[stitchStyles.softPill, rtl && stitchStyles.rowReverse]}
+          onPress={onToggleSpeed}
+          activeOpacity={0.8}
+        >
+          <Gauge size={14} color="#3F3B37" />
+          <Text style={stitchStyles.softPillText}>{`${Number(playbackRate.toFixed(2))}x`}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[stitchStyles.softPill, rtl && stitchStyles.rowReverse]}
+          onPress={onReplayQuestion}
+          activeOpacity={0.8}
+        >
+          <Volume2 size={15} color="#181615" />
+          <Text style={stitchStyles.softPillText}>{rtl ? 'پخش سوال' : 'Play question'}</Text>
+        </TouchableOpacity>
       </View>
 
-      {!!question.partnerText && (
-        <View style={styles.partnerBox}>
-          <Text style={styles.partnerSpeaker}>{question.partnerSpeaker || 'Partner'}:</Text>
-          <Text style={styles.partnerText}>"{question.partnerText}"</Text>
-        </View>
-      )}
-
-      <Text style={styles.questionEn}>{question.questionEn}</Text>
-      <Text style={[styles.promptFa, rtl && stitchStyles.textRight]}>{question.promptFa}</Text>
-
-      {evalState === 'scoring' && (
-        <View style={stitchStyles.scoringPill}>
-          <ActivityIndicator size="small" color={COLORS.primary} />
-          <Text style={stitchStyles.scoringText}>
-            {rtl ? 'در حال تطبیق پاسخ...' : 'Checking answer...'}
-          </Text>
-        </View>
-      )}
-
-      {qaOutcome !== null && (
-        <View style={[styles.answerRevealBox, isPass ? styles.revealPass : styles.revealFail]}>
-          <View style={[styles.outcomeRow, rtl && stitchStyles.rowReverse]}>
-            {isPass ? (
-              <Check size={15} color="#0E7C5B" strokeWidth={2.8} />
-            ) : (
-              <XCircle size={15} color="#DC2626" />
-            )}
-            <Text style={[styles.outcomeTitle, isPass ? stitchStyles.textPass : stitchStyles.textFail]}>
-              {qaOutcome === 'exact'
-                ? rtl
-                  ? 'عالی! دقیقاً همون جمله رو گفتی'
-                  : 'Perfect! Exact match'
-                : qaOutcome === 'intent_ok'
-                ? rtl
-                  ? 'آفرین! منظورت رو کاملاً رسوندی'
-                  : 'Great! You conveyed the meaning'
-                : rtl
-                ? 'منظور کامل منتقل نشد'
-                : 'Needs review'}
+      <View style={stitchStyles.cardCenter}>
+        {!!question.structureBadge && (
+          <View style={stitchStyles.structurePill}>
+            <Text style={stitchStyles.structurePillText}>
+              {rtl ? `با ساختار: ${question.structureBadge}` : `Use: ${question.structureBadge}`}
             </Text>
-            {isFail && (
-              <View style={[styles.leitnerTag, rtl && stitchStyles.rowReverse]}>
-                <BookmarkPlus size={12} color="#DC2626" />
-                <Text style={styles.leitnerTagText}>{rtl ? 'رفت به لایتنر' : 'To Leitner'}</Text>
-              </View>
+          </View>
+        )}
+
+        <Text style={styles.questionEn}>{question.questionEn}</Text>
+        <Text style={[styles.questionFa, rtl && stitchStyles.textRight]}>
+          {question.questionFa}
+        </Text>
+
+        {showHint && !!question.hintFa && qaPassed === null && (
+          <View style={styles.hintBox}>
+            <Text style={styles.hintText}>
+              {rtl ? `راهنما: ${question.hintFa}` : `Hint: ${question.hintFa}`}
+            </Text>
+          </View>
+        )}
+
+        {checking && (
+          <View style={stitchStyles.scoringPill}>
+            <ActivityIndicator size="small" color={COLORS.primary} />
+            <Text style={stitchStyles.scoringText}>
+              {rtl ? 'در حال بررسی پاسخ...' : 'Checking answer...'}
+            </Text>
+          </View>
+        )}
+
+        {qaPassed === true && (
+          <View style={[styles.feedbackBox, styles.revealPass]}>
+            <View style={[styles.outcomeRow, rtl && stitchStyles.rowReverse]}>
+              <Check size={18} color="#0E7C5B" strokeWidth={2.8} />
+              <Text style={[styles.outcomeTitle, stitchStyles.textPass]}>
+                {rtl ? 'عالی! منظورت رو کامل رسوندی' : 'Great! Meaning conveyed'}
+              </Text>
+            </View>
+            {!!transcript && (
+              <Text style={[styles.spokenSentence, stitchStyles.textPass]}>
+                {transcript}
+              </Text>
             )}
           </View>
+        )}
 
-          {qaOutcome === 'intent_ok' && !!transcript && (
-            <Text style={styles.userTranscript}>
-              {rtl ? `گفته‌ی تو: "${transcript}"` : `You said: "${transcript}"`}
-            </Text>
-          )}
+        {qaPassed === false && (
+          <View style={[styles.feedbackBox, styles.revealFail]}>
+            <View style={[styles.outcomeRow, rtl && stitchStyles.rowReverse]}>
+              <XCircle size={17} color="#DC2626" />
+              <Text style={[styles.outcomeTitle, stitchStyles.textFail]}>
+                {rtl ? 'نیاز به مرور دارد' : 'Needs review'}
+              </Text>
+              <View style={[styles.leitnerTag, rtl && stitchStyles.rowReverse]}>
+                <BookmarkPlus size={13} color="#DC2626" />
+                <Text style={styles.leitnerTagText}>{rtl ? 'رفت به لایتنر' : 'To Leitner'}</Text>
+              </View>
+            </View>
 
-          <Text style={[styles.modelLabel, rtl && stitchStyles.textRight]}>
-            {qaOutcome === 'intent_ok'
-              ? rtl
-                ? 'جواب اصلی این میشه:'
-                : 'The target sentence is:'
-              : qaOutcome === 'wrong'
-              ? rtl
-                ? 'جواب درست این میشه:'
-                : 'Correct answer:'
-              : rtl
-              ? 'جمله هدف:'
-              : 'Target sentence:'}
-          </Text>
-          <Text style={[styles.modelSentence, isPass ? stitchStyles.textPass : stitchStyles.textFail]}>
-            {targetSentence}
-          </Text>
+            {!!feedbackFa ? (
+              <Text style={styles.reminderText}>{feedbackFa}</Text>
+            ) : !!question.structureBadge ? (
+              <Text style={styles.reminderText}>
+                {rtl
+                  ? `سعی کن از «${question.structureBadge}» در جوابت استفاده کنی.`
+                  : `Try using "${question.structureBadge}" in your answer.`}
+              </Text>
+            ) : null}
 
-          {qaOutcome !== 'exact' && (
-            <TouchableOpacity
-              style={[styles.continueBtn, isPass ? styles.continuePass : styles.continueFail]}
-              onPress={onContinue}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.continueBtnText}>{rtl ? 'ادامه' : 'Continue'}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      )}
+            {!!question.fallbackSentence && (
+              <Text style={[styles.spokenSentence, stitchStyles.textFail]}>
+                {question.fallbackSentence}
+              </Text>
+            )}
+
+            <View style={[stitchStyles.retryActionsRow, rtl && stitchStyles.rowReverse]}>
+              <TouchableOpacity style={stitchStyles.retryBtn} onPress={onRetry} activeOpacity={0.85}>
+                <RotateCcw size={14} color="#DC2626" />
+                <Text style={stitchStyles.retryBtnText}>{rtl ? 'تلاش دوباره' : 'Retry'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.continueBtn} onPress={onContinue} activeOpacity={0.85}>
+                <Text style={styles.continueBtnText}>{rtl ? 'ادامه' : 'Continue'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
+
+      <View style={styles.bottomSpacer} />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  headerBadge: {
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#FFF0EB',
+  questionEn: {
+    fontFamily: FONT_FAMILY.bold, fontSize: 25, lineHeight: 37,
+    color: '#181615', textAlign: 'center', writingDirection: 'ltr',
   },
-  headerBadgeText: { fontFamily: FONT_FAMILY.bold, fontSize: 11.5, color: COLORS.primary },
-  partnerBox: { backgroundColor: '#F8F5F0', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9, gap: 2 },
-  partnerSpeaker: { fontFamily: FONT_FAMILY.bold, fontSize: 11.5, color: '#6B6560' },
-  partnerText: { fontFamily: FONT_FAMILY.medium, fontSize: 14.5, color: '#181615' },
-  questionEn: { fontFamily: FONT_FAMILY.bold, fontSize: 17, lineHeight: 25, color: '#181615', textAlign: 'center' },
-  promptFa: { fontFamily: FONT_FAMILY.medium, fontSize: 13.5, lineHeight: 22, color: '#4B5563', textAlign: 'center' },
-  answerRevealBox: { borderRadius: 16, padding: 12, gap: 6, marginTop: 2 },
+  questionFa: { fontFamily: FONT_FAMILY.medium, fontSize: 17.5, lineHeight: 27, color: '#4B5563', textAlign: 'center' },
+  hintBox: { alignSelf: 'center', backgroundColor: '#FAF5EE', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 7 },
+  hintText: { fontFamily: FONT_FAMILY.medium, fontSize: 14.5, color: '#78716C', textAlign: 'center' },
+  feedbackBox: { alignSelf: 'stretch', borderRadius: 18, padding: 14, gap: 8, marginTop: 4, alignItems: 'center' },
   revealPass: { backgroundColor: '#DCFCE7' },
   revealFail: { backgroundColor: '#FEE2E2' },
-  outcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  outcomeTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 13 },
-  leitnerTag: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FECACA', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
-  leitnerTagText: { fontFamily: FONT_FAMILY.bold, fontSize: 10.5, color: '#DC2626' },
-  userTranscript: { fontFamily: FONT_FAMILY.regular, fontSize: 12.5, color: '#374151' },
-  modelLabel: { fontFamily: FONT_FAMILY.medium, fontSize: 12, color: '#4B5563', marginTop: 2 },
-  modelSentence: { fontFamily: FONT_FAMILY.bold, fontSize: 16.5, lineHeight: 24, textAlign: 'center' },
-  continueBtn: { alignSelf: 'center', marginTop: 6, paddingHorizontal: 22, paddingVertical: 7, borderRadius: 999 },
-  continuePass: { backgroundColor: '#0E7C5B' },
-  continueFail: { backgroundColor: '#DC2626' },
-  continueBtnText: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5, color: '#FFFFFF' },
+  outcomeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' },
+  outcomeTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 15 },
+  leitnerTag: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    backgroundColor: '#FECACA', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999,
+  },
+  leitnerTagText: { fontFamily: FONT_FAMILY.bold, fontSize: 11.5, color: '#DC2626' },
+  reminderText: { fontFamily: FONT_FAMILY.medium, fontSize: 13.5, color: '#991B1B', textAlign: 'center' },
+  spokenSentence: {
+    fontFamily: FONT_FAMILY.bold, fontSize: 20, lineHeight: 30,
+    textAlign: 'center', writingDirection: 'ltr',
+  },
+  continueBtn: { paddingHorizontal: 24, paddingVertical: 8, borderRadius: 999, backgroundColor: '#DC2626' },
+  continueBtnText: { fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#FFFFFF' },
+  bottomSpacer: { height: 6 },
 });

@@ -56,6 +56,22 @@ func (r DB) GetUsage(ctx context.Context, userID string, day time.Time) (inputTo
 	return inputTokens, outputTokens, nil
 }
 
+// GetLifetimeTotal مجموع کل توکن‌های مصرف‌شده‌ی کاربر در همه‌ی روزها را برمی‌گرداند
+// (برای محدودیت ۱ مکالمه‌ی رایگان برای کاربران بدون اشتراک).
+func (r DB) GetLifetimeTotal(ctx context.Context, userID string) (int, error) {
+	const op = "postgresaiaccess.GetLifetimeTotal"
+
+	var total int
+	err := r.conn.QueryRow(ctx,
+		`SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM ai_daily_usage WHERE user_id = $1`,
+		userID,
+	).Scan(&total)
+	if err != nil {
+		return 0, richerror.New(op).WithErr(err).WithMessage("failed to read lifetime AI usage")
+	}
+	return total, nil
+}
+
 // DailyUsage - جمعِ توکنِ همه‌ی کاربرها در یک روز (برای گزارشِ هزینه‌ی ادمین).
 type DailyUsage struct {
 	Date         string `json:"date"`

@@ -1,149 +1,197 @@
 import React from 'react';
-import { Image, type ImageSourcePropType, Text, TouchableOpacity, View } from 'react-native';
-import { Languages, Mic, RotateCcw, Square, X } from 'lucide-react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { Languages, X } from 'lucide-react-native';
 
-import type { DialogueItem } from '../../../data/scenarios';
+import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
+import type { CombinedChallengeState } from '../../../data/spokenSrs';
 import type { EvaluationResult } from '../../../api/shadowing';
+import { StitchBottomDock } from './StitchBottomDock';
 import { StitchClozeCard } from './StitchClozeCard';
+import { StitchKaraokeCard } from './StitchKaraokeCard';
 import { StitchQaCard } from './StitchQaCard';
+import { StitchSessionSummaryCard } from './StitchSessionSummaryCard';
+import { StitchStageTransitionCard } from './StitchStageTransitionCard';
 import { stitchStyles } from './StitchShadowingStyles';
 import { useStitchShadowingFlow } from './useStitchShadowingFlow';
 
+const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
 export interface StitchShadowingViewProps {
-  insetsTop: number;
-  insetsBottom: number;
-  rtl: boolean;
-  coverImage: ImageSourcePropType;
-  currentDialogue: DialogueItem;
-  activeIndex: number;
-  totalLines: number;
-  allDialogueItems: DialogueItem[];
-  sceneTitle?: string;
-  recording: boolean;
-  evalState: 'idle' | 'scoring' | 'done' | 'error';
-  evaluation?: EvaluationResult;
-  onReplayAudio: () => void;
-  onStartRecord: () => void;
-  onStopRecord: () => void;
+  insetsTop: number; insetsBottom: number; rtl: boolean; sceneId?: string;
+  currentDialogue: DialogueItem; selectedLines: DialogueItem[];
+  activeIndex: number; totalLines: number; allDialogueItems: DialogueItem[];
+  sceneTitle?: string; grammarNote?: GrammarNote;
+  playing: boolean; masterPositionSeconds: number; playbackRate: number;
+  hasRecording: boolean; recording: boolean;
+  evalState: 'idle' | 'scoring' | 'done' | 'error'; evalError?: string | null; evaluation?: EvaluationResult;
+  onToggleSpeed: () => void; onPlayMyRecording: () => void; onReplayAudio: () => void;
+  onPlayRemoteAudio?: (url: string, fallbackText: string) => void;
+  onStopRemoteAudio?: () => void;
+  onStartRecord: () => void; onStopRecord: () => void;
   onSelectLine: (idx: number) => void;
-  onFinishSession: () => void;
+  nextSceneTitle?: string; onNextLesson?: () => void; onBackHome: () => void;
+  onStartCombinedChallenge?: (challenge: CombinedChallengeState) => void;
+  onOpenPaywall?: () => void; onOpenTokenTopup?: () => void;
   onClose: () => void;
 }
 
 export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) => {
   const {
-    insetsTop, insetsBottom, rtl, coverImage, currentDialogue,
-    activeIndex, totalLines, recording, evalState, evaluation,
-    onStartRecord, onStopRecord, onClose,
+    insetsTop, insetsBottom, rtl, sceneId, sceneTitle, allDialogueItems,
+    currentDialogue, selectedLines,
+    activeIndex, totalLines, grammarNote, playing, masterPositionSeconds,
+    playbackRate, hasRecording, recording, evalState, evaluation,
+    onToggleSpeed, onPlayMyRecording, onStartRecord, onStopRecord,
+    nextSceneTitle, onNextLesson, onBackHome,
+    onStartCombinedChallenge, onOpenPaywall, onOpenTokenTopup, onClose,
   } = props;
   const f = useStitchShadowingFlow(props);
 
   const safeTotal = Math.max(1, totalLines);
-  const overallStep = f.phase === 'cloze' ? activeIndex + 1 : safeTotal + activeIndex + 1;
-  const progressPct = (overallStep / (safeTotal * 2)) * 100;
-  const scoreVal = evaluation ? Math.round(evaluation.overall_score) : null;
-  const meaningLabel = rtl
-    ? f.showMeaning ? 'مخفی کردن معنی' : 'نمایش معنی'
-    : f.showMeaning ? 'Hide Meaning' : 'Show Meaning';
+  const totalSteps = safeTotal * 3 + f.qaTotal;
+  const currentStep = f.showSummary
+    ? totalSteps
+    : f.round <= 3
+      ? (f.round - 1) * safeTotal + activeIndex + 1
+      : safeTotal * 3 + f.qaIndex + 1;
+  const progressPct = (currentStep / Math.max(1, totalSteps)) * 100;
+  const roundIdx = f.round === 4 ? f.qaIndex + 1 : activeIndex + 1;
+  const roundMax = f.round === 4 ? f.qaTotal : safeTotal;
+  const progressLabel = f.showSummary
+    ? (rtl ? 'خلاصه تمرین' : 'Session Summary')
+    : rtl
+      ? `مرحله ${toFa(f.round)} از ۴ · ${f.round === 4 ? 'سوال' : 'جمله'} ${toFa(roundIdx)} از ${toFa(roundMax)}`
+      : `Stage ${f.round} of 4 · ${f.round === 4 ? 'Question' : 'Line'} ${roundIdx} of ${roundMax}`;
+  const showDock = f.pendingIntroRound === null && !f.showSummary;
 
   return (
     <View style={stitchStyles.screen}>
       <View style={[stitchStyles.topBar, { paddingTop: insetsTop + 10 }]}>
         <TouchableOpacity style={stitchStyles.circleIconBtn} onPress={onClose} activeOpacity={0.8}>
-          <X size={18} color="#181615" />
+          <X size={20} color="#181615" />
         </TouchableOpacity>
 
-        {f.phase === 'cloze' ? (
+        <View style={stitchStyles.topProgressCol}>
+          <View style={stitchStyles.topProgressTrack}>
+            <View
+              style={[
+                stitchStyles.topProgressFill,
+                { width: `${Math.max(6, Math.min(100, progressPct))}%` },
+              ]}
+            />
+          </View>
+          {f.pendingIntroRound === null && (
+            <Text style={stitchStyles.topProgressLabel} numberOfLines={1}>
+              {progressLabel}
+            </Text>
+          )}
+        </View>
+
+        {showDock ? (
           <TouchableOpacity
-            style={[stitchStyles.meaningTopBtn, f.showMeaning && stitchStyles.meaningTopBtnActive]}
+            style={[
+              stitchStyles.circleIconBtn,
+              f.showMeaning && stitchStyles.circleIconBtnActive,
+            ]}
             onPress={() => f.setShowMeaning((v) => !v)}
             activeOpacity={0.85}
           >
-            <Languages size={14} color={f.showMeaning ? '#FFFFFF' : '#374151'} />
-            <Text style={[stitchStyles.meaningTopText, f.showMeaning && stitchStyles.meaningTopTextActive]}>
-              {meaningLabel}
-            </Text>
+            <Languages size={18} color={f.showMeaning ? '#FFFFFF' : '#181615'} />
           </TouchableOpacity>
         ) : (
-          <View style={stitchStyles.phaseTopBadge}>
-            <Text style={stitchStyles.phaseTopText}>
-              {rtl ? 'بخش ۲: پرسش و پاسخ' : 'Part 2: Q&A'}
-            </Text>
-          </View>
+          <View style={{ width: 42 }} />
         )}
       </View>
 
       <View style={stitchStyles.centerArea}>
-        <View style={stitchStyles.centeredAvatarWrap}>
-          <Image source={coverImage} style={stitchStyles.roundedSceneThumb} resizeMode="cover" />
-          <Text style={stitchStyles.speakerName}>
-            {currentDialogue.speaker || (rtl ? 'گوینده' : 'Speaker')}
-          </Text>
-        </View>
-
-        {f.phase === 'cloze' ? (
+        {f.showSummary ? (
+          <StitchSessionSummaryCard
+            rtl={rtl} sceneId={sceneId} sceneTitle={sceneTitle}
+            selectedLines={selectedLines} allDialogueItems={allDialogueItems}
+            grammarNote={grammarNote} stats={f.stats}
+            nextSceneTitle={nextSceneTitle} onNextLesson={onNextLesson}
+            onBackHome={onBackHome} onRestart={f.restartFlow}
+            onStartCombinedChallenge={onStartCombinedChallenge}
+            onOpenPaywall={onOpenPaywall} onOpenTokenTopup={onOpenTokenTopup}
+          />
+        ) : f.pendingIntroRound !== null ? (
+          <StitchStageTransitionCard
+            targetRound={f.pendingIntroRound}
+            rtl={rtl}
+            onStart={f.confirmStartNextRound}
+          />
+        ) : f.round === 1 ? (
+          <StitchKaraokeCard
+            rtl={rtl}
+            fullText={f.fullText}
+            wordTimings={currentDialogue.wordTimings}
+            currentTimeSeconds={masterPositionSeconds}
+            playing={playing}
+            playbackRate={playbackRate}
+            translation={currentDialogue.translation}
+            showMeaning={f.showMeaning}
+            onToggleSpeed={onToggleSpeed}
+            onReplay={f.handleReplayButton}
+            onNext={f.advanceLine}
+          />
+        ) : f.round === 2 || f.round === 3 ? (
           <StitchClozeCard
             rtl={rtl}
-            clozeStage={f.clozeStage}
-            wordCount={f.wordCount}
-            maskedText={f.maskedText}
+            tokens={f.tokens}
             fullText={f.fullText}
             translation={currentDialogue.translation}
             showMeaning={f.showMeaning}
+            recording={recording}
             evalState={evalState}
-            scoreVal={scoreVal}
+            evalError={props.evalError}
             resultFeedback={f.clozeFeedback}
+            words={evaluation?.words}
+            isEstimated={evaluation?.is_estimated}
+            pronunciationScore={evaluation?.pronunciation_score}
+            fluencyScore={evaluation?.fluency_score}
+            playbackRate={playbackRate}
+            hasRecording={hasRecording}
+            onInspectWord={f.pauseAutoAdvance}
+            onToggleSpeed={onToggleSpeed}
+            onPlayMyRecording={onPlayMyRecording}
+            onListenAgain={f.handleReplayButton}
+            onRetry={f.retryClozeLine}
+            onNext={f.advanceLine}
           />
         ) : (
           <StitchQaCard
             rtl={rtl}
-            question={f.question}
-            targetSentence={f.fullText}
+            question={f.currentQuestion}
+            showHint={f.showMeaning}
             transcript={evaluation?.transcript}
-            evalState={evalState}
-            qaOutcome={f.qaOutcome}
+            checking={evalState === 'scoring' || f.verifyingQa}
+            qaPassed={f.qaPassed}
+            feedbackFa={f.qaFeedbackFa}
+            playbackRate={playbackRate}
+            onToggleSpeed={onToggleSpeed}
+            onReplayQuestion={f.handleReplayButton}
+            onRetry={f.retryQaQuestion}
             onContinue={f.advanceQaQuestion}
           />
         )}
-
-        <Text style={stitchStyles.counterText}>
-          {f.phase === 'cloze'
-            ? rtl ? `تمرین جمله ${activeIndex + 1} از ${safeTotal}` : `Sentence ${activeIndex + 1} / ${safeTotal}`
-            : rtl ? `سوال ${activeIndex + 1} از ${safeTotal}` : `Question ${activeIndex + 1} / ${safeTotal}`}
-        </Text>
       </View>
 
-      <View style={[stitchStyles.bottomDock, { paddingBottom: Math.max(insetsBottom, 16) + 8 }]}>
-        <View style={stitchStyles.progressTrack}>
-          <View style={[stitchStyles.progressFill, { width: `${Math.max(6, Math.min(100, progressPct))}%` }]} />
-        </View>
-
-        <View style={stitchStyles.controlsRow}>
-          <View style={stitchStyles.sideSlot} />
-
-          <TouchableOpacity
-            style={[stitchStyles.mainActionCircle, recording && stitchStyles.mainActionCircleRecording]}
-            onPress={() => {
-              if (recording) {
-                f.markRecordStop();
-                onStopRecord();
-              } else {
-                f.markRecordStart();
-                onStartRecord();
-              }
-            }}
-            activeOpacity={0.88}
-          >
-            {recording ? <Square size={22} color="#FFFFFF" fill="#FFFFFF" /> : <Mic size={26} color="#FFFFFF" />}
-          </TouchableOpacity>
-
-          <View style={stitchStyles.sideSlot}>
-            <TouchableOpacity style={stitchStyles.replayCircleBtn} onPress={f.handleReplayButton} activeOpacity={0.8}>
-              <RotateCcw size={18} color="#C2410C" />
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
+      {showDock ? (
+        <StitchBottomDock
+          insetsBottom={insetsBottom}
+          isKaraoke={f.round === 1}
+          playing={playing}
+          recording={recording}
+          onReplay={f.handleReplayButton}
+          onToggleRecord={() => {
+            if (recording) { f.markRecordStop(); onStopRecord(); }
+            else { f.markRecordStart(); onStartRecord(); }
+          }}
+          onNext={f.round === 4 ? f.advanceQaQuestion : f.advanceLine}
+        />
+      ) : (
+        <View style={{ height: Math.max(insetsBottom, 20) }} />
+      )}
     </View>
   );
 };

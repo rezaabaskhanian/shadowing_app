@@ -1,194 +1,195 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { DialogueItem } from '../../../data/scenarios';
+import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
 import type { EvaluationResult } from '../../../api/shadowing';
 import { useVocab } from '../../../data/VocabContext';
 import { ttsStop, ttsStopThenSpeak } from '../sceneTts';
-import { type ClozeStage, getNextClozeStage, maskSentenceWords } from './clozeMask';
-import {
-  evaluateClozeAttempt,
-  evaluateQaAttempt,
-  type QaMatchOutcome,
-} from './matchSemanticIntent';
-import { buildSentenceQuestion } from './buildSentenceQuestion';
+import { buildMaskedTokens } from './clozeMask';
+import { evaluateClozeAttempt } from './matchSemanticIntent';
+import { useStageThreeQa } from './useStageThreeQa';
+import { useStitchSessionStats } from './useStitchSessionStats';
+import type { StageThreeQuestion } from './extractGrammarQuestions';
+
+export type ShadowingRound = 1 | 2 | 3 | 4;
 
 interface UseStitchFlowParams {
-  rtl: boolean;
-  currentDialogue: DialogueItem;
-  activeIndex: number;
-  totalLines: number;
-  allDialogueItems: DialogueItem[];
-  sceneTitle?: string;
-  evalState: 'idle' | 'scoring' | 'done' | 'error';
-  evaluation?: EvaluationResult;
-  onReplayAudio: () => void;
-  onSelectLine: (idx: number) => void;
-  onFinishSession: () => void;
+  rtl: boolean; sceneId?: string; currentDialogue: DialogueItem;
+  selectedLines: DialogueItem[]; activeIndex: number; totalLines: number;
+  allDialogueItems: DialogueItem[]; sceneTitle?: string; grammarNote?: GrammarNote;
+  evalState: 'idle' | 'scoring' | 'done' | 'error'; evaluation?: EvaluationResult;
+  onReplayAudio: () => void; onSelectLine: (idx: number) => void;
+  onPlayRemoteAudio?: (url: string, fallbackText: string) => void;
+  onStopRemoteAudio?: () => void;
 }
 
 export function useStitchShadowingFlow({
-  rtl,
-  currentDialogue,
-  activeIndex,
-  totalLines,
-  allDialogueItems,
-  sceneTitle,
-  evalState,
-  evaluation,
-  onReplayAudio,
-  onSelectLine,
-  onFinishSession,
+  rtl, sceneId, currentDialogue, selectedLines, activeIndex, totalLines,
+  allDialogueItems, sceneTitle, grammarNote, evalState, evaluation,
+  onReplayAudio, onSelectLine, onPlayRemoteAudio, onStopRemoteAudio,
 }: UseStitchFlowParams) {
   const { add: addToLeitner } = useVocab();
-  const [phase, setPhase] = useState<'cloze' | 'qa'>('cloze');
+  const stats = useStitchSessionStats();
+  const [round, setRound] = useState<ShadowingRound>(1);
+  const [pendingIntroRound, setPendingIntroRound] = useState<2 | 3 | 4 | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
   const [showMeaning, setShowMeaning] = useState(false);
-  const [clozeStage, setClozeStage] = useState<ClozeStage>(0);
   const [clozeFeedback, setClozeFeedback] = useState<'none' | 'pass' | 'fail'>('none');
-  const [qaOutcome, setQaOutcome] = useState<QaMatchOutcome | null>(null);
+  const [qaIndex, setQaIndex] = useState(0);
+  const [qaPassed, setQaPassed] = useState<boolean | null>(null);
+  const [verifyingQa, setVerifyingQa] = useState(false);
+  const [qaFeedbackFa, setQaFeedbackFa] = useState<string | null>(null);
   const [awaitingEval, setAwaitingEval] = useState(false);
 
+  const qa = useStageThreeQa(sceneId, selectedLines, allDialogueItems, sceneTitle, grammarNote);
+  const currentQuestion = qa.questions[qaIndex];
   const consumedEvalRef = useRef<EvaluationResult | undefined>(evaluation);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const qaReqIdRef = useRef(0);
+  const sawScoringRef = useRef(false);
+  const onStopRemoteRef = useRef(onStopRemoteAudio);
+  onStopRemoteRef.current = onStopRemoteAudio;
 
   const clearTimer = useCallback(() => {
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
+    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
+  }, []);
+  const resetQaState = useCallback(() => {
+    qaReqIdRef.current += 1;
+    setVerifyingQa(false); setQaPassed(null); setQaFeedbackFa(null);
   }, []);
 
-  useEffect(() => () => {
-    clearTimer();
+  const playQuestionAudio = useCallback((q?: StageThreeQuestion) => {
+    if (!q) return;
     ttsStop();
+    if (q.audioUrl && onPlayRemoteAudio) onPlayRemoteAudio(q.audioUrl, q.speechTextEn);
+    else ttsStopThenSpeak(q.speechTextEn);
+  }, [onPlayRemoteAudio]);
+
+  useEffect(() => () => {
+    clearTimer(); ttsStop(); onStopRemoteRef.current?.();
   }, [clearTimer]);
 
   const fullText = (currentDialogue.dialogue || '').trim();
-  const wordCount = useMemo(() => fullText.split(/\s+/).filter(Boolean).length, [fullText]);
-  const maskedText = useMemo(() => maskSentenceWords(fullText, clozeStage), [fullText, clozeStage]);
+  const tokens = useMemo(() => buildMaskedTokens(fullText, round === 3 ? 2 : 1), [fullText, round]);
 
-  const question = useMemo(
-    () => buildSentenceQuestion(currentDialogue, allDialogueItems, sceneTitle, rtl),
-    [currentDialogue, allDialogueItems, sceneTitle, rtl]
-  );
+  const addSentenceToLeitner = useCallback((wordText: string, meaningText?: string) => {
+    const clean = wordText.trim();
+    if (!clean) return;
+    stats.recordLeitnerAdd();
+    addToLeitner({
+      word: clean,
+      meaning: (meaningText || '').trim() || (rtl ? 'جمله تمرینی شادویینگ' : 'Practice sentence'),
+    });
+  }, [addToLeitner, rtl, stats]);
 
-  const sendCurrentToLeitner = useCallback(() => {
-    if (!fullText) return;
-    const meaning =
-      (currentDialogue.translation || '').trim() ||
-      (rtl ? 'جمله تمرینی شادویینگ' : 'Shadowing sentence');
-    addToLeitner({ word: fullText, meaning });
-  }, [fullText, currentDialogue.translation, rtl, addToLeitner]);
-
-  // ورود به هر جمله جدید در فاز ۱ (حذف کلمات) یا هر سوال جدید در فاز ۲ (سوال‌وجواب)
   useEffect(() => {
-    clearTimer();
-    setAwaitingEval(false);
-    if (phase === 'cloze') {
-      setShowMeaning(false);
-      setClozeStage(0);
-      setClozeFeedback('none');
-      onReplayAudio();
-    } else {
-      setQaOutcome(null);
-      ttsStopThenSpeak(question.speechTextEn);
+    if (pendingIntroRound !== null || showSummary) return;
+    clearTimer(); setAwaitingEval(false); setShowMeaning(false);
+    sawScoringRef.current = false; consumedEvalRef.current = evaluation;
+    if (round === 1 || round === 2 || round === 3) {
+      onStopRemoteRef.current?.(); setClozeFeedback('none'); onReplayAudio();
+    } else if (currentQuestion) {
+      resetQaState(); playQuestionAudio(currentQuestion);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, activeIndex, fullText]);
+  }, [round, activeIndex, qaIndex, pendingIntroRound, showSummary]);
+
+  const confirmStartNextRound = useCallback(() => {
+    if (!pendingIntroRound) return;
+    const next = pendingIntroRound;
+    setPendingIntroRound(null); setRound(next); setQaIndex(0);
+    resetQaState(); onSelectLine(0);
+  }, [pendingIntroRound, onSelectLine, resetQaState]);
+
+  const advanceLine = useCallback(() => {
+    clearTimer(); setClozeFeedback('none');
+    if (activeIndex + 1 < totalLines) onSelectLine(activeIndex + 1);
+    else { ttsStop(); onStopRemoteAudio?.(); setPendingIntroRound((round + 1) as 2 | 3 | 4); }
+  }, [clearTimer, activeIndex, totalLines, onSelectLine, round, onStopRemoteAudio]);
 
   const advanceQaQuestion = useCallback(() => {
-    clearTimer();
-    setQaOutcome(null);
-    if (activeIndex + 1 < totalLines) {
-      onSelectLine(activeIndex + 1);
+    clearTimer(); resetQaState();
+    if (qaIndex + 1 < qa.questions.length) {
+      const nextQ = qaIndex + 1;
+      setQaIndex(nextQ);
+      onSelectLine(Math.min(nextQ, Math.max(0, totalLines - 1)));
     } else {
-      ttsStop();
-      onFinishSession();
+      ttsStop(); onStopRemoteAudio?.(); setShowSummary(true);
     }
-  }, [clearTimer, activeIndex, totalLines, onSelectLine, onFinishSession]);
+  }, [clearTimer, resetQaState, qaIndex, qa.questions.length, onSelectLine, totalLines, onStopRemoteAudio]);
 
-  // پردازش نتیجه ارزیابی جدید (جلوگیری از مصرف ارزیابی قبلی همان جمله)
+  const retryClozeLine = useCallback(() => {
+    clearTimer(); setClozeFeedback('none'); onReplayAudio();
+  }, [clearTimer, onReplayAudio]);
+  const retryQaQuestion = useCallback(() => {
+    clearTimer(); resetQaState(); playQuestionAudio(currentQuestion);
+  }, [clearTimer, resetQaState, playQuestionAudio, currentQuestion]);
+
+  const restartFlow = useCallback(() => {
+    clearTimer(); ttsStop(); onStopRemoteAudio?.();
+    stats.resetStats(); consumedEvalRef.current = evaluation;
+    setShowSummary(false); setPendingIntroRound(null); setRound(1); setQaIndex(0);
+    setClozeFeedback('none'); resetQaState(); onSelectLine(0);
+  }, [clearTimer, onStopRemoteAudio, stats, evaluation, resetQaState, onSelectLine]);
+
   useEffect(() => {
-    if (!awaitingEval) return;
+    if (evalState === 'scoring' && (round === 2 || round === 3 || round === 4)) {
+      sawScoringRef.current = true;
+      setAwaitingEval(true);
+    }
+  }, [evalState, round]);
+
+  useEffect(() => {
+    if (!awaitingEval && !sawScoringRef.current) return;
     if (evalState === 'error') {
-      setAwaitingEval(false);
+      if (sawScoringRef.current) { sawScoringRef.current = false; setAwaitingEval(false); }
       return;
     }
     if (evalState !== 'done' || !evaluation || evaluation === consumedEvalRef.current) return;
+    sawScoringRef.current = false; consumedEvalRef.current = evaluation;
+    setAwaitingEval(false); clearTimer();
 
-    consumedEvalRef.current = evaluation;
-    setAwaitingEval(false);
-
-    if (phase === 'cloze') {
+    if (round === 1) return;
+    if (round === 2 || round === 3) {
+      stats.recordLineEval(activeIndex, evaluation);
       const passed = evaluateClozeAttempt(fullText, evaluation);
       setClozeFeedback(passed ? 'pass' : 'fail');
-      if (!passed) sendCurrentToLeitner();
-
-      clearTimer();
-      timerRef.current = setTimeout(() => {
-        setClozeFeedback('none');
-        const nextStage = getNextClozeStage(clozeStage, wordCount);
-        if (nextStage !== 'done') {
-          setClozeStage(nextStage);
-        } else if (activeIndex + 1 < totalLines) {
-          onSelectLine(activeIndex + 1);
-        } else {
-          setPhase('qa');
-          onSelectLine(0);
-        }
-      }, passed ? 1150 : 2000);
+      if (passed) {
+        const hasIssue = !evaluation.is_estimated && (evaluation.words || []).some((w) => w.status !== 'ok');
+        timerRef.current = setTimeout(advanceLine, hasIssue ? 2300 : 1400);
+      } else addSentenceToLeitner(fullText, currentDialogue.translation);
       return;
     }
 
-    const outcome = evaluateQaAttempt(fullText, evaluation);
-    setQaOutcome(outcome);
-    if (outcome === 'wrong') sendCurrentToLeitner();
-    if (outcome === 'intent_ok' || outcome === 'wrong') {
-      onReplayAudio();
-    }
-
-    clearTimer();
-    timerRef.current = setTimeout(
-      advanceQaQuestion,
-      outcome === 'exact' ? 1400 : 3800
-    );
+    const reqId = qaReqIdRef.current + 1; qaReqIdRef.current = reqId;
+    setVerifyingQa(true);
+    qa.verifyAnswer(qaIndex, evaluation).then((res) => {
+      if (qaReqIdRef.current !== reqId) return;
+      setVerifyingQa(false); setQaPassed(res.passed); setQaFeedbackFa(res.feedbackFa || null);
+      if (res.passed) timerRef.current = setTimeout(advanceQaQuestion, 1300);
+      else if (currentQuestion) addSentenceToLeitner(currentQuestion.fallbackSentence, currentQuestion.fallbackMeaning);
+    });
   }, [
-    awaitingEval, evalState, evaluation, phase, fullText, clozeStage, wordCount,
-    activeIndex, totalLines, sendCurrentToLeitner, clearTimer, onSelectLine,
-    onReplayAudio, advanceQaQuestion,
+    awaitingEval, evalState, evaluation, round, activeIndex, fullText, currentDialogue.translation,
+    qaIndex, qa, currentQuestion, stats, addSentenceToLeitner, clearTimer, advanceLine, advanceQaQuestion,
   ]);
 
   const markRecordStart = useCallback(() => {
-    clearTimer();
-    ttsStop();
-    consumedEvalRef.current = evaluation;
-  }, [clearTimer, evaluation]);
-
-  const markRecordStop = useCallback(() => {
-    setAwaitingEval(true);
-  }, []);
+    clearTimer(); ttsStop(); onStopRemoteRef.current?.();
+    sawScoringRef.current = false; consumedEvalRef.current = evaluation;
+    setClozeFeedback('none'); resetQaState();
+  }, [clearTimer, evaluation, resetQaState]);
 
   const handleReplayButton = useCallback(() => {
-    if (phase === 'qa' && qaOutcome === null) {
-      ttsStopThenSpeak(question.speechTextEn);
-      return;
-    }
+    if (round === 4 && currentQuestion) { playQuestionAudio(currentQuestion); return; }
     onReplayAudio();
-  }, [phase, qaOutcome, question.speechTextEn, onReplayAudio]);
+  }, [round, currentQuestion, playQuestionAudio, onReplayAudio]);
 
   return {
-    phase,
-    showMeaning,
-    setShowMeaning,
-    clozeStage,
-    clozeFeedback,
-    qaOutcome,
-    fullText,
-    wordCount,
-    maskedText,
-    question,
-    advanceQaQuestion,
-    markRecordStart,
-    markRecordStop,
-    handleReplayButton,
+    round, pendingIntroRound, showSummary, confirmStartNextRound,
+    showMeaning, setShowMeaning, clozeFeedback, stats: stats.summary,
+    qaIndex, qaTotal: Math.max(1, qa.questions.length), qaPassed, verifyingQa, qaFeedbackFa,
+    currentQuestion, fullText, tokens,
+    advanceLine, advanceQaQuestion, retryClozeLine, retryQaQuestion, restartFlow,
+    pauseAutoAdvance: clearTimer, markRecordStart,
+    markRecordStop: () => setAwaitingEval(true), handleReplayButton,
   };
 }
-

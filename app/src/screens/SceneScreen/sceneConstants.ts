@@ -40,6 +40,6 @@ export type ShadowPromptState =
   | 'countdown'
   | 'recording'
   | 'feedback';
-export type SpeedMode = 'ladder' | 1.0 | 0.85 | 0.75 | 1.25;
+export type SpeedMode = 'ladder' | 1.0 | 0.85 | 0.8 | 0.75 | 1.25;
 export type SubAudioCmd = 'none' | 'start_record' | 'stop_record' | 'play_original';
 

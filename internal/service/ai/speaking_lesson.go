@@ -75,6 +75,7 @@ Given an existing scene title, CEFR level, and dialogue lines, output ONLY valid
 Rules:
 - Generate 2 to 4 reusable patterns derived from the scene dialogues.
 - Generate 3 to 4 short interactive practice_prompts in conversational sequence.
+- Every practice_prompts[i].question_en MUST be a direct, natural conversational question ending with "?" that puts the learner in a new everyday situation requiring the lesson's target grammar/pattern (never a plain statement or fill-in-the-blank instruction), and question_fa must be its natural Persian question equivalent.
 - Keep all English strictly within the target CEFR level.
 - Keep all Persian explanations natural, concise, and beginner-friendly.`
 
