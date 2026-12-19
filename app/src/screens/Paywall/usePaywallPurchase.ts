@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'react';
+import { useBazaar } from '@cafebazaar/react-native-poolakey';
+
+import {
+  bonusDaysForPoints,
+  getSubscriptionPlans,
+  verifyPurchase,
+  type SubscriptionPlan,
+} from '../../api/billing';
+import { CAFEBAZAAR_RSA_KEY } from '../../api/config';
+import { getMyPoints } from '../../api/submissions';
+import { useScenes } from '../../data/ScenesContext';
+import { track } from '../../services/analytics';
+
+export const LIFETIME_DAYS = 3650;
+export type PaywallPhase = 'loading' | 'idle' | 'buying' | 'restoring' | 'error' | 'success';
+
+export const formatPlanNumber = (n: number, lang: 'en' | 'fa') =>
+  n.toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-US');
+
+export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 'fa') {
+  const { reload } = useScenes();
+  const bazaar = useBazaar(CAFEBAZAAR_RSA_KEY || null);
+
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<PaywallPhase>('loading');
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
+  const [points, setPoints] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(false);
+
+  useEffect(() => {
+    track('paywall_viewed');
+    let active = true;
+    getSubscriptionPlans()
+      .then((list) => {
+        if (!active) return;
+        setPlans(list);
+        const longest = [...list].sort((a, b) => b.duration_days - a.duration_days)[0];
+        setSelectedId(longest ? longest.id : null);
+        setPhase('idle');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setErrorDetail(err instanceof Error ? err.message : String(err));
+        setPhase('error');
+      });
+    getMyPoints()
+      .then((p) => active && setPoints(p))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const selectedPlan = plans.find((p) => p.id === selectedId) || null;
+  const busy = phase === 'buying' || phase === 'restoring';
+  const bonusDays = bonusDaysForPoints(points);
+
+  const shortest = [...plans].sort((a, b) => a.duration_days - b.duration_days)[0];
+  const basePerDay =
+    shortest && shortest.duration_days > 0 ? shortest.price_toman / shortest.duration_days : 0;
+
+  const savingPercent = (p: SubscriptionPlan) => {
+    if (!basePerDay || p.duration_days <= 0 || p.duration_days >= LIFETIME_DAYS) return 0;
+    const pct = Math.round((1 - p.price_toman / p.duration_days / basePerDay) * 100);
+    return pct >= 5 ? pct : 0;
+  };
+
+  const planSubtitle = (p: SubscriptionPlan) => {
+    if (p.duration_days >= LIFETIME_DAYS) return t('paywallPlanForever');
+    if (p.duration_days >= 60) {
+      const perMonth = Math.round(((p.price_toman / p.duration_days) * 30) / 1000) * 1000;
+      return t('paywallPlanPerMonth').replace('{price}', formatPlanNumber(perMonth, language));
+    }
+    return t('paywallPlanDays').replace('{days}', formatPlanNumber(p.duration_days, language));
+  };
+
+  const handleBuy = async () => {
+    if (!selectedPlan || !selectedPlan.product_id) return;
+    track('paywall_tapped', selectedPlan.product_id);
+    setPhase('buying');
+    setErrorDetail(null);
+    try {
+      const result = await bazaar.purchaseProduct(selectedPlan.product_id);
+      await verifyPurchase(selectedPlan.product_id, result.purchaseToken, redeemPoints ? points : 0);
+      await bazaar.consumePurchase(result.purchaseToken).catch(() => {});
+      track('purchase_completed', selectedPlan.product_id);
+      await reload();
+      setPhase('success');
+    } catch (err) {
+      setErrorDetail(err instanceof Error ? err.message : String(err));
+      setPhase('error');
+    }
+  };
+
+  const handleRestore = async () => {
+    setPhase('restoring');
+    setErrorDetail(null);
+    try {
+      const purchased = await bazaar.getPurchasedProducts();
+      if (purchased.length === 0) {
+        setErrorDetail(t('paywallRestoreNotFound'));
+        setPhase('error');
+        return;
+      }
+      for (const p of purchased) {
+        await verifyPurchase(p.productId, p.purchaseToken);
+      }
+      await reload();
+      setPhase('success');
+    } catch (err) {
+      setErrorDetail(err instanceof Error ? err.message : String(err));
+      setPhase('error');
+    }
+  };
+
+  return {
+    plans,
+    selectedId,
+    setSelectedId,
+    selectedPlan,
+    phase,
+    busy,
+    errorDetail,
+    points,
+    bonusDays,
+    redeemPoints,
+    setRedeemPoints,
+    savingPercent,
+    planSubtitle,
+    handleBuy,
+    handleRestore,
+  };
+}
+

@@ -1,91 +1,64 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  interpolate,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { BookOpen, Check, Clock, Eye, Layers, MessageCircle, MoreHorizontal, Sparkles, Trash2, X } from 'lucide-react-native';
-import { ConfirmModal } from '../components/ConfirmModal';
-import { COLORS, BORDER_RADIUS } from '../theme/colors';
-import { FONT_FAMILY } from '../theme/typography';
-import { ProgressRing } from '../components/ProgressRing';
-import { useVocab, MAX_LEVEL, isDue, BoxWord } from '../data/VocabContext';
-import { useLanguage } from '../data/i18n';
-import { VerbList } from '../components/VerbList';
-import { IdiomList } from '../components/IdiomList';
-import { useFeedbackPop } from '../components/FeedbackPop';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BookOpen, Check, Eye, MoreHorizontal, Trash2, X } from 'lucide-react-native';
+
 import { Celebration } from '../components/Celebration';
+import { ConfirmModal } from '../components/ConfirmModal';
+import { useFeedbackPop } from '../components/FeedbackPop';
+import { IdiomList } from '../components/IdiomList';
+import { VerbList } from '../components/VerbList';
+import { useLanguage } from '../data/i18n';
+import { isDue, MAX_LEVEL, useVocab } from '../data/VocabContext';
+import { FONT_FAMILY } from '../theme/typography';
+import { LeitnerFlashcard } from './Leitner/LeitnerFlashcard';
+import { LeitnerTabsBar, type LeitnerTabKey } from './Leitner/LeitnerTabsBar';
 
-const SWIPE_THRESHOLD = 120;
-
-/** رنگ بج سطح — طبق پیشرفت واقعی کلمه در جعبه‌ی لایتنر، نه یه رنگ ثابت:
- * سطح‌های پایین (تازه اضافه‌شده) کهربایی، وسط آبی، سطح آخر (تقریباً حفظ‌شده) سبز. */
-const levelColor = (level: number): string => {
-  if (level >= MAX_LEVEL) return COLORS.tertiary;
-  if (level >= Math.ceil(MAX_LEVEL / 2)) return COLORS.info;
-  return COLORS.warning;
-};
+const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 export const LeitnerScreen = () => {
   const { box, promote, demote, remove } = useVocab();
   const { t, language } = useLanguage();
-  // فارسی: تیتر راست، زبانه‌ی «امروز» سمت راست، شمارنده راست و منوی سه‌نقطه چپ.
-  const rtl = language === 'fa';
-  const [dueOnly, setDueOnly] = useState(true);
-  // تب سوم «افعال»: به‌جای کارت‌های لایتنر لیست افعال چندمعنایی نشان داده می‌شود.
-  // تب‌های کنار جعبه‌ی لغت: افعال چندمعنایی و اصطلاحات
-  const [extraTab, setExtraTab] = useState<'verbs' | 'idioms' | null>(null);
-  const showVerbs = extraTab !== null;
-  // ورود مستقیم به تب اصطلاحات (از قدم «اصطلاح‌های این هفته» در مسیر)
+  const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const initialTab = route.params?.initialTab;
+  const rtl = language === 'fa';
+  const rr = rtl ? styles.rowReverse : undefined;
+
+  const [activeTab, setActiveTab] = useState<LeitnerTabKey>('today');
   const [focusPhrases, setFocusPhrases] = useState<string[]>([]);
+  const [index, setIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const feedback = useFeedbackPop(80);
+
+  const initialTab = route.params?.initialTab;
   useEffect(() => {
     if (initialTab === 'idioms' || initialTab === 'verbs') {
-      setExtraTab(initialTab);
+      setActiveTab(initialTab);
       setFocusPhrases(Array.isArray(route.params?.idiomPhrases) ? route.params.idiomPhrases : []);
       navigation.setParams({ initialTab: undefined, idiomPhrases: undefined });
     }
   }, [initialTab, navigation, route.params?.idiomPhrases]);
-  const [index, setIndex] = useState(0);
-  // اول معنی دیده می‌شود، بعد کاربر می‌گوید بلد بود یا نه (قبلاً باید قبل از دیدن جواب تصمیم می‌گرفت).
-  const [revealed, setRevealed] = useState(false);
-  // همان مودال تأیید بقیه‌ی اپ برای حذف لغت (نه Alert پیش‌فرض اندروید).
-  const [confirmRemove, setConfirmRemove] = useState(false);
-  useEffect(() => setRevealed(false), [index]);
-  // بالای نوارِ پایینِ شناورِ تب‌ها
-  const feedback = useFeedbackPop(80);
 
+  useEffect(() => setRevealed(false), [index]);
+  useEffect(() => setIndex(0), [activeTab, box.length]);
+
+  const dueOnly = activeTab === 'today';
   const dueCount = box.filter(isDue).length;
   const list = (dueOnly ? box.filter(isDue) : box).sort(
     (a, b) => a.level - b.level || a.nextReview - b.nextReview
   );
-
-  useEffect(() => {
-    setIndex(0);
-  }, [dueOnly, box.length]);
-
   const current = list[index];
   const isDone = list.length > 0 && index >= list.length;
+  const progressPct = list.length > 0 ? Math.min(100, Math.round(((index + 1) / list.length) * 100)) : 0;
 
   const handleAdvance = (direction: 'know' | 'forgot') => {
     if (!current) return;
     if (direction === 'know') {
       promote(current.word);
-      feedback.show(
-        'correct',
-        t('leitnerFeedbackKnew'),
-        t('leitnerFeedbackKnewSub')
-          .replace('{word}', current.word)
-          .replace('{level}', String(Math.min(MAX_LEVEL, current.level + 1)))
-      );
+      feedback.show('correct', t('leitnerFeedbackKnew'), t('leitnerFeedbackKnewSub').replace('{word}', current.word).replace('{level}', String(Math.min(MAX_LEVEL, current.level + 1))));
     } else {
       demote(current.word);
       feedback.show('wrong', t('leitnerFeedbackForgot'), t('leitnerFeedbackForgotSub').replace('{word}', current.word));
@@ -94,152 +67,85 @@ export const LeitnerScreen = () => {
   };
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.scrollContent}>
-        {/* Top Header */}
-        {/* فقط عنوان؛ توضیح قانون لایتنر و شمارنده‌ی «n واژه» (که در زبانه‌ی «همه» هم هست) حذف شد. */}
-        <View style={[styles.header, rtl && styles.rowReverse]}>
+    <View style={[styles.screen, { paddingTop: Math.max(insets.top, 12) + 8 }]}>
+      <View style={styles.body}>
+        <View style={[styles.header, rr]}>
           <Text style={styles.headerTitle}>{t('leitnerBoxTitle')}</Text>
+          {dueCount > 0 && <View style={styles.duePill}><Text style={styles.duePillText}>{rtl ? `${toFa(dueCount)} مرور امروز` : `${dueCount} due`}</Text></View>}
         </View>
 
-        {/* Today vs All Filter Tabs */}
-        <View style={[styles.filterRow, rtl && styles.rowReverse]}>
-          <TouchableOpacity
-            style={[styles.filterTab, !showVerbs && dueOnly && styles.filterTabActive]}
-            onPress={() => {
-              setExtraTab(null);
-              setDueOnly(true);
-            }}
-            activeOpacity={0.8}
-          >
-            <Clock size={14} color={!showVerbs && dueOnly ? '#FF4D15' : '#6B6560'} />
-            <Text style={[styles.filterTabText, !showVerbs && dueOnly && styles.filterTabTextActive]}>
-              {t('today')} ({dueCount})
-            </Text>
-          </TouchableOpacity>
+        <LeitnerTabsBar
+          activeTab={activeTab} dueCount={dueCount} totalCount={box.length} rtl={rtl}
+          labels={{ today: t('today'), all: t('all'), verbs: t('verbsTab'), idioms: t('idiomsTab') }}
+          onSelect={setActiveTab}
+        />
 
-          <TouchableOpacity
-            style={[styles.filterTab, !showVerbs && !dueOnly && styles.filterTabActiveGreen]}
-            onPress={() => {
-              setExtraTab(null);
-              setDueOnly(false);
-            }}
-            activeOpacity={0.8}
-          >
-            <Sparkles size={14} color={!showVerbs && !dueOnly ? '#0E7C5B' : '#6B6560'} />
-            <Text style={[styles.filterTabText, !showVerbs && !dueOnly && styles.filterTabTextActiveGreen]}>
-              {t('all')} ({box.length})
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.filterTab, extraTab === 'verbs' && styles.filterTabActive]}
-            onPress={() => setExtraTab('verbs')}
-            activeOpacity={0.8}
-          >
-            <Layers size={14} color={extraTab === 'verbs' ? '#FF4D15' : '#6B6560'} />
-            <Text style={[styles.filterTabText, extraTab === 'verbs' && styles.filterTabTextActive]}>{t('verbsTab')}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.filterTab, extraTab === 'idioms' && styles.filterTabActive]}
-            onPress={() => setExtraTab('idioms')}
-            activeOpacity={0.8}
-          >
-            <MessageCircle size={14} color={extraTab === 'idioms' ? '#FF4D15' : '#6B6560'} />
-            <Text style={[styles.filterTabText, extraTab === 'idioms' && styles.filterTabTextActive]}>{t('idiomsTab')}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Body */}
-        {extraTab === 'idioms' ? (
+        {activeTab === 'idioms' ? (
           <IdiomList focusPhrases={focusPhrases} />
-        ) : showVerbs ? (
+        ) : activeTab === 'verbs' ? (
           <VerbList />
         ) : box.length === 0 ? (
-          <EmptyState
-            icon={<BookOpen size={44} color={COLORS.muted} />}
-            title={t('leitnerEmptyTitle')}
-            text={t('leitnerEmptyText')}
-          />
+          <EmptyState icon={<BookOpen size={40} color="#78716C" />} title={t('leitnerEmptyTitle')} text={t('leitnerEmptyText')} />
         ) : list.length === 0 ? (
-          <EmptyState
-            icon={<Sparkles size={44} color={COLORS.tertiary} />}
-            title={t('leitnerNoDueTitle')}
-            text={t('leitnerNoDueText')}
-          />
+          <EmptyState icon={<Check size={40} color="#0E7C5B" strokeWidth={2.5} />} title={t('leitnerNoDueTitle')} text={t('leitnerNoDueText')} />
         ) : isDone ? (
           <View style={styles.doneWrap}>
-            <EmptyState
-              icon={<Celebration kind="reviewDone" size={120} />}
-              title={t('leitnerDoneTitle')}
-              text={t('leitnerDoneText')}
-            />
-            <TouchableOpacity style={styles.reviewAgainBtn} onPress={() => setIndex(0)}>
+            <EmptyState icon={<Celebration kind="reviewDone" size={116} />} title={t('leitnerDoneTitle')} text={t('leitnerDoneText')} />
+            <TouchableOpacity style={styles.reviewAgainBtn} onPress={() => setIndex(0)} activeOpacity={0.86}>
               <Text style={styles.reviewAgainText}>{t('reviewAgain')}</Text>
             </TouchableOpacity>
           </View>
         ) : (
-          <>
-            <View style={[styles.progressRow, rtl && styles.rowReverse]}>
-              <ProgressRing percent={(index / list.length) * 100} size={44} strokeWidth={5}>
-                <Text style={styles.progressRingText}>
-                  {index + 1}/{list.length}
-                </Text>
-              </ProgressRing>
-              {/* حذف لغت داخل منوی سه‌نقطه و با تأیید، تا تصادفی پاک نشود. */}
-              <TouchableOpacity
-                style={styles.removeLink}
-                hitSlop={10}
-                onPress={() => setConfirmRemove(true)}
-              >
-                <MoreHorizontal color={COLORS.textSecondary} size={20} />
+          <View style={styles.reviewArea}>
+            <View style={[styles.progressRow, rr]}>
+              <Text style={styles.progressCount}>
+                {rtl ? `${toFa(index + 1)} از ${toFa(list.length)}` : `${index + 1} / ${list.length}`}
+              </Text>
+              <View style={[styles.track, rr]}>
+                <View style={[styles.fill, { width: `${progressPct}%` }]} />
+              </View>
+              <TouchableOpacity style={styles.moreBtn} hitSlop={8} onPress={() => setConfirmRemove(true)}>
+                <MoreHorizontal color="#6B6560" size={19} />
               </TouchableOpacity>
             </View>
 
-            <Flashcard
+            <LeitnerFlashcard
               key={current.word}
               item={current}
+              flipped={revealed}
+              rtl={rtl}
+              labels={{ knewIt: t('knewIt'), forgotIt: t('forgotIt'), level: t('level'), tapToReveal: t('tapToReveal') }}
+              onFlip={() => setRevealed(true)}
               onSwipeKnow={() => handleAdvance('know')}
               onSwipeForgot={() => handleAdvance('forgot')}
-              flipped={revealed}
-              onFlip={() => setRevealed(true)}
             />
 
             {!revealed ? (
-              <TouchableOpacity style={styles.revealBtn} onPress={() => setRevealed(true)} activeOpacity={0.85}>
+              <TouchableOpacity style={[styles.revealBtn, rr]} onPress={() => setRevealed(true)} activeOpacity={0.86}>
                 <Eye color="#FFFFFF" size={18} />
                 <Text style={styles.revealText}>{t('leitnerShowAnswer')}</Text>
               </TouchableOpacity>
             ) : (
-            <View style={styles.actionsRow}>
-              <TouchableOpacity
-                style={[styles.actionBtn, styles.forgotBtn]}
-                onPress={() => handleAdvance('forgot')}
-                activeOpacity={0.85}
-              >
-                <X color={COLORS.white} size={20} />
-                <Text style={styles.actionText}>{t('forgotIt')}</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.actionBtn, styles.knewBtn]}
-                onPress={() => handleAdvance('know')}
-                activeOpacity={0.85}
-              >
-                <Check color={COLORS.white} size={20} />
-                <Text style={styles.actionText}>{t('knewIt')}</Text>
-              </TouchableOpacity>
-            </View>
+              <View style={[styles.actionsRow, rr]}>
+                <TouchableOpacity style={[styles.actionBtn, styles.forgotBtn, rr]} onPress={() => handleAdvance('forgot')} activeOpacity={0.85}>
+                  <X color="#DC2626" size={18} strokeWidth={2.4} />
+                  <Text style={styles.forgotText}>{t('forgotIt')}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity style={[styles.actionBtn, styles.knewBtn, rr]} onPress={() => handleAdvance('know')} activeOpacity={0.85}>
+                  <Check color="#FFFFFF" size={18} strokeWidth={2.6} />
+                  <Text style={styles.knewText}>{t('knewIt')}</Text>
+                </TouchableOpacity>
+              </View>
             )}
-          </>
+          </View>
         )}
       </View>
+
       {feedback.element}
       <ConfirmModal
         visible={confirmRemove && !!current}
-        icon={<Trash2 size={26} color={COLORS.white} />}
-        color={COLORS.error}
+        icon={<Trash2 size={24} color="#FFFFFF" />}
+        color="#DC2626"
         title={t('removeWord')}
         body={current?.word}
         confirmLabel={t('removeWord')}
@@ -255,430 +161,34 @@ export const LeitnerScreen = () => {
   );
 };
 
-const EmptyState = ({
-  icon,
-  title,
-  text,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) => (
-  <View style={styles.emptyContainer}>
-    <View style={{ marginBottom: 12 }}>{icon}</View>
+const EmptyState = ({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) => (
+  <View style={styles.emptyWrap}>
+    <View style={styles.emptyIcon}>{icon}</View>
     <Text style={styles.emptyTitle}>{title}</Text>
     <Text style={styles.emptyText}>{text}</Text>
   </View>
 );
 
-// SINGLE FLASHCARD: tap to flip word/meaning, swipe right = knew it, swipe left = forgot
-const Flashcard = ({
-  item,
-  onSwipeKnow,
-  onSwipeForgot,
-  flipped,
-  onFlip,
-}: {
-  item: BoxWord;
-  onSwipeKnow: () => void;
-  onSwipeForgot: () => void;
-  flipped: boolean;
-  onFlip: () => void;
-}) => {
-  const { t } = useLanguage();
-  const translateX = useSharedValue(0);
-  // کدام رو دیده شود فقط از state ری‌اکت می‌آید. قبلاً با چرخش سه‌بعدی
-  // (useAnimatedStyle روی rotateY/opacity) بود، ولی روی اندروید آن تغییرها
-  // روی صفحه نمی‌نشست و با لمس، معنی نمایش داده نمی‌شد.
-  const toggleFlip = () => onFlip();
-
-  // Pan فقط بعد از یک حرکت افقیِ واقعی فعال می‌شود؛ بدون activeOffsetX،
-  // Pan همان لمس ساده را هم می‌گرفت و Tap (برگرداندن کارت) هیچ‌وقت کامل نمی‌شد.
-  // کشیدن (بلد بودم/نبودم) فقط بعد از دیدن جواب.
-  const pan = Gesture.Pan()
-    .enabled(flipped)
-    .activeOffsetX([-12, 12])
-    .onUpdate((e) => {
-      translateX.value = e.translationX;
-    })
-    .onEnd((e) => {
-      if (e.translationX > SWIPE_THRESHOLD) {
-        translateX.value = withTiming(600, { duration: 220 }, () => {
-          runOnJS(onSwipeKnow)();
-        });
-      } else if (e.translationX < -SWIPE_THRESHOLD) {
-        translateX.value = withTiming(-600, { duration: 220 }, () => {
-          runOnJS(onSwipeForgot)();
-        });
-      } else {
-        translateX.value = withSpring(0);
-      }
-    });
-
-  const tap = Gesture.Tap()
-    .runOnJS(true)
-    .onEnd(() => {
-      toggleFlip();
-    });
-
-  const gesture = Gesture.Race(pan, tap);
-
-  const cardStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: translateX.value },
-      {
-        rotate: `${interpolate(translateX.value, [-300, 0, 300], [-12, 0, 12])}deg`,
-      },
-    ],
-  }));
-
-  const knowLabelStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(translateX.value, [10, SWIPE_THRESHOLD], [0, 1]),
-  }));
-
-  const forgotLabelStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(translateX.value, [-SWIPE_THRESHOLD, -10], [1, 0]),
-  }));
-
-  return (
-    <GestureDetector gesture={gesture}>
-      <Animated.View style={[styles.cardWrap, cardStyle]}>
-        <Animated.View style={[styles.swipeLabel, styles.knowLabel, knowLabelStyle]}>
-          <Text style={styles.swipeLabelText}>{t('knewIt')}</Text>
-        </Animated.View>
-        <Animated.View style={[styles.swipeLabel, styles.forgotLabel, forgotLabelStyle]}>
-          <Text style={styles.swipeLabelText}>{t('forgotIt')}</Text>
-        </Animated.View>
-
-        {flipped ? (
-          <View style={[styles.card, styles.cardFace, styles.cardBack]}>
-            <View pointerEvents="none" style={styles.cardBackTint} />
-            <Text style={styles.backWord}>{item.word}</Text>
-            <Text style={styles.meaning}>{item.meaning}</Text>
-          </View>
-        ) : (
-          <View style={[styles.card, styles.cardFace]}>
-            <View style={styles.levelBadge}>
-              <Text style={[styles.levelText, { color: levelColor(item.level) }]}>
-                {t('level')} {item.level}/{MAX_LEVEL}
-              </Text>
-            </View>
-            <Text style={styles.word}>{item.word}</Text>
-            <View style={styles.tapHintRow}>
-              <Sparkles size={12} color={COLORS.secondary} />
-              <Text style={styles.tapHintText}>{t('tapToReveal')}</Text>
-            </View>
-          </View>
-        )}
-      </Animated.View>
-    </GestureDetector>
-  );
-};
-
 const styles = StyleSheet.create({
-  rowReverse: { flexDirection: 'row-reverse' },
-  tapHintRow: { position: 'absolute', bottom: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  tapHintText: { color: COLORS.muted, fontFamily: FONT_FAMILY.regular, fontSize: 12 },
-  revealBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    height: 52,
-    borderRadius: 999,
-    backgroundColor: '#181615',
-    marginTop: 18,
-  },
-  revealText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#FFFFFF' },
-  backWord: { fontFamily: FONT_FAMILY.bold, fontSize: 16, color: COLORS.textSecondary, marginBottom: 8, textAlign: 'center' },
-  screen: { flex: 1, backgroundColor: '#F9F7F4' },
-  scrollContent: {
-    flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 54,
-    // جا برای نوار پایینِ شناور، مثل بقیه‌ی صفحه‌ها؛ بدون این، دکمه‌های
-    // «بلد بودم / بلد نبودم» پشت نوار پنهان می‌شدند.
-    paddingBottom: 120,
-  },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  kicker: {
-    color: COLORS.primary,
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 12,
-    letterSpacing: 1,
-  },
-  headerTitle: { color: COLORS.text, fontFamily: FONT_FAMILY.bold, fontSize: 22, marginTop: 2 },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    gap: 6,
-  },
-  badgeText: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.semiBold,
-    fontSize: 13,
-  },
-  subtitle: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 13,
-    marginBottom: 20,
-    lineHeight: 20,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 4,
-    marginBottom: 18,
-    backgroundColor: '#EFECE6',
-    borderRadius: 999,
-    padding: 4,
-  },
-  filterTab: {
-    flex: 1,
-    height: 36,
-    borderRadius: 999,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 4,
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  filterTabActive: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#EFECE6',
-    shadowColor: '#181615',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  filterTabActiveGreen: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#EFECE6',
-    shadowColor: '#181615',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  filterTabText: { color: '#6B6560', fontFamily: FONT_FAMILY.medium, fontSize: 12 },
-  filterTabTextActive: {
-    color: '#FF4D15',
-    fontFamily: FONT_FAMILY.bold,
-  },
-  filterTabTextActiveGreen: {
-    color: '#0E7C5B',
-    fontFamily: FONT_FAMILY.bold,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
-    padding: 32,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    marginTop: 12,
-  },
-  emptyTitle: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 16,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  emptyText: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-  doneWrap: {
-    alignItems: 'center',
-  },
-  reviewAgainBtn: {
-    marginTop: 20,
-    backgroundColor: COLORS.primary,
-    borderRadius: 28,
-    height: 52,
-    paddingHorizontal: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  reviewAgainText: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 15,
-  },
-  progressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  progressRingText: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
-  },
-  removeLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  removeLinkText: {
-    color: COLORS.muted,
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 12,
-  },
-  cardWrap: {
-    flex: 1,
-    minHeight: 220,
-  },
-  card: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: COLORS.white,
-    borderRadius: 26,
-    borderWidth: 1,
-    borderColor: '#EFECE6',
-    padding: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#181615',
-    shadowOpacity: 0.04,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  cardFace: {
-    gap: 14,
-  },
-  // پس‌زمینه‌ی خودِ کارت مات می‌ماند و رنگ بنفش کم‌رنگ روی یک لایه‌ی جدا می‌آید؛
-  // پس‌زمینه‌ی نیمه‌شفاف روی اندروید سایه‌ی elevation را به‌صورت قاب خاکستری نشان می‌داد.
-  cardBack: {
-    borderColor: '#FF4D15',
-  },
-  cardBackTint: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: BORDER_RADIUS.xl,
-    backgroundColor: '#FFF8F5',
-  },
-  word: { color: COLORS.text, fontFamily: FONT_FAMILY.bold, fontSize: 34, textAlign: 'center' },
-  meaning: {
-    color: '#FF4D15',
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 24,
-    textAlign: 'center',
-  },
-  tapHint: {
-    color: COLORS.muted,
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 12,
-    position: 'absolute',
-    bottom: 20,
-  },
-  levelBadge: {
-    position: 'absolute',
-    top: 20,
-    backgroundColor: '#FFF0EB',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: '#FFCCBC',
-  },
-  levelText: {
-    color: '#FF4D15',
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 11,
-  },
-  dueBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: '#EFECE6',
-    backgroundColor: '#FAF7F2',
-  },
-  dueBadgeNow: {
-    borderColor: '#FF4D15',
-  },
-  dueText: {
-    color: COLORS.textSecondary,
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 11,
-  },
-  dueTextNow: {
-    color: '#FF4D15',
-  },
-  swipeLabel: {
-    position: 'absolute',
-    top: 24,
-    zIndex: 10,
-    borderRadius: 12,
-    borderWidth: 2,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  knowLabel: {
-    right: 20,
-    borderColor: '#059669',
-    backgroundColor: '#ECFDF5',
-    transform: [{ rotate: '12deg' }],
-  },
-  forgotLabel: {
-    left: 20,
-    borderColor: '#DC2626',
-    backgroundColor: '#FEF2F2',
-    transform: [{ rotate: '-12deg' }],
-  },
-  swipeLabelText: {
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-    color: COLORS.text,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    marginTop: 20,
-    marginBottom: 24,
-  },
-  actionBtn: {
-    flex: 1,
-    height: 56,
-    borderRadius: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  knewBtn: {
-    backgroundColor: '#059669',
-  },
-  forgotBtn: {
-    backgroundColor: '#DC2626',
-  },
-  actionText: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-  },
+  screen: { flex: 1, backgroundColor: '#FAF8F5' }, body: { flex: 1, paddingHorizontal: 18, paddingBottom: 112 },
+  rowReverse: { flexDirection: 'row-reverse' }, header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  headerTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 21, color: '#181615' },
+  duePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFF1EC' },
+  duePillText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 11.5, color: '#C2410C' },
+  reviewArea: { flex: 1, gap: 14 }, progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  progressCount: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12.5, color: '#6B6560' },
+  track: { flex: 1, flexDirection: 'row', height: 6, borderRadius: 999, backgroundColor: '#EFECE6', overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 999, backgroundColor: '#F24E1E' },
+  moreBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EAE5DC', alignItems: 'center', justifyContent: 'center' },
+  revealBtn: { height: 52, borderRadius: 999, backgroundColor: '#181615', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  revealText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#FFFFFF' }, actionsRow: { flexDirection: 'row', gap: 10 },
+  actionBtn: { flex: 1, height: 52, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  forgotBtn: { backgroundColor: '#FEE2E2' }, forgotText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#DC2626' },
+  knewBtn: { backgroundColor: '#0E7C5B' }, knewText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#FFFFFF' },
+  doneWrap: { flex: 1, justifyContent: 'center', gap: 14 },
+  reviewAgainBtn: { height: 50, borderRadius: 999, backgroundColor: '#F24E1E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, alignSelf: 'center' },
+  reviewAgainText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#181615' },
+  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 8 },
+  emptyIcon: { marginBottom: 6 }, emptyTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17, color: '#181615', textAlign: 'center' },
+  emptyText: { fontFamily: FONT_FAMILY.regular, fontSize: 13.5, lineHeight: 22, color: '#6B6560', textAlign: 'center' },
 });
