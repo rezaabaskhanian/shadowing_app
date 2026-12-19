@@ -69,6 +69,7 @@ export interface PracticeTurnResponse {
   feedback: TutorFeedback;
   tutor_reply_en: string;
   tutor_reply_audio_url?: string;
+  native_upgrade?: string;
   hint_fa?: string | null;
   retry_recommended: boolean;
   lesson_completed: boolean;

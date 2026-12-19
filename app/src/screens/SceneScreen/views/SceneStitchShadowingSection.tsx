@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo } from 'react';
 import { is4000WordsItem } from '../../../api/scenes';
 import { ttsStopThenSpeak } from '../sceneTts';
+import { getSpeakingTier, isB2PlusTier } from '../shadowing/b1ExtendedQa';
 import { StitchShadowingView } from '../shadowing/StitchShadowingView';
 import type { SceneController } from '../hooks/useSceneController';
 
@@ -82,9 +83,12 @@ export const SceneStitchShadowingSection: React.FC<{ c: SceneController }> = ({ 
       }}
       onStartCombinedChallenge={(challenge) => {
         c.markStitchSessionCompleted();
+        const isAdvanced = isB2PlusTier(getSpeakingTier(c.scenario?.level));
         c.navigation.navigate('AIConversation', {
           scenarioId: challenge.anchorSceneId || c.scenarioId,
-          sceneTitle: c.rtl ? 'چالش مکالمه ترکیبی ۳ درس' : '3-Lesson AI Challenge',
+          sceneTitle: isAdvanced
+            ? (c.rtl ? 'چالش نقش‌آفرینی و مذاکره (B2/C1)' : 'B2/C1 Persuasion Roleplay')
+            : (c.rtl ? 'چالش مکالمه ترکیبی ۳ درس' : '3-Lesson AI Challenge'),
           jumpInLines: challenge.seedLines,
           openedAt: Date.now(),
         });

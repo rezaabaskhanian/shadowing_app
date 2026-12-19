@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"shadowing-backend/internal/domain/aiconversation"
+	scene "shadowing-backend/internal/domain/learning/scene"
 	"shadowing-backend/internal/pkg/richerror"
 	aiservice "shadowing-backend/internal/service/ai"
 	"shadowing-backend/internal/service/aiconversation/dto"
@@ -26,6 +27,7 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 	}
 
 	var sceneUUID, roleplayUUID uuid.UUID
+	var sceneDifficulty scene.DifficultyLevel
 	var tp topic
 	if roleplayIDStr != "" {
 		if roleplayUUID, err = uuid.Parse(roleplayIDStr); err != nil {
@@ -47,6 +49,7 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 		if err != nil {
 			return nil, richerror.New(op).WithErr(err).WithMessage("scene not found").WithKind(richerror.KindNotFound)
 		}
+		sceneDifficulty = sc.Difficulty
 		tp = topic{Title: sc.Title, Description: sc.Description, Category: sc.Category}
 	}
 
@@ -80,7 +83,17 @@ func (s *Service) StartConversation(ctx context.Context, userIDStr, sceneIDStr, 
 		}
 	}
 	if isCombinedChallenge {
-		topicDesc += "\n\n[COMBINED 3-LESSON CHALLENGE]: This is a short 2-minute (4-5 turn) real-life conversation challenge mixing grammar patterns and vocabulary from the learner's last 3 completed lessons listed above. Naturally invite the learner to use patterns from all 3 lessons in your questions."
+		directive, missionSeed := buildCombinedChallengeDirective(sceneDifficulty)
+		topicDesc += "\n\n" + directive
+		if missionSeed != "" {
+			seedHistory = append(seedHistory, aiservice.ConversationTurn{
+				Role: string(aiconversation.RoleAssistant),
+				Text: missionSeed,
+			})
+			if len(seedHistory) > 10 {
+				seedHistory = seedHistory[len(seedHistory)-10:]
+			}
+		}
 	} else if len(seedHistory) > 0 {
 		topicDesc += "\n\n[LIVE SCENE JUMP-IN]: The user was practicing this lesson scene and just jumped in right after the dialogue lines above. Keep the conversation tightly connected to the lesson's storyline and vocabulary. Invite the user to continue the scene naturally from this exact moment."
 	}

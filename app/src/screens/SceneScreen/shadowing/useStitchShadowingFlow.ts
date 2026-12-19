@@ -37,6 +37,7 @@ export function useStitchShadowingFlow({
   const [qaPassed, setQaPassed] = useState<boolean | null>(null);
   const [verifyingQa, setVerifyingQa] = useState(false);
   const [qaFeedbackFa, setQaFeedbackFa] = useState<string | null>(null);
+  const [qaNativeUpgrade, setQaNativeUpgrade] = useState<string | null>(null);
   const [awaitingEval, setAwaitingEval] = useState(false);
 
   const qa = useStageThreeQa(sceneId, selectedLines, allDialogueItems, sceneTitle, grammarNote, sceneLevel, rtl);
@@ -48,12 +49,9 @@ export function useStitchShadowingFlow({
   const onStopRemoteRef = useRef(onStopRemoteAudio);
   onStopRemoteRef.current = onStopRemoteAudio;
 
-  const clearTimer = useCallback(() => {
-    if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; }
-  }, []);
+  const clearTimer = useCallback(() => { if (timerRef.current) { clearTimeout(timerRef.current); timerRef.current = null; } }, []);
   const resetQaState = useCallback(() => {
-    qaReqIdRef.current += 1;
-    setVerifyingQa(false); setQaPassed(null); setQaFeedbackFa(null);
+    qaReqIdRef.current += 1; setVerifyingQa(false); setQaPassed(null); setQaFeedbackFa(null); setQaNativeUpgrade(null);
   }, []);
 
   const playQuestionAudio = useCallback((q?: StageThreeQuestion) => {
@@ -63,9 +61,7 @@ export function useStitchShadowingFlow({
     else ttsStopThenSpeak(q.speechTextEn);
   }, [onPlayRemoteAudio]);
 
-  useEffect(() => () => {
-    clearTimer(); ttsStop(); onStopRemoteRef.current?.();
-  }, [clearTimer]);
+  useEffect(() => () => { clearTimer(); ttsStop(); onStopRemoteRef.current?.(); }, [clearTimer]);
 
   const fullText = (currentDialogue.dialogue || '').trim();
   const tokens = useMemo(() => buildMaskedTokens(fullText, round === 3 ? 2 : 1), [fullText, round]);
@@ -102,8 +98,12 @@ export function useStitchShadowingFlow({
   const advanceLine = useCallback(() => {
     clearTimer(); setClozeFeedback('none');
     if (activeIndex + 1 < totalLines) onSelectLine(activeIndex + 1);
-    else { ttsStop(); onStopRemoteAudio?.(); setPendingIntroRound((round + 1) as 2 | 3 | 4); }
-  }, [clearTimer, activeIndex, totalLines, onSelectLine, round, onStopRemoteAudio]);
+    else {
+      ttsStop(); onStopRemoteAudio?.();
+      const nextRound = (round === 1 && qa.isB2Plus ? 3 : round + 1) as 2 | 3 | 4;
+      setPendingIntroRound(nextRound);
+    }
+  }, [clearTimer, activeIndex, totalLines, onSelectLine, round, qa.isB2Plus, onStopRemoteAudio]);
 
   const advanceQaQuestion = useCallback(() => {
     clearTimer(); resetQaState();
@@ -164,7 +164,8 @@ export function useStitchShadowingFlow({
     qa.verifyAnswer(qaIndex, evaluation).then((res) => {
       if (qaReqIdRef.current !== reqId) return;
       setVerifyingQa(false); setQaPassed(res.passed); setQaFeedbackFa(res.feedbackFa || null);
-      if (res.passed) timerRef.current = setTimeout(advanceQaQuestion, 1300);
+      setQaNativeUpgrade(res.passed ? (res.nativeUpgrade || null) : null);
+      if (res.passed) { if (!res.nativeUpgrade) timerRef.current = setTimeout(advanceQaQuestion, 1300); }
       else if (currentQuestion) addSentenceToLeitner(currentQuestion.fallbackSentence, currentQuestion.fallbackMeaning);
     });
   }, [
@@ -187,7 +188,7 @@ export function useStitchShadowingFlow({
     round, pendingIntroRound, showSummary, confirmStartNextRound,
     showMeaning, setShowMeaning, clozeFeedback, stats: stats.summary,
     qaIndex, qaTotal: Math.max(1, qa.questions.length), qaPassed, verifyingQa, qaFeedbackFa,
-    isExtendedB1: qa.isExtendedB1,
+    qaNativeUpgrade, tier: qa.tier, isB2Plus: qa.isB2Plus, isExtendedB1: qa.isExtendedB1,
     currentQuestion, fullText, tokens,
     advanceLine, advanceQaQuestion, retryClozeLine, retryQaQuestion, restartFlow,
     pauseAutoAdvance: clearTimer, markRecordStart,

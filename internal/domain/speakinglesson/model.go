@@ -98,6 +98,7 @@ type PracticeTurnResponse struct {
 	Feedback                TutorFeedback        `json:"feedback"`
 	TutorReplyEN            string               `json:"tutor_reply_en"`
 	TutorReplyAudioURL      string               `json:"tutor_reply_audio_url,omitempty"`
+	NativeUpgrade           string               `json:"native_upgrade,omitempty"`
 	NextQuestionEN          string               `json:"next_question_en,omitempty"`
 	NextQuestionAudioURL    string               `json:"next_question_audio_url,omitempty"`
 	HintFA                  *string              `json:"hint_fa"`

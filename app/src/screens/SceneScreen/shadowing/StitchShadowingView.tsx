@@ -48,20 +48,22 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
   const f = useStitchShadowingFlow(props);
 
   const safeTotal = Math.max(1, totalLines);
-  const totalSteps = safeTotal * 3 + f.qaTotal;
+  const totalStageCount = f.isB2Plus ? 3 : 4;
+  const displayRound = f.isB2Plus && f.round >= 3 ? f.round - 1 : f.round;
+  const totalSteps = safeTotal * (f.isB2Plus ? 2 : 3) + f.qaTotal;
   const currentStep = f.showSummary
     ? totalSteps
     : f.round <= 3
-      ? (f.round - 1) * safeTotal + activeIndex + 1
-      : safeTotal * 3 + f.qaIndex + 1;
+      ? (displayRound - 1) * safeTotal + activeIndex + 1
+      : safeTotal * (f.isB2Plus ? 2 : 3) + f.qaIndex + 1;
   const progressPct = (currentStep / Math.max(1, totalSteps)) * 100;
   const roundIdx = f.round === 4 ? f.qaIndex + 1 : activeIndex + 1;
   const roundMax = f.round === 4 ? f.qaTotal : safeTotal;
   const progressLabel = f.showSummary
     ? (rtl ? 'خلاصه تمرین' : 'Session Summary')
     : rtl
-      ? `مرحله ${toFa(f.round)} از ۴ · ${f.round === 4 ? 'سوال' : 'جمله'} ${toFa(roundIdx)} از ${toFa(roundMax)}`
-      : `Stage ${f.round} of 4 · ${f.round === 4 ? 'Question' : 'Line'} ${roundIdx} of ${roundMax}`;
+      ? `مرحله ${toFa(displayRound)} از ${toFa(totalStageCount)} · ${f.round === 4 ? 'سوال' : 'جمله'} ${toFa(roundIdx)} از ${toFa(roundMax)}`
+      : `Stage ${displayRound} of ${totalStageCount} · ${f.round === 4 ? 'Question' : 'Line'} ${roundIdx} of ${roundMax}`;
   const showDock = f.pendingIntroRound === null && !f.showSummary;
 
   return (
@@ -117,7 +119,7 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
         ) : f.pendingIntroRound !== null ? (
           <StitchStageTransitionCard
             targetRound={f.pendingIntroRound} rtl={rtl}
-            isExtendedB1={f.isExtendedB1} onStart={f.confirmStartNextRound}
+            tier={f.tier} onStart={f.confirmStartNextRound}
           />
         ) : f.round === 1 ? (
           <StitchKaraokeCard
@@ -160,9 +162,9 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
         ) : (
           <StitchQaCard
             rtl={rtl} question={f.currentQuestion} showHint={f.showMeaning}
-            isExtendedB1={f.isExtendedB1} transcript={evaluation?.transcript}
+            tier={f.tier} transcript={evaluation?.transcript}
             checking={evalState === 'scoring' || f.verifyingQa}
-            qaPassed={f.qaPassed} feedbackFa={f.qaFeedbackFa}
+            qaPassed={f.qaPassed} feedbackFa={f.qaFeedbackFa} nativeUpgrade={f.qaNativeUpgrade}
             playbackRate={playbackRate} onToggleSpeed={onToggleSpeed}
             onReplayQuestion={f.handleReplayButton}
             onRetry={f.retryQaQuestion} onContinue={f.advanceQaQuestion}

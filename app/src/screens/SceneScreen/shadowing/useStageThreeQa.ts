@@ -13,10 +13,11 @@ import {
   type StageThreeQuestion,
 } from './extractGrammarQuestions';
 import {
-  B1_SHORT_FEEDBACK_EN,
-  B1_SHORT_FEEDBACK_FA,
-  hasExtendedB1Response,
-  isB1PlusLevel,
+  getSpeakingTier,
+  getTierShortFeedback,
+  hasExtendedTierResponse,
+  isB1PlusTier,
+  isB2PlusTier,
 } from './b1ExtendedQa';
 import { evaluateQaAttempt } from './matchSemanticIntent';
 
@@ -25,6 +26,7 @@ export type QaQuestionItem = StageThreeQuestion;
 export interface QaVerifyResult {
   passed: boolean;
   feedbackFa?: string;
+  nativeUpgrade?: string;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -70,7 +72,9 @@ export function useStageThreeQa(
     };
   }, [sceneId, canUseApi]);
 
-  const isExtendedB1 = isB1PlusLevel(lessonCefr || sceneLevel);
+  const tier = getSpeakingTier(lessonCefr || sceneLevel);
+  const isExtendedB1 = isB1PlusTier(tier);
+  const isB2Plus = isB2PlusTier(tier);
 
   const fallbackQuestions = useMemo(
     () => extractGrammarQuestions(selectedLines, allDialogueItems, sceneTitle, grammarNote),
@@ -105,10 +109,10 @@ export function useStageThreeQa(
       if (!q) return { passed: true };
 
       const transcript = (evaluation.transcript || '').trim();
-      if (isExtendedB1 && transcript && !evaluation.is_estimated && !hasExtendedB1Response(transcript)) {
+      if (isExtendedB1 && transcript && !evaluation.is_estimated && !hasExtendedTierResponse(transcript, tier)) {
         return {
           passed: false,
-          feedbackFa: rtl ? B1_SHORT_FEEDBACK_FA : B1_SHORT_FEEDBACK_EN,
+          feedbackFa: getTierShortFeedback(tier, rtl),
         };
       }
 
@@ -126,7 +130,7 @@ export function useStageThreeQa(
       };
 
       if (canUseApi && sceneId && q.promptIndex !== undefined) {
-        if (isExact) return { passed: true };
+        if (isExact && !isB2Plus) return { passed: true };
         if (!transcript && !evaluation.is_estimated) return { passed: false };
 
         if (transcript) {
@@ -141,6 +145,7 @@ export function useStageThreeQa(
             return {
               passed,
               feedbackFa: turn.feedback?.explanation_fa || turn.hint_fa || undefined,
+              nativeUpgrade: turn.native_upgrade?.trim() || undefined,
             };
           } catch {
             return { passed: localFallbackPass() };
@@ -151,8 +156,8 @@ export function useStageThreeQa(
 
       return { passed: localFallbackPass() };
     },
-    [questions, canUseApi, sceneId, isExtendedB1, rtl]
+    [questions, canUseApi, sceneId, tier, isExtendedB1, isB2Plus, rtl]
   );
 
-  return { questions, verifyAnswer, isExtendedB1 };
+  return { questions, verifyAnswer, tier, isExtendedB1, isB2Plus };
 }

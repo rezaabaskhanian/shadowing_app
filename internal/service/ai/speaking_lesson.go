@@ -32,18 +32,23 @@ type PracticeEvalOutput struct {
 	TargetPatternUsed bool   `json:"target_pattern_used"`
 	FeedbackType      string `json:"feedback_type"` // "none" | "correction" | "clarification"
 	Corrected         string `json:"corrected"`
+	NativeUpgrade     string `json:"native_upgrade"`
 	ExplanationFA     string `json:"explanation_fa"`
 	TutorReplyEN      string `json:"tutor_reply_en"`
 	HintFA            string `json:"hint_fa"`
 	RetryRecommended  bool   `json:"retry_recommended"`
 }
 
-func isB1OrHigher(cefr string) bool {
+func cefrBand(cefr string) string {
 	switch strings.ToUpper(strings.TrimSpace(cefr)) {
-	case "B1", "B2", "C1", "C2":
-		return true
+	case "B1":
+		return "B1"
+	case "B2":
+		return "B2"
+	case "C1", "C2":
+		return "C1"
 	default:
-		return false
+		return ""
 	}
 }
 
@@ -88,12 +93,25 @@ Rules:
 - Keep all English strictly within the target CEFR level.
 - Keep all Persian explanations natural, concise, and beginner-friendly.`
 
-	if isB1OrHigher(cefrLevel) {
+	switch cefrBand(cefrLevel) {
+	case "B1":
 		systemPrompt += `
 B1+ Extended Response Rules:
-- Each practice_prompts[i].question_en MUST invite a 2-sentence answer with a reason or brief explanation (for example, asking for a choice or opinion and why).
-- Every acceptable_examples entry should be a natural 2-sentence answer (or compound answer using connectors like because, so, although, or since).
-- Each hint_fa should gently nudge the learner to answer in 2 sentences and include a reason.`
+- Each practice_prompts[i].question_en MUST invite a 2-sentence answer with a reason (e.g., asking for a choice or opinion and why).
+- Every acceptable_examples entry should be a natural 2-sentence answer (or compound answer using because, so, although, or since).
+- Each hint_fa should gently nudge the learner to answer in 2 sentences with a reason.`
+	case "B2":
+		systemPrompt += `
+B2 Contrast & Trade-off Rules:
+- Each practice_prompts[i].question_en MUST invite comparing two perspectives or weighing trade-offs (using connectors like on the other hand, even though, as a result, instead of).
+- Every acceptable_examples entry should be 2-3 natural B2 sentences expressing nuance or contrast.
+- Each hint_fa should nudge the learner to compare sides or add a contrasting reason.`
+	case "C1":
+		systemPrompt += `
+C1 Persuasive & Nuanced Rules:
+- Each practice_prompts[i].question_en MUST invite a structured, persuasive, or nuanced opinion with register and implication/example (using connectors like having said that, from my perspective, not only... but also, ultimately).
+- Every acceptable_examples entry should be a natural, idiomatic C1 response (2-3 sentences).
+- Each hint_fa should nudge the learner toward structured reasoning and precise tone.`
 	}
 
 	userText := fmt.Sprintf("Scene Title: %s\nCEFR Level: %s\n\nExisting Dialogues:\n%s", sceneTitle, cefrLevel, dialoguesText)
@@ -119,6 +137,7 @@ Evaluate the learner's spoken response to a practice question and output ONLY va
   "target_pattern_used": true,
   "feedback_type": "none",
   "corrected": "",
+  "native_upgrade": "",
   "explanation_fa": "",
   "tutor_reply_en": "Great! ...",
   "hint_fa": "",
@@ -131,11 +150,19 @@ Rules:
 4. If the learner answer is unclear or off-topic, set intent_understood=false, answer_accepted=false, feedback_type="clarification", and give a gentle Persian hint in "hint_fa" with retry_recommended=true.
 5. Encourage the learner warmly in "tutor_reply_en" (1 short sentence).`
 
-	if isB1OrHigher(in.CEFRLevel) {
+	switch cefrBand(in.CEFRLevel) {
+	case "B1":
 		systemPrompt += `
-B1+ Extended Response Evaluation Rules:
-- Expect an extended answer: either 2 connected sentences OR a reasoned answer using connectors such as because, so, although, since, however, actually, or for example.
-- If the learner gives only a very short single sentence without a reason or supporting detail, set intent_understood=false, answer_accepted=false, feedback_type="clarification", retry_recommended=true, provide a natural 2-sentence model answer in "corrected", and write a warm concise Persian nudge in "explanation_fa" and "hint_fa" asking them to expand to 2 sentences with a reason (e.g., because or so).`
+B1 Evaluation Rules:
+- Expect 2 connected sentences OR a reasoned answer using because, so, although, since, however, actually, or for example.
+- If the learner gives only a very short single sentence without a reason, set intent_understood=false, answer_accepted=false, feedback_type="clarification", retry_recommended=true, give a natural 2-sentence model in "corrected", and a warm concise Persian nudge in "explanation_fa" and "hint_fa". Leave "native_upgrade" empty.`
+	case "B2", "C1":
+		band := cefrBand(in.CEFRLevel)
+		systemPrompt += fmt.Sprintf(`
+%s Advanced Evaluation & Native Upgrade Rules:
+- Expect 2+ connected sentences showing nuance, contrast, trade-offs, or structured reasoning.
+- If the learner gives only a brief or simplistic single sentence, set intent_understood=false, answer_accepted=false, feedback_type="clarification", retry_recommended=true, give a natural 2-sentence %s model in "corrected", and a warm concise Persian nudge in "explanation_fa" and "hint_fa" asking them to expand with contrast or reasoning.
+- Whenever answer_accepted=true, ALWAYS populate "native_upgrade" with ONE crisp, idiomatic, more natural %s paraphrase of the learner's own idea (1-2 sentences preserving their meaning, never identical to their transcript).`, band, band, band)
 	}
 
 	userText := fmt.Sprintf(

@@ -5,18 +5,20 @@ import { BookmarkPlus, Check, Gauge, RotateCcw, Volume2, XCircle } from 'lucide-
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
 import type { StageThreeQuestion } from './extractGrammarQuestions';
-import { StitchQaB1Cue } from './StitchQaB1Cue';
+import type { SpeakingTier } from './b1ExtendedQa';
+import { StitchQaB1Cue, StitchQaUpgradeBox } from './StitchQaB1Cue';
 import { stitchStyles } from './StitchShadowingStyles';
 
 interface StitchQaCardProps {
   rtl: boolean;
   question?: StageThreeQuestion;
   showHint: boolean;
-  isExtendedB1?: boolean;
+  tier?: SpeakingTier;
   transcript?: string;
   checking: boolean;
   qaPassed: boolean | null;
   feedbackFa?: string | null;
+  nativeUpgrade?: string | null;
   playbackRate: number;
   onToggleSpeed: () => void;
   onReplayQuestion: () => void;
@@ -25,8 +27,8 @@ interface StitchQaCardProps {
 }
 
 export const StitchQaCard: React.FC<StitchQaCardProps> = ({
-  rtl, question, showHint, isExtendedB1, transcript, checking, qaPassed,
-  feedbackFa, playbackRate, onToggleSpeed, onReplayQuestion, onRetry, onContinue,
+  rtl, question, showHint, tier = 'basic', transcript, checking, qaPassed,
+  feedbackFa, nativeUpgrade, playbackRate, onToggleSpeed, onReplayQuestion, onRetry, onContinue,
 }) => {
   if (!question) return null;
 
@@ -71,7 +73,7 @@ export const StitchQaCard: React.FC<StitchQaCardProps> = ({
         <Text style={[styles.questionFa, rtl && stitchStyles.textRight]}>
           {question.questionFa}
         </Text>
-        {isExtendedB1 && qaPassed === null && <StitchQaB1Cue rtl={rtl} />}
+        {tier !== 'basic' && qaPassed === null && <StitchQaB1Cue rtl={rtl} tier={tier} />}
 
         {showHint && !!question.hintFa && qaPassed === null && (
           <View style={styles.hintBox}>
@@ -102,6 +104,14 @@ export const StitchQaCard: React.FC<StitchQaCardProps> = ({
               <Text style={[styles.spokenSentence, stitchStyles.textPass]}>
                 {transcript}
               </Text>
+            )}
+            {!!nativeUpgrade && (
+              <StitchQaUpgradeBox
+                rtl={rtl}
+                nativeUpgrade={nativeUpgrade}
+                tier={tier}
+                onContinue={onContinue}
+              />
             )}
           </View>
         )}

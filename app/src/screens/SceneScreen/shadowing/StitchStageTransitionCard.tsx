@@ -4,11 +4,12 @@ import { ArrowLeft, ArrowRight, Layers, MessageCircle, Sparkles } from 'lucide-r
 
 import { COLORS } from '../../../theme/colors';
 import { FONT_FAMILY } from '../../../theme/typography';
+import { isB2PlusTier, type SpeakingTier } from './b1ExtendedQa';
 
 interface StitchStageTransitionCardProps {
   targetRound: 2 | 3 | 4;
   rtl: boolean;
-  isExtendedB1?: boolean;
+  tier?: SpeakingTier;
   onStart: () => void;
 }
 
@@ -56,19 +57,49 @@ const COPY: Record<
 export const StitchStageTransitionCard: React.FC<StitchStageTransitionCardProps> = ({
   targetRound,
   rtl,
-  isExtendedB1,
+  tier = 'basic',
   onStart,
 }) => {
-  const c =
-    targetRound === 4 && isExtendedB1
-      ? {
-          ...COPY[4],
-          titleFa: 'حالا نوبت پاسخ کامل و پیوسته است!',
-          titleEn: 'Now give fuller answers!',
-          descFa: 'در سطح B1 به بالا، هر سوال را در ۲ جمله جواب بده و با because یا so دلیلش را هم بگو.',
-          descEn: 'At B1+, answer each question in 2 sentences and add a reason using because or so.',
-        }
-      : COPY[targetRound];
+  let c = COPY[targetRound];
+  if (isB2PlusTier(tier) && targetRound === 3) {
+    c = {
+      ...COPY[3],
+      badgeFa: 'مرحله ۲ از ۳',
+      badgeEn: 'Stage 2 of 3',
+      titleFa: 'مستقیم به حذف ۵ کلمه!',
+      titleEn: 'Straight to 5 blanks!',
+      descFa: 'در سطح B2 و C1 مرحله مقدماتی رد می‌شود تا روی اصطلاحات و حافظه تمرکز کنی.',
+      descEn: 'At B2/C1 we skip the 3-blank warm-up so you focus on fluency and recall.',
+    };
+  } else if (tier === 'c1' && targetRound === 4) {
+    c = {
+      ...COPY[4],
+      badgeFa: 'مرحله ۳ از ۳',
+      badgeEn: 'Stage 3 of 3',
+      titleFa: 'استدلال دقیق + نسخه نیتیوتر',
+      titleEn: 'Nuanced reasoning + Native Upgrade',
+      descFa: 'هر سوال را با استدلال ساختاریافته جواب بده؛ بعد از قبولی، نسخه C1 نیتیوتر را هم می‌بینی.',
+      descEn: 'Answer with structured reasoning — after passing, see a more native C1 upgrade.',
+    };
+  } else if (tier === 'b2' && targetRound === 4) {
+    c = {
+      ...COPY[4],
+      badgeFa: 'مرحله ۳ از ۳',
+      badgeEn: 'Stage 3 of 3',
+      titleFa: 'مقایسه دو دیدگاه + نسخه نیتیوتر',
+      titleEn: 'Two perspectives + Native Upgrade',
+      descFa: 'هر سوال را با مقایسه یا دلیل جواب بده؛ بعد از قبولی، نسخه B2 نیتیوتر را هم می‌بینی.',
+      descEn: 'Compare sides or trade-offs — after passing, see a more natural B2 upgrade.',
+    };
+  } else if (tier === 'b1' && targetRound === 4) {
+    c = {
+      ...COPY[4],
+      titleFa: 'حالا نوبت پاسخ کامل و پیوسته است!',
+      titleEn: 'Now give fuller answers!',
+      descFa: 'در سطح B1 به بالا، هر سوال را در ۲ جمله جواب بده و با because یا so دلیلش را هم بگو.',
+      descEn: 'At B1+, answer each question in 2 sentences and add a reason using because or so.',
+    };
+  }
 
   return (
     <View style={styles.card}>
