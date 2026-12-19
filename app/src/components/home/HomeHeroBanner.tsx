@@ -1,17 +1,19 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Mic } from 'lucide-react-native';
-import { ProgressRing } from '../ProgressRing';
 import { FONT_FAMILY } from '../../theme/typography';
 
 const DEFAULT_HERO_IMAGE = require('../../assets/hero/slide_1.jpg');
+
+const toFa = (v: number | string): string =>
+  String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 interface HomeHeroBannerProps {
   onContinue: () => void;
   ctaText?: string;
   heroImageUri?: any;
   sceneTitle?: string;
+  sceneDescription?: string;
   pathBadge?: string;
   progressPercent?: number;
   remainingMinutes?: number;
@@ -23,6 +25,7 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   ctaText,
   heroImageUri,
   sceneTitle,
+  sceneDescription,
   pathBadge,
   progressPercent = 0,
   remainingMinutes = 10,
@@ -37,190 +40,152 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
     heroSource = heroImageUri;
   }
 
-  const buttonText = ctaText || (rtl ? 'ادامه مکالمه' : 'Continue Session');
   const rr = rtl ? styles.rowReverse : undefined;
+  const durationText = rtl ? `${toFa(remainingMinutes)} دقیقه` : `${remainingMinutes} min`;
+  const eyebrowText = pathBadge || (rtl ? 'صحنه پیشنهادی' : 'Up next');
+  const buttonText = ctaText || (rtl ? 'شروع این صحنه' : 'Start this scene');
+  const hasRealProgress = progressPercent > 0;
+  const clampedPct = Math.min(100, Math.max(0, Math.round(progressPercent)));
 
   return (
     <TouchableOpacity style={styles.card} onPress={onContinue} activeOpacity={0.92}>
-      <Image source={heroSource} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      <Image source={heroSource} style={styles.image} resizeMode="cover" />
 
-      {/* Dark editorial bottom gradient overlay */}
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs>
-          <LinearGradient id="editorialHeroFade" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#181615" stopOpacity="0.12" />
-            <Stop offset="0.45" stopColor="#181615" stopOpacity="0.45" />
-            <Stop offset="1" stopColor="#181615" stopOpacity="0.92" />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#editorialHeroFade)" />
-      </Svg>
+      <View style={[styles.metaRow, rr]}>
+        <Text style={[styles.eyebrow, rtl ? styles.textRight : styles.textLeft]} numberOfLines={1}>
+          {eyebrowText}
+        </Text>
+        <Text style={styles.duration}>{durationText}</Text>
+      </View>
 
-      {/* Top Badges: Path/Scene Badge + Minutes */}
-      <View style={[styles.topRow, rr]}>
-        <View style={[styles.badgePill, rr]}>
-          <View style={styles.coralDot} />
-          <Text style={styles.badgeText} numberOfLines={1}>
-            {pathBadge ||
-              (rtl
-                ? `صحنه امروز • ${remainingMinutes} دقیقه`
-                : `Today's Scene • ${remainingMinutes} min`)}
+      <Text style={[styles.sceneTitle, rtl ? styles.textRight : styles.textLeft]} numberOfLines={2}>
+        {sceneTitle || (rtl ? 'شروع مکالمه واقعی' : 'Real Conversation')}
+      </Text>
+
+      {!!sceneDescription && (
+        <Text style={[styles.description, rtl ? styles.textRight : styles.textLeft]} numberOfLines={2}>
+          {sceneDescription}
+        </Text>
+      )}
+
+      {hasRealProgress && (
+        <View style={[styles.progressRow, rr]}>
+          <View style={[styles.progressTrack, rr]}>
+            <View style={[styles.progressFill, { width: `${clampedPct}%` }]} />
+          </View>
+          <Text style={styles.progressLabel}>
+            {rtl ? `${toFa(clampedPct)}٪` : `${clampedPct}%`}
           </Text>
         </View>
+      )}
 
-        <View style={styles.minPill}>
-          <Text style={styles.minText}>{remainingMinutes} min</Text>
-        </View>
-      </View>
-
-      {/* Bottom Title + Progress Ring + Full-Width Coral CTA */}
-      <View style={styles.bottomWrap}>
-        <View style={[styles.titleProgressRow, rr]}>
-          <View style={[styles.titleCol, rtl ? styles.alignEnd : styles.alignStart]}>
-            <Text style={styles.kicker}>
-              {rtl ? 'گوش بده ← سایه‌گویی کن ← بساز' : 'Listen → Shadow → Build'}
-            </Text>
-            <Text
-              style={[styles.sceneTitle, { textAlign: rtl ? 'right' : 'left' }]}
-              numberOfLines={1}
-            >
-              {sceneTitle || (rtl ? 'شروع مکالمه واقعی' : 'Real Conversation')}
-            </Text>
-          </View>
-
-          <View style={styles.ringBadge}>
-            <ProgressRing
-              percent={progressPercent}
-              size={48}
-              strokeWidth={4.5}
-              color="#FF4D15"
-              trackColor="rgba(255,255,255,0.25)"
-            >
-              <Text style={styles.ringText}>{progressPercent}%</Text>
-            </ProgressRing>
-          </View>
-        </View>
-
-        <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
-          <Mic size={15} color="#FFFFFF" strokeWidth={2.3} />
-          <Text style={styles.ctaText}>{buttonText}</Text>
-        </TouchableOpacity>
-      </View>
+      <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
+        <Mic size={16} color="#181615" strokeWidth={2.3} />
+        <Text style={styles.ctaText}>{buttonText}</Text>
+      </TouchableOpacity>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   card: {
-    height: 256,
-    marginHorizontal: 16,
-    marginBottom: 18,
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: '#181615',
-    justifyContent: 'space-between',
-    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 14,
+    marginHorizontal: 18,
+    marginBottom: 16,
     shadowColor: '#181615',
-    shadowOpacity: 0.14,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 6,
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   rowReverse: { flexDirection: 'row-reverse' },
-  alignEnd: { alignItems: 'flex-end' },
-  alignStart: { alignItems: 'flex-start' },
-  topRow: {
+  textRight: { textAlign: 'right' },
+  textLeft: { textAlign: 'left' },
+  image: {
+    width: '100%',
+    height: 174,
+    borderRadius: 16,
+    backgroundColor: '#EFECE6',
+  },
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
+    marginTop: 12,
   },
-  badgePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(24, 22, 21, 0.62)',
-    paddingHorizontal: 11,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-    flexShrink: 1,
-  },
-  minPill: {
-    backgroundColor: 'rgba(24, 22, 21, 0.62)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
-  },
-  minText: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 11,
-    color: '#FFFFFF',
-  },
-  coralDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#FF4D15',
-  },
-  badgeText: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 11,
-    color: '#FFFFFF',
-  },
-  bottomWrap: {
-    gap: 12,
-  },
-  titleProgressRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  titleCol: {
+  eyebrow: {
     flex: 1,
-    gap: 2,
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12,
+    color: '#C2410C',
   },
-  kicker: {
+  duration: {
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 11.5,
-    color: 'rgba(255,255,255,0.82)',
+    fontSize: 12,
+    color: '#78716C',
   },
   sceneTitle: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 20,
-    color: '#FFFFFF',
+    fontSize: 21,
+    lineHeight: 28,
+    color: '#181615',
+    marginTop: 5,
+    writingDirection: 'ltr',
   },
-  ringBadge: {
-    backgroundColor: 'rgba(24,22,21,0.45)',
-    borderRadius: 26,
-    padding: 2,
+  description: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: '#6B6560',
+    marginTop: 4,
   },
-  ringText: {
-    fontFamily: FONT_FAMILY.bold,
+  progressRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 12,
+  },
+  progressTrack: {
+    flex: 1,
+    flexDirection: 'row',
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#EFECE6',
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#F24E1E',
+  },
+  progressLabel: {
+    fontFamily: FONT_FAMILY.semiBold,
     fontSize: 11.5,
-    color: '#FFFFFF',
+    color: '#78716C',
   },
   ctaBtn: {
-    height: 46,
+    height: 52,
     borderRadius: 999,
-    backgroundColor: '#FF4D15',
+    backgroundColor: '#F24E1E',
+    marginTop: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#FF4D15',
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowColor: '#F24E1E',
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   ctaText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-    color: '#FFFFFF',
+    fontSize: 15,
+    color: '#181615',
   },
 });

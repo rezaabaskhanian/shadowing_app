@@ -8,6 +8,8 @@ import { COLORS, SPACING, BORDER_RADIUS, hexToRgba } from '../../theme/colors';
 import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
 import { SHADOWS } from '../../theme/elevation';
 import { useLanguage } from '../../data/i18n';
+import { recordSpokenUtterance } from '../../data/spokenVolume';
+import { ConversationSummaryCard } from './ConversationSummaryCard';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { ensureMicPermission } from '../../services/micPermission';
 import { useRecordingLimit } from '../../hooks/useRecordingLimit';
@@ -119,7 +121,8 @@ const RoleplayPhraseSummary: React.FC<{ roleplay: Roleplay; userTexts: string[] 
  * معتبر است و با رسیدنِ پاسخِ بعدیِ AI پاک می‌شود.
  */
 export const AIConversationScreen: React.FC = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const rtl = language === 'fa';
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -281,6 +284,7 @@ export const AIConversationScreen: React.FC = () => {
       ]);
       setTurnNumber(result.turn_number);
       setIsEnded(result.is_ended);
+      recordSpokenUtterance(result.user_transcript).catch(() => {});
       // پیشنهادِ قبلی برای پیامِ قبلیِ AI بود؛ برای نوبتِ جدید باید دوباره بخواهد.
       setHint(null);
       setHintOpen(false);
@@ -673,26 +677,32 @@ export const AIConversationScreen: React.FC = () => {
       {micError && <Text style={styles.errorText}>{micError}</Text>}
 
       {isEnded ? (
-        <View style={styles.endedCard}>
-          <PartyPopper size={28} color={COLORS.secondary} />
-          <Text style={styles.endedTitle}>{t('aiConversationEndedTitle')}</Text>
-          <Text style={styles.endedSub}>{t('aiConversationEndedMessage')}</Text>
-          {roleplay && roleplay.key_phrases.length > 0 && (
-            <RoleplayPhraseSummary roleplay={roleplay} userTexts={messages.filter((m) => m.role === 'user').map((m) => m.text)} />
-          )}
-          {roleplay && (
-            <TouchableOpacity
-              style={styles.tryAgainBtn}
-              onPress={() => navigation.navigate('AIConversation', { roleplay, sceneTitle, openedAt: Date.now() })}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.tryAgainText}>{t('roleplayTryAgain')}</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity style={styles.confirmBtn} onPress={handleDone} activeOpacity={0.85}>
-            <Text style={styles.confirmBtnText}>{t('backToHome')}</Text>
-          </TouchableOpacity>
-        </View>
+        <ConversationSummaryCard
+          messages={messages}
+          rtl={rtl}
+          canRetry={Boolean(roleplay)}
+          retryLabel={t('roleplayTryAgain')}
+          doneLabel={t('backToHome')}
+          onRetry={
+            roleplay
+              ? () =>
+                  navigation.navigate('AIConversation', {
+                    roleplay,
+                    sceneTitle,
+                    openedAt: Date.now(),
+                  })
+              : undefined
+          }
+          onDone={handleDone}
+          extraSlot={
+            roleplay && roleplay.key_phrases.length > 0 ? (
+              <RoleplayPhraseSummary
+                roleplay={roleplay}
+                userTexts={messages.filter((m) => m.role === 'user').map((m) => m.text)}
+              />
+            ) : undefined
+          }
+        />
       ) : (
         <View style={styles.recordArea}>
           <View style={styles.quickActionsRow}>

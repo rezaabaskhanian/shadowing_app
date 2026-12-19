@@ -1,23 +1,14 @@
 import React from 'react';
-import {
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native';
-import { RtlHorizontalScroll } from '../RtlHorizontalScroll';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { ChevronLeft, ChevronRight, Clock, Lock, Play } from 'lucide-react-native';
-import { SPACING } from '../../theme/colors';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ChevronLeft, ChevronRight, Lock } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
-import { SHADOWS } from '../../theme/elevation';
 
 export interface RecommendedSceneItem {
   id: string;
   title: string;
   level: string;
-  imageUri?: string;
+  subtitle?: string;
+  imageUri?: string | number;
   isLocked?: boolean;
   time?: string;
 }
@@ -30,267 +21,169 @@ interface HomeRecommendedShelfProps {
   rtl: boolean;
 }
 
-const SCENE_REAL_PHOTOS = [
+const SCENE_FALLBACK_PHOTOS = [
   require('../../assets/scenes/clothes_shopping.png'),
   require('../../assets/scenes/hotel_reception.png'),
   require('../../assets/scenes/driving_lesson.png'),
-  require('../../assets/scenes/weight_loss.png'),
-  require('../../assets/home/continue_cover.jpg'),
-  require('../../assets/home/explore_cover.jpg'),
 ];
 
-const getScenePhotoSource = (scene: RecommendedSceneItem, index: number) => {
+const toFa = (v: number | string): string =>
+  String(v).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+
+const getThumbSource = (scene: RecommendedSceneItem, index: number) => {
   const uri = scene.imageUri;
-  if (typeof uri === 'string' && uri.length > 0) {
-    return { uri };
-  }
-  if (uri && typeof uri === 'object' && (uri as any).uri) {
-    return uri;
-  }
-  if (typeof uri === 'number') {
-    return uri;
-  }
-  return SCENE_REAL_PHOTOS[index % SCENE_REAL_PHOTOS.length];
+  if (typeof uri === 'string' && uri.length > 0) return { uri };
+  if (typeof uri === 'number') return uri;
+  if (uri && typeof uri === 'object' && (uri as any).uri) return uri;
+  return SCENE_FALLBACK_PHOTOS[index % SCENE_FALLBACK_PHOTOS.length];
 };
 
-/**
- * ویترین افقی سناریوهای پیشنهادی
- * پالایش‌شده: حذف برچسب‌های تکراری و یکنواخت، کنتراست شفاف تصویر و متن، تایپوگرافی هماهنگ
- */
+const formatDurationText = (raw: string | undefined, rtl: boolean): string => {
+  if (!raw) return '';
+  return rtl ? toFa(raw) : raw;
+};
+
 export const HomeRecommendedShelf: React.FC<HomeRecommendedShelfProps> = ({
-  title = 'سناریوهای پیشنهادی',
+  title,
   scenes,
   onOpenScene,
   onViewAll,
   rtl,
 }) => {
-  if (!scenes || scenes.length === 0) return null;
+  const visible = (scenes || []).slice(0, 3);
+  if (visible.length === 0) return null;
+
+  const heading = title || (rtl ? 'صحنه‌های پیشنهادی' : 'Recommended scenes');
+  const rr = rtl ? styles.rowReverse : undefined;
+  const Chevron = rtl ? ChevronLeft : ChevronRight;
 
   return (
-    <View style={styles.container}>
-      {/* Header Row: Title flush in right corner, View all in left corner */}
-      <View style={[styles.headerRow, rtl && styles.rowReverse]}>
+    <View style={styles.section}>
+      <View style={[styles.headerRow, rr]}>
+        <Text style={[styles.sectionTitle, rtl ? styles.textRight : styles.textLeft]}>
+          {heading}
+        </Text>
         <TouchableOpacity
-          style={styles.titleBtn}
+          style={styles.viewAllBtn}
           onPress={onViewAll}
-          activeOpacity={0.8}
-        >
-          <Text style={[styles.sectionTitle, { textAlign: rtl ? 'right' : 'left' }]}>
-            {title}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.viewAllBtn, rtl && styles.rowReverse]}
-          onPress={onViewAll}
-          activeOpacity={0.8}
+          activeOpacity={0.78}
         >
           <Text style={styles.viewAllText}>{rtl ? 'مشاهده همه' : 'View all'}</Text>
-          {rtl ? (
-            <ChevronLeft size={13} color="#FF4D15" strokeWidth={2.4} />
-          ) : (
-            <ChevronRight size={13} color="#FF4D15" strokeWidth={2.4} />
-          )}
         </TouchableOpacity>
       </View>
 
-      {/* Horizontal Carousel */}
-      <RtlHorizontalScroll
-        rtl={rtl}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {scenes.map((scene, index) => {
-          const duration = scene.time || '۱۰ دقیقه';
+      <View style={styles.list}>
+        {visible.map((scene, index) => {
+          const metaParts = [scene.subtitle || scene.level, formatDurationText(scene.time, rtl)].filter(Boolean);
+          const metaText = metaParts.join(' · ');
 
           return (
             <TouchableOpacity
               key={scene.id}
-              style={styles.card}
+              style={[styles.row, rr]}
               onPress={() => onOpenScene(scene)}
-              activeOpacity={0.88}
+              activeOpacity={0.84}
             >
-              {/* Scene Photo */}
-              <Image
-                source={getScenePhotoSource(scene, index)}
-                style={styles.cardImage}
-                resizeMode="cover"
-              />
+              <Image source={getThumbSource(scene, index)} style={styles.thumb} resizeMode="cover" />
 
-              {/* Enhanced Depth Gradient Scrim for Outstanding Title Readability */}
-              <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
-                <Defs>
-                  <LinearGradient id={`cardScrim_${scene.id}`} x1="0" y1="0" x2="0" y2="1">
-                    <Stop offset="0" stopColor="#0A0E1A" stopOpacity="0.22" />
-                    <Stop offset="0.4" stopColor="#0A0E1A" stopOpacity="0.38" />
-                    <Stop offset="0.75" stopColor="#0A0E1A" stopOpacity="0.86" />
-                    <Stop offset="1" stopColor="#0A0E1A" stopOpacity="0.96" />
-                  </LinearGradient>
-                </Defs>
-                <Rect x="0" y="0" width="100%" height="100%" fill={`url(#cardScrim_${scene.id})`} />
-              </Svg>
-
-              {/* Top Badges: Show Duration and Lock only, without redundant beginner labels */}
-              <View style={[styles.topBadgesRow, rtl && styles.rowReverse]}>
-                <View style={styles.durationPill}>
-                  <Clock size={11} color="#FFFFFF" strokeWidth={2.2} />
-                  <Text style={styles.durationText}>{duration}</Text>
-                </View>
-
-                {scene.isLocked && (
-                  <View style={styles.lockBadge}>
-                    <Lock size={11} color="#FFFFFF" />
-                  </View>
-                )}
-              </View>
-
-              {/* Bottom Content: Title & Play Circle */}
-              <View style={[styles.cardBottomRow, rtl && styles.rowReverse]}>
+              <View style={[styles.textCol, rtl ? styles.alignEnd : styles.alignStart]}>
                 <Text
-                  style={[styles.sceneTitle, { textAlign: rtl ? 'right' : 'left' }]}
-                  numberOfLines={2}
+                  style={[styles.rowTitle, rtl ? styles.textRight : styles.textLeft]}
+                  numberOfLines={1}
                 >
                   {scene.title}
                 </Text>
-
-                <View style={styles.playCircle}>
-                  <Play size={13} color="#FFFFFF" fill="#FFFFFF" style={{ marginLeft: 1 }} />
-                </View>
+                {!!metaText && (
+                  <Text
+                    style={[styles.rowMeta, rtl ? styles.textRight : styles.textLeft]}
+                    numberOfLines={1}
+                  >
+                    {metaText}
+                  </Text>
+                )}
               </View>
+
+              {scene.isLocked ? (
+                <Lock size={16} color="#9A948E" />
+              ) : (
+                <Chevron size={18} color="#78716C" />
+              )}
             </TouchableOpacity>
           );
         })}
-      </RtlHorizontalScroll>
+      </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    width: '100%',
-    marginVertical: 12,
+  section: {
+    paddingHorizontal: 18,
+    marginBottom: 18,
   },
+  rowReverse: { flexDirection: 'row-reverse' },
+  alignEnd: { alignItems: 'flex-end' },
+  alignStart: { alignItems: 'flex-start' },
+  textRight: { textAlign: 'right' },
+  textLeft: { textAlign: 'left' },
   headerRow: {
-    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SPACING.l,
-    marginBottom: 12,
-  },
-  rowReverse: {
-    flexDirection: 'row-reverse',
-  },
-  titleBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    marginBottom: 10,
   },
   sectionTitle: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 17,
-    color: '#191C21',
-    textAlign: 'right',
+    fontSize: 16,
+    color: '#181615',
   },
   viewAllBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
     paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   viewAllText: {
-    fontFamily: FONT_FAMILY.bold,
+    fontFamily: FONT_FAMILY.semiBold,
     fontSize: 12.5,
-    color: '#FF4D15',
+    color: '#C2410C',
   },
-  scrollContent: {
-    paddingHorizontal: SPACING.l,
+  list: {
+    gap: 10,
+  },
+  row: {
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 12,
-  },
-  card: {
-    width: 220,
-    height: 154,
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
-    overflow: 'hidden',
-    backgroundColor: '#FAF5EE',
-    position: 'relative',
-    justifyContent: 'space-between',
-    padding: 12,
-    borderWidth: 1.2,
-    borderColor: '#F0EBE3',
-    ...SHADOWS.level2,
-    shadowColor: '#2C2014',
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    padding: 10,
+    shadowColor: '#181615',
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
-  cardImage: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
-    height: '100%',
+  thumb: {
+    width: 54,
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: '#EFECE6',
   },
-  scrimOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(15, 20, 30, 0.38)',
-  },
-  topBadgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-  },
-  durationPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 10,
-  },
-  durationText: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 10.5,
-    color: '#FFFFFF',
-  },
-  lockBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(25, 28, 33, 0.75)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardBottomRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  sceneTitle: {
+  textCol: {
     flex: 1,
-    fontFamily: FONT_FAMILY.bold,
-    fontSize: 14,
-    color: '#FFFFFF',
-    lineHeight: 21,
-    minHeight: 42,
-    textShadowColor: 'rgba(0, 0, 0, 0.75)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+    gap: 3,
   },
-  playCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#FF4D15',
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...SHADOWS.level1,
+  rowTitle: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 15,
+    color: '#181615',
+    writingDirection: 'ltr',
+  },
+  rowMeta: {
+    fontFamily: FONT_FAMILY.regular,
+    fontSize: 12,
+    color: '#78716C',
   },
 });

@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { SeedTurn } from '../api/conversation';
+import { scheduleNextSpokenReviewReminder } from '../services/spokenReviewReminder';
 import type { DialogueItem } from './scenarios';
 import type { StageThreeQuestion } from '../screens/SceneScreen/shadowing/extractGrammarQuestions';
 
@@ -100,7 +101,9 @@ export async function enrollLessonIntoSpokenSrs(params: {
     });
   });
 
-  await AsyncStorage.setItem(SRS_KEY, JSON.stringify(Array.from(map.values()).slice(-120)));
+  const nextList = Array.from(map.values()).slice(-120);
+  await AsyncStorage.setItem(SRS_KEY, JSON.stringify(nextList));
+  syncSrsReminder(nextList);
 
   const store = await readLessons();
   const keyLines = lines.slice(0, 3).map((l) => (l.dialogue || '').trim()).filter(Boolean);
@@ -153,7 +156,14 @@ export async function recordSpokenSrsResult(
   });
 
   await AsyncStorage.setItem(SRS_KEY, JSON.stringify(updated));
+  syncSrsReminder(updated);
   return { nextIntervalDays };
+}
+
+function syncSrsReminder(items: SpokenSrsItem[]): void {
+  if (items.length === 0) return;
+  const earliest = Math.min(...items.map((it) => it.nextReviewAt));
+  scheduleNextSpokenReviewReminder(earliest, items.length).catch(() => {});
 }
 
 export async function getCombinedChallengeState(): Promise<CombinedChallengeState> {

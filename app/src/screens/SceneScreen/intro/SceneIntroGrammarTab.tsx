@@ -29,6 +29,7 @@ interface SceneIntroGrammarTabProps {
   grammarNote: Scenario['grammarNote'];
   audioPlaying: boolean;
   onToggleAudio: () => void;
+  isVocabScene?: boolean;
   rtl: boolean;
   t: (key: string) => string;
 }
@@ -37,6 +38,7 @@ export const SceneIntroGrammarTab: React.FC<SceneIntroGrammarTabProps> = ({
   grammarNote,
   audioPlaying,
   onToggleAudio,
+  isVocabScene = false,
   rtl,
   t,
 }) => {
@@ -47,9 +49,9 @@ export const SceneIntroGrammarTab: React.FC<SceneIntroGrammarTabProps> = ({
     return (
       <View style={styles.card}>
         <Text style={[styles.emptyText, tr]}>
-          {rtl
-            ? 'برای این صحنه نکته گرامری ثبت نشده است.'
-            : 'No grammar note is available for this scene yet.'}
+          {isVocabScene
+            ? (rtl ? 'همایندهای کاربردی این درس به‌زودی اضافه می‌شود.' : 'Collocations for this unit are coming soon.')
+            : (rtl ? 'برای این صحنه نکته گرامری ثبت نشده است.' : 'No grammar note is available for this scene yet.')}
         </Text>
       </View>
     );
@@ -62,7 +64,11 @@ export const SceneIntroGrammarTab: React.FC<SceneIntroGrammarTabProps> = ({
           <BookOpen size={16} color={COLORS.primary} />
         </View>
         <View style={{ flex: 1, gap: 4 }}>
-          <Text style={[styles.title, tr]}>{t('sceneGrammarTitle')}</Text>
+          <Text style={[styles.title, tr]}>
+            {isVocabScene
+              ? (rtl ? 'همایندها و کاربرد واژگان' : 'Collocations & Usage')
+              : t('sceneGrammarTitle')}
+          </Text>
           {!!grammarNote.topic && (
             <View style={[styles.topicPill, { alignSelf: rtl ? 'flex-end' : 'flex-start' }]}>
               <Text style={styles.topicText}>{grammarNote.topic}</Text>

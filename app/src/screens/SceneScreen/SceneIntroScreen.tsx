@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FONT_FAMILY } from '../../theme/typography';
+import { is4000WordsItem } from '../../api/scenes';
 import { AudioPlayer } from '../../components/AudioPlayer';
 import { WordDictionaryModal } from '../../components/WordDictionaryModal';
 import type { DialogueItem, Scenario } from '../../data/scenarios';
@@ -82,9 +83,15 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = (props) => {
     }
   };
 
+  const isVocabScene = is4000WordsItem(scenario);
   const tabs: Array<{ key: IntroTabKey; label: string }> = [
     { key: 'dialogues', label: rtl ? 'پیش‌نمایش مکالمه' : 'Dialogue Preview' },
-    { key: 'grammar', label: rtl ? 'نکته گرامری' : 'Grammar' },
+    {
+      key: 'grammar',
+      label: isVocabScene
+        ? (rtl ? 'همایندها و کاربرد' : 'Collocations')
+        : (rtl ? 'نکته گرامری' : 'Grammar'),
+    },
     { key: 'words', label: rtl ? 'واژگان صحنه' : 'Scene Words' },
   ];
 
@@ -142,7 +149,7 @@ export const SceneIntroScreen: React.FC<SceneIntroScreenProps> = (props) => {
         {activeTab === 'grammar' && (
           <SceneIntroGrammarTab
             grammarNote={grammarNote} audioPlaying={grammarPlaying}
-            onToggleAudio={toggleGrammarAudio} rtl={rtl} t={t}
+            onToggleAudio={toggleGrammarAudio} isVocabScene={isVocabScene} rtl={rtl} t={t}
           />
         )}
         {activeTab === 'words' && (

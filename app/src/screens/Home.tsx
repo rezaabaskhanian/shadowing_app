@@ -23,13 +23,13 @@ import {
   Sprout,
 } from 'lucide-react-native';
 import { type BentoItem } from '../components/BentoGrid';
-import { HomeHeader } from '../components/home/HomeHeader';
-import { HomeHeroBanner } from '../components/home/HomeHeroBanner';
+import { HomeMainFeed } from '../components/home/HomeMainFeed';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
-import { HomeRecommendedShelf, type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
-import { HomeExploreCard } from '../components/home/HomeExploreCard';
-import { HomeRetestNoticeCard } from '../components/home/HomeVerbNoticeCard';
+import { getWeeklySpeakingStats, type WeeklySpeakingStats } from '../data/spokenVolume';
+import { type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
 import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
+import { LEVEL_ROADMAP } from '../data/levelRoadmap';
+import { getSpeakingTier, isB2PlusTier } from './SceneScreen/shadowing/b1ExtendedQa';
 import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
 import { LEVEL_BADGE_STYLE, LEVEL_LABEL_KEY as SCENE_LEVEL_LABEL_KEY } from '../components/SceneListCard';
 import { AppDrawer } from '../components/AppDrawer';
@@ -448,8 +448,12 @@ export const HomeScreen = () => {
   const homePreviewScenes = myUpcomingScenes.slice(0, HOME_PREVIEW_COUNT);
 
   const [isSubscribed, setIsSubscribed] = React.useState(false);
+  const [weeklySpeakingStats, setWeeklySpeakingStats] = React.useState<WeeklySpeakingStats | null>(null);
   useFocusEffect(
     React.useCallback(() => {
+      getWeeklySpeakingStats()
+        .then(setWeeklySpeakingStats)
+        .catch(() => {});
       if (user?.role === 'admin') {
         setIsSubscribed(true);
         return;
@@ -487,15 +491,25 @@ export const HomeScreen = () => {
   );
 
   const recommendedSceneItems: RecommendedSceneItem[] = React.useMemo(() => {
-    return userLevelScenes.map((sc, index) => ({
-      id: sc.id,
-      title: sc.title,
-      level: formatSceneLevel(sc.level),
-      imageUri: sc.imageUri,
-      isLocked: isHomeSceneLocked(sc, index),
-      time: sc.time,
-    }));
-  }, [userLevelScenes, isHomeSceneLocked, formatSceneLevel]);
+    const filtered = userLevelScenes.filter((sc) => sc.id !== featuredScenario?.id);
+    return filtered.slice(0, 3).map((sc, index) => {
+      const catLabel =
+        sc.category && SCENE_CATEGORY_LABEL_KEY[sc.category]
+          ? t(SCENE_CATEGORY_LABEL_KEY[sc.category])
+          : undefined;
+      const faDesc =
+        sc.description && /[\u0600-\u06FF]/.test(sc.description) ? sc.description.trim() : undefined;
+      return {
+        id: sc.id,
+        title: sc.title,
+        level: formatSceneLevel(sc.level),
+        subtitle: faDesc || catLabel,
+        imageUri: sc.imageUri,
+        isLocked: isHomeSceneLocked(sc, index),
+        time: sc.time,
+      };
+    });
+  }, [userLevelScenes, featuredScenario?.id, isHomeSceneLocked, formatSceneLevel, t]);
 
   const toggleLanguage = () => {
     setLanguage(language === 'en' ? 'fa' : 'en');
@@ -867,16 +881,6 @@ export const HomeScreen = () => {
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* 1. Header: بالا دکمه‌ی منو و کپسول‌های زبان و استریک */}
-        <HomeHeader
-          language={language}
-          onToggleLanguage={toggleLanguage}
-          streak={streak}
-          onOpenStreakInfo={() => setStreakInfoVisible(true)}
-          onOpenDrawer={() => setDrawerVisible(true)}
-          rtl={rtl}
-        />
-
         <AppDrawer
           visible={drawerVisible}
           onClose={() => setDrawerVisible(false)}
@@ -914,9 +918,53 @@ export const HomeScreen = () => {
           levelName={levelName}
         />
 
-        {/* 2. Unified Editorial Hero Card */}
-        <HomeHeroBanner
-          onContinue={() => {
+        <HomeMainFeed
+          rtl={rtl}
+          streak={streak}
+          weeklyStats={weeklySpeakingStats}
+          pathLabel={(() => {
+            if (!homePath) return undefined;
+            const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+            const cefr = LEVEL_ROADMAP[homePath.level]?.cefr;
+            const weeks = homePath.weeks_total > 0
+              ? (rtl ? `مسیر ${toFa(homePath.weeks_total)} هفته‌ای` : `${homePath.weeks_total}-week path`)
+              : (homePath.title_fa || (rtl ? 'نقشه یادگیری' : 'Learning path'));
+            return cefr ? `${weeks} · ${cefr}` : weeks;
+          })()}
+          onOpenPath={
+            homePath
+              ? () => navigation.navigate('PathHome', { level: homePath.level })
+              : undefined
+          }
+          onOpenStreakInfo={() => setStreakInfoVisible(true)}
+          onOpenDrawer={() => setDrawerVisible(true)}
+          heroImageUri={featuredScenario?.imageUri}
+          heroTitle={featuredScenario?.title}
+          heroDescription={(() => {
+            const desc = featuredScenario?.description?.trim();
+            if (desc && /[\u0600-\u06FF]/.test(desc)) return desc;
+            const cat = featuredScenario?.category;
+            if (cat && SCENE_CATEGORY_LABEL_KEY[cat]) return t(SCENE_CATEGORY_LABEL_KEY[cat]);
+            return undefined;
+          })()}
+          heroPathBadge={
+            homePath?.started && homePath?.next
+              ? (() => {
+                  const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+                  return rtl
+                    ? `مسیر ${toFa(homePath.weeks_total || 8)} هفته‌ای · جلسه ${toFa(homePath.next.session_no)}`
+                    : `${homePath.weeks_total || 8}-week path · Session ${homePath.next.session_no}`;
+                })()
+              : undefined
+          }
+          heroProgressPercent={featuredScenario?.progress || 0}
+          heroMinutes={todaysMission?.estimated_minutes || 10}
+          heroCtaText={
+            (featuredScenario?.progress || 0) > 0
+              ? (rtl ? 'ادامه تمرین' : 'Continue practice')
+              : (rtl ? 'شروع این صحنه' : 'Start this scene')
+          }
+          onContinueHero={() => {
             if (totalXP === 0 && todaySessions === 0 && featuredScenario) {
               openScene(featuredScenario, false);
             } else if (homePath?.started) {
@@ -927,71 +975,43 @@ export const HomeScreen = () => {
               navigation.navigate('CurriculumMap');
             }
           }}
-          ctaText={
-            totalXP === 0 && todaySessions === 0
-              ? (rtl ? 'شروع اولین تمرین' : 'Start First Practice')
-              : (rtl ? 'شروع سایه‌گویی' : 'Start Shadowing')
-          }
-          heroImageUri={featuredScenario?.imageUri}
-          sceneTitle={featuredScenario?.title}
-          pathBadge={
-            homePath?.started && homePath?.next
-              ? rtl
-                ? `مسیر ۸ هفته‌ای • هفته ${homePath.next.week_position}، جلسه ${homePath.next.session_no}`
-                : `8-Week Path • Week ${homePath.next.week_position}, Session ${homePath.next.session_no}`
-              : undefined
-          }
-          progressPercent={featuredScenario?.progress || 0}
-          remainingMinutes={todaysMission?.estimated_minutes || 10}
-          rtl={rtl}
+          recommendedScenes={recommendedSceneItems}
+          onOpenScene={(sc) => {
+            if (sc.isLocked) navigation.navigate('Paywall');
+            else openScene(sc);
+          }}
+          onViewAllScenes={() => navigation.navigate('CurriculumMap')}
+          onStartCombinedChallenge={(challenge) => {
+            const isAdvanced = isB2PlusTier(getSpeakingTier(featuredScenario?.level || myLevel?.scene_level));
+            navigation.navigate('AIConversation', {
+              scenarioId: challenge.anchorSceneId || featuredScenario?.id,
+              sceneTitle: isAdvanced
+                ? (rtl ? 'چالش نقش‌آفرینی و مذاکره (B2/C1)' : 'B2/C1 Persuasion Roleplay')
+                : (rtl ? 'چالش مکالمه ترکیبی ۳ درس' : '3-Lesson AI Challenge'),
+              jumpInLines: challenge.seedLines,
+              openedAt: Date.now(),
+            });
+          }}
+          onOpenPaywall={() => navigation.navigate('Paywall')}
+          onOpenTokenTopup={() => navigation.navigate('TokenTopup')}
+          showRetestNotice={!isFirstTimeUser && retestDue}
+          onStartRetest={() => {
+            track('retest_card_tap');
+            setPlacementModalVisible(true);
+          }}
+          onDismissRetest={() => {
+            const until = Date.now() + 7 * 86400000;
+            setRetestDismissedUntil(until);
+            import('@react-native-async-storage/async-storage').then(({ default: AsyncStorage }) => {
+              AsyncStorage.setItem('retest_dismissed_until_v1', String(until)).catch(() => {});
+            });
+          }}
+          showExploreLibrary={!isFirstTimeUser}
+          onOpenStories={() => navigation.navigate('StoryList')}
+          onOpenVideos={() => navigation.navigate('VideoClipList')}
+          onOpenSongs={() => navigation.navigate('SongList')}
+          onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
         />
-
-        {/* 5. Recommended Scenarios: ویترین افقی سناریوهای پیشنهادی */}
-        {recommendedSceneItems.length > 0 && (
-          <HomeRecommendedShelf
-            title={rtl ? 'سناریوهای پیشنهادی' : 'Recommended Scenarios'}
-            scenes={recommendedSceneItems}
-            onOpenScene={(sc) => {
-              if (sc.isLocked) {
-                navigation.navigate('Paywall');
-              } else {
-                openScene(sc);
-              }
-            }}
-            onViewAll={() => navigation.navigate('CurriculumMap')}
-            rtl={rtl}
-          />
-        )}
-
-        {/* بنر ظریف پایش پیشرفت (فقط بعد از روز اول و سررسید، با امکان بستن ۷ روزه) */}
-        {!isFirstTimeUser && retestDue && (
-          <HomeRetestNoticeCard
-            onPress={() => {
-              track('retest_card_tap');
-              setPlacementModalVisible(true);
-            }}
-            onDismiss={() => {
-              const until = Date.now() + 7 * 86400000;
-              setRetestDismissedUntil(until);
-              import('@react-native-async-storage/async-storage').then(({ default: AsyncStorage }) => {
-                AsyncStorage.setItem('retest_dismissed_until_v1', String(until)).catch(() => {});
-              });
-            }}
-            rtl={rtl}
-          />
-        )}
-
-        {/* 6. کاوش و کتابخانه جامع انگلیسی (بعد از اولین تمرین) */}
-        {!isFirstTimeUser && (
-          <HomeExploreCard
-            onOpenStories={() => navigation.navigate('StoryList')}
-            onOpenVideos={() => navigation.navigate('VideoClipList')}
-            onOpenSongs={() => navigation.navigate('SongList')}
-            onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
-            onOpenAll={() => setDrawerVisible(true)}
-            rtl={rtl}
-          />
-        )}
       </ScrollView>
 
       <PathStartSheet
@@ -1056,7 +1076,7 @@ export const HomeScreen = () => {
 };
 
 // رنگ‌های طرح جدید خانه: پس‌زمینه‌ی کرم/استخوانی طبیعی و کارت‌های با حاشیه گرم
-const HOME_BG = '#F9F7F4';
+const HOME_BG = '#FAF8F5';
 const HOME_CARD_BORDER = '#F0EBE3';
 const HOME_CARD_SHADOW = {
   shadowColor: '#1A1D26',

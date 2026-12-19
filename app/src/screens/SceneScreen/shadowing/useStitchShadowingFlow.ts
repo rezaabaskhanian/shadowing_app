@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
 import type { EvaluationResult } from '../../../api/shadowing';
 import { useVocab } from '../../../data/VocabContext';
+import { recordSpokenUtterance } from '../../../data/spokenVolume';
 import { ttsStop, ttsStopThenSpeak } from '../sceneTts';
 import { buildMaskedTokens } from './clozeMask';
 import { evaluateClozeAttempt } from './matchSemanticIntent';
@@ -150,6 +151,7 @@ export function useStitchShadowingFlow({
     if (round === 1) return;
     if (round === 2 || round === 3) {
       stats.recordLineEval(activeIndex, evaluation);
+      recordSpokenUtterance((evaluation.transcript || '').trim() || fullText).catch(() => {});
       const passed = evaluateClozeAttempt(fullText, evaluation);
       setClozeFeedback(passed ? 'pass' : 'fail');
       if (passed) {
@@ -161,6 +163,7 @@ export function useStitchShadowingFlow({
 
     const reqId = qaReqIdRef.current + 1; qaReqIdRef.current = reqId;
     setVerifyingQa(true);
+    recordSpokenUtterance((evaluation.transcript || '').trim() || currentQuestion?.fallbackSentence || '').catch(() => {});
     qa.verifyAnswer(qaIndex, evaluation).then((res) => {
       if (qaReqIdRef.current !== reqId) return;
       setVerifyingQa(false); setQaPassed(res.passed); setQaFeedbackFa(res.feedbackFa || null);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { evaluateRecording } from '../../../api/shadowing';
 import { recordSpokenSrsResult, type SpokenSrsItem } from '../../../data/spokenSrs';
+import { recordSpokenUtterance } from '../../../data/spokenVolume';
 import { ensureMicPermission } from '../../../services/micPermission';
 import { ttsStop, ttsStopThenSpeak } from '../sceneTts';
 import { evaluateClozeAttempt, evaluateQaAttempt } from './matchSemanticIntent';
@@ -73,7 +74,7 @@ export function useSpokenReview(visible: boolean, initialItems: SpokenSrsItem[])
       }
       if (status === 'error') {
         setRecording(false);
-        setErrorFa('خطا در ضبط صدا — دوباره تلاش کن');
+        setErrorFa('خطا در ضبط صدا؛ دوباره تلاش کن');
         return;
       }
       if (status !== 'stopped' || !filePath || !currentItem) return;
@@ -89,6 +90,7 @@ export function useSpokenReview(visible: boolean, initialItems: SpokenSrsItem[])
         duration,
       })
         .then(async (res) => {
+          recordSpokenUtterance((res.transcript || '').trim() || currentItem.sentence).catch(() => {});
           const ok =
             evaluateClozeAttempt(currentItem.sentence, res) ||
             evaluateQaAttempt(currentItem.sentence, res) !== 'wrong';
@@ -97,7 +99,7 @@ export function useSpokenReview(visible: boolean, initialItems: SpokenSrsItem[])
           setNextDays(updated.nextIntervalDays);
         })
         .catch(() => {
-          setErrorFa('خطا در بررسی صدا — دوباره ضبط کن');
+          setErrorFa('خطا در بررسی صدا؛ دوباره ضبط کن');
         })
         .finally(() => {
           setChecking(false);
