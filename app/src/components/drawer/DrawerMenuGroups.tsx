@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import {
   BookMarked, BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
-  Clapperboard, Compass, HelpCircle, Layers, LayoutGrid, Mail, Map as MapIcon,
-  Mic, Music, Sparkles, Sprout, Target, Video,
+  Clapperboard, Compass, HelpCircle, Layers, LayoutGrid, Mail,
+  Mic, Music, Video,
+  // موقتاً غیرفعال برای خلوت کردن منو (هم‌پوشان با مسیر اصلی):
+  // Map as MapIcon, Sparkles, Sprout, Target,
 } from 'lucide-react-native';
 
 import type { ContentAvailability } from '../../data/contentAvailability';
@@ -111,18 +113,17 @@ export const DrawerMenuGroups: React.FC<DrawerMenuGroupsProps> = ({
 
         {libraryExpanded && (
           <>
-            <DrawerRow label={rtl ? 'نقشه مسیر صحنه‌ها' : 'Scene Roadmap'} icon={<MapIcon color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('CurriculumMap')} />
-            <DrawerRow label={t('storyTitle')} icon={<BookOpen color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('StoryList')} />
+            <DrawerRow label={t('storyTitle')} icon={<BookOpen color="#57534E" size={17} />} rtl={rtl} onPress={() => onNavigate('StoryList')} />
             <DrawerRow label={t('songTitle')} icon={<Music color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('SongList')} />
             {available.videoClips && (
               <DrawerRow label={t('videoClipsTitle')} icon={<Clapperboard color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('VideoClipList')} />
             )}
-            {available.course && (
-              <DrawerRow label={t('courseTitle')} icon={<Sprout color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('CourseHome')} />
-            )}
-            <DrawerRow label={t('habitRealSituations')} icon={<Target color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('LanguageHabit')} />
-            <DrawerRow label={t('goalMapDrawer')} icon={<Compass color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('GoalMap', { openedAt: Date.now() })} />
-            <DrawerRow label={t('languageLabDrawer')} icon={<Sparkles color="#0E7C5B" size={17} />} iconBg="#E9F7F1" rtl={rtl} showDivider onPress={() => onNavigate('LanguageLab')} />
+            {/* موقتاً غیرفعال برای کاهش شلوغی؛ در صورت نیاز بعداً برگردانده می‌شود */}
+            {/* <DrawerRow label={rtl ? 'نقشه مسیر صحنه‌ها' : 'Scene Roadmap'} icon={<MapIcon color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('CurriculumMap')} /> */}
+            {/* {available.course && <DrawerRow label={t('courseTitle')} icon={<Sprout color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('CourseHome')} />} */}
+            {/* <DrawerRow label={t('habitRealSituations')} icon={<Target color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('LanguageHabit')} /> */}
+            {/* <DrawerRow label={t('goalMapDrawer')} icon={<Compass color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('GoalMap', { openedAt: Date.now() })} /> */}
+            {/* <DrawerRow label={t('languageLabDrawer')} icon={<Sparkles color="#0E7C5B" size={17} />} iconBg="#E9F7F1" rtl={rtl} showDivider onPress={() => onNavigate('LanguageLab')} /> */}
           </>
         )}
       </View>
