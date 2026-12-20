@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { BookOpen, Clapperboard, Languages, Music } from 'lucide-react-native';
+import { Clapperboard, Languages, Music } from 'lucide-react-native';
+// موقتاً غیرفعال برای تمرکز بیشتر روی مکالمه و شادویینگ:
+// import { BookOpen } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
 
 interface HomeExploreCardProps {
@@ -13,7 +15,6 @@ interface HomeExploreCardProps {
 }
 
 export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
-  onOpenStories,
   onOpenVideos,
   onOpenSongs,
   onOpenFourThousandWords,
@@ -46,6 +47,7 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
               </View>
             </TouchableOpacity>
           )}
+          {/* موقتاً غیرفعال (داستان‌ها): تمرکز اپ روی مکالمه و شادویینگ
           <TouchableOpacity style={[styles.card, rr]} onPress={onOpenStories} activeOpacity={0.84}>
             <View style={[styles.iconBox, styles.iconSoft]}>
               <BookOpen size={17} color="#181615" strokeWidth={2.1} />
@@ -55,6 +57,7 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
               <Text style={styles.cardSub}>{rtl ? 'خواندن سطح‌بندی‌شده' : 'Graded reading'}</Text>
             </View>
           </TouchableOpacity>
+          */}
         </View>
 
         <View style={[styles.gridRow, rr]}>

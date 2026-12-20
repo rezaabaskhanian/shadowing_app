@@ -27,7 +27,9 @@ import { HomeMainFeed } from '../components/home/HomeMainFeed';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { getWeeklySpeakingStats, type WeeklySpeakingStats } from '../data/spokenVolume';
 import { type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
-import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
+// مربی هوشمند موقتاً غیرفعال شد (جلوگیری از پاپ‌آپ اضافه در صفحه Home)
+// import { PersonalCoachModal } from '../components/home/PersonalCoachModal';
+import { WelcomeLevelModal } from '../components/home/WelcomeLevelModal';
 import { LEVEL_ROADMAP } from '../data/levelRoadmap';
 import { getSpeakingTier, isB2PlusTier } from './SceneScreen/shadowing/b1ExtendedQa';
 import { getCoachBrief, type CoachAction, type CoachAdvice } from '../api/coach';
@@ -128,9 +130,10 @@ export const HomeScreen = () => {
   const [levelName, setLevelName] = React.useState('');
   const [xpInfoVisible, setXpInfoVisible] = React.useState(false);
   const [coachAdvice, setCoachAdvice] = React.useState<CoachAdvice | null>(null);
-  const [coachModalVisible, setCoachModalVisible] = React.useState(false);
-  const [coachFirstVisit, setCoachFirstVisit] = React.useState(false);
+  // const [coachModalVisible, setCoachModalVisible] = React.useState(false);
+  // const [coachFirstVisit, setCoachFirstVisit] = React.useState(false);
 
+  /*
   React.useEffect(() => {
     let active = true;
     import('@react-native-async-storage/async-storage').then(({ default: AsyncStorage }) => {
@@ -150,6 +153,7 @@ export const HomeScreen = () => {
       active = false;
     };
   }, []);
+  */
 
   // بخش‌های محتوایی خانه: شکستِ واکشی یا خالی‌بودنِ هر کدام فقط همان بخش را
   // پنهان می‌کند (ورودی‌شان در دراور همیشه هست).
@@ -884,7 +888,10 @@ export const HomeScreen = () => {
         <AppDrawer
           visible={drawerVisible}
           onClose={() => setDrawerVisible(false)}
-          onOpenPlacementTest={placementItems || placementV2 ? () => setPlacementModalVisible(true) : undefined}
+          onOpenPlacementTest={() => {
+            if (!placementItems && !placementV2) refreshPlacementState();
+            setPlacementModalVisible(true);
+          }}
           speakingLevel={speakingProfile?.level}
           myLevel={myLevel}
           onLevelChange={(level) => {
@@ -1044,6 +1051,29 @@ export const HomeScreen = () => {
         )}
       </Modal>
 
+      <WelcomeLevelModal
+        userId={user?.id}
+        myLevel={myLevel}
+        hasPlacementTest={Boolean(placementItems || placementV2)}
+        rtl={rtl}
+        onStartPlacementTest={() => setPlacementModalVisible(true)}
+        onLevelSelected={(level) => {
+          setMyLevelState(level);
+          setTodaysMission(null);
+          reloadScenes();
+          getTodaysMission()
+            .then((m) => setTodaysMission(m))
+            .catch(() => setTodaysMission(null));
+          getPaths()
+            .then((list) => setPaths(list))
+            .catch(() => {});
+          getGoalPlan()
+            .then((plan) => setGoalPlan(plan))
+            .catch(() => {});
+        }}
+      />
+
+      {/* مربی هوشمند موقتاً کامنت شد تا در صورت نیاز بعداً برگردانده شود
       <PersonalCoachModal
         visible={coachModalVisible}
         onClose={() => {
@@ -1071,6 +1101,7 @@ export const HomeScreen = () => {
         }}
         rtl={rtl}
       />
+      */}
     </View>
   );
 };

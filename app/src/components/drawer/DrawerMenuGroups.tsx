@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import {
-  BookMarked, BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
+  BookMarked, ChevronDown, ChevronLeft, ChevronRight, ChevronUp,
   Clapperboard, Compass, HelpCircle, Layers, LayoutGrid, Mail,
   Mic, Music, Video,
-  // موقتاً غیرفعال برای خلوت کردن منو (هم‌پوشان با مسیر اصلی):
-  // Map as MapIcon, Sparkles, Sprout, Target,
+  // موقتاً غیرفعال برای خلوت کردن منو (هم‌پوشان با مسیر اصلی یا غیرمکالمه‌ای):
+  // BookOpen, Map as MapIcon, Sparkles, Sprout, Target,
 } from 'lucide-react-native';
 
 import type { ContentAvailability } from '../../data/contentAvailability';
@@ -113,8 +113,9 @@ export const DrawerMenuGroups: React.FC<DrawerMenuGroupsProps> = ({
 
         {libraryExpanded && (
           <>
-            <DrawerRow label={t('storyTitle')} icon={<BookOpen color="#57534E" size={17} />} rtl={rtl} onPress={() => onNavigate('StoryList')} />
-            <DrawerRow label={t('songTitle')} icon={<Music color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('SongList')} />
+            {/* موقتاً غیرفعال (داستان‌ها): تمرکز اپ روی مکالمه و شادویینگ */}
+            {/* <DrawerRow label={t('storyTitle')} icon={<BookOpen color="#57534E" size={17} />} rtl={rtl} onPress={() => onNavigate('StoryList')} /> */}
+            <DrawerRow label={t('songTitle')} icon={<Music color="#57534E" size={17} />} rtl={rtl} onPress={() => onNavigate('SongList')} />
             {available.videoClips && (
               <DrawerRow label={t('videoClipsTitle')} icon={<Clapperboard color="#57534E" size={17} />} rtl={rtl} showDivider onPress={() => onNavigate('VideoClipList')} />
             )}

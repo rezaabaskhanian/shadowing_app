@@ -35,12 +35,11 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
   const {
     isAuthenticated,
     isRestoring,
-    loggedOutExplicitly,
-    ensureGuestSession,
     authModalVisible,
     closeAuthModal,
   } = useAuth();
-  const [guestAttempted, setGuestAttempted] = useState(false);
+  // ورود خودکار مهمان غیرفعال شد تا کاربر مستقیم به صفحه لاگین/ثبت‌نام بیاید.
+  // const [guestAttempted, setGuestAttempted] = useState(false);
 
   // والک‌ثروِ اولین بازکردنِ اپ — مستقل از لاگین است (قبل از اینکه بدانیم
   // کاربر هست یا نیست نمایش داده می‌شود)، فقط یک‌بار در طول عمر نصب.
@@ -89,6 +88,8 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
     });
   }, [isAuthenticated]);
 
+  /*
+  // ورود خودکار مهمان غیرفعال شد تا کاربر قبل از ورود به اپ صفحه لاگین را ببیند.
   useEffect(() => {
     if (
       !showSplash &&
@@ -102,6 +103,7 @@ function AppContent({ showSplash }: { showSplash: boolean }) {
       ensureGuestSession();
     }
   }, [showSplash, isRestoring, onboardingStatus, isAuthenticated, loggedOutExplicitly, guestAttempted, ensureGuestSession]);
+  */
 
   if (showSplash || isRestoring || onboardingStatus === 'checking') {
     return (

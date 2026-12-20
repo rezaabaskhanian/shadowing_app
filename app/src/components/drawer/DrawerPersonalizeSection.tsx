@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Check, ChevronDown, ChevronUp, Compass, GraduationCap } from 'lucide-react-native';
+import { Check, ChevronDown, ChevronUp, GraduationCap } from 'lucide-react-native';
+// موقتاً غیرفعال (هدف یادگیری):
+// import { Compass } from 'lucide-react-native';
 
 import type { MyLevel, SceneLevel } from '../../api/assessment';
 import type { LearningGoal } from '../../api/notifications';
@@ -37,14 +39,17 @@ export const DrawerPersonalizeSection: React.FC<DrawerPersonalizeSectionProps> =
   myLevel,
   savingLevel,
   onChangeLevel,
-  learningGoal,
-  onChangeGoal,
+  // learningGoal,
+  // onChangeGoal,
   t,
 }) => {
   const [levelOpen, setLevelOpen] = useState(false);
-  const [goalOpen, setGoalOpen] = useState(false);
+  // const [goalOpen, setGoalOpen] = useState(false);
   const ta = rtl ? styles.textRight : styles.textLeft;
 
+  if (!myLevel) return null;
+
+  /* موقتاً غیرفعال (هدف یادگیری): بعد از تعیین سطح اثر مستقیمی روی مسیر ندارد
   const goalOptions: { id: LearningGoal; label: string }[] = [
     { id: '', label: t('learningGoalNone') },
     { id: 'Migration', label: t('learningGoalMigration') },
@@ -53,9 +58,9 @@ export const DrawerPersonalizeSection: React.FC<DrawerPersonalizeSectionProps> =
     { id: 'Daily Life', label: t('learningGoalDailyLife') },
     { id: 'Study', label: t('learningGoalStudy') },
   ];
-
   const goalLabel = goalOptions.find((g) => g.id === learningGoal)?.label || t('learningGoalNone');
-  const levelLabel = myLevel?.scene_level
+  */
+  const levelLabel = myLevel.scene_level
     ? t(SCENE_LEVELS.find((l) => l.id === myLevel.scene_level)?.labelKey || 'levelBeginner')
     : t('myLevelAll');
 
@@ -108,10 +113,13 @@ export const DrawerPersonalizeSection: React.FC<DrawerPersonalizeSectionProps> =
                 )}
               </View>
             )}
+            {/* موقتاً غیرفعال (هدف یادگیری):
             <View style={styles.divider} />
+            */}
           </>
         )}
 
+        {/* موقتاً غیرفعال (هدف یادگیری) برای هم‌سویی با Speak و کاهش شلوغی دراور
         <TouchableOpacity
           style={[styles.row, rtl && styles.rowReverse]}
           activeOpacity={0.75}
@@ -149,6 +157,7 @@ export const DrawerPersonalizeSection: React.FC<DrawerPersonalizeSectionProps> =
             </View>
           </View>
         )}
+        */}
       </View>
     </>
   );
