@@ -35,6 +35,8 @@
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string/>
+	<key>NSCameraUsageDescription</key>
+	<string>برای ضبط ویدیوی تمرین هفتگی (آلبوم رشد من) به دسترسی دوربین نیاز داریم.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>برای ضبط صدای شما در تمرین‌های تکرار (Shadowing) به دسترسی میکروفون نیاز داریم.</string>
 	<key>RCTNewArchEnabled</key>

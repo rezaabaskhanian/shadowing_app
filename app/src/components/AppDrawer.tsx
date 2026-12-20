@@ -33,6 +33,7 @@ import {
   Sprout,
   Target,
   User as UserIcon,
+  Video as VideoIcon,
   Music,
   PlusCircle,
   Map as MapIcon,
@@ -355,6 +356,22 @@ export const AppDrawer = ({
                 </View>
                 <Text style={[styles.rowText, styles.flex1, ta]}>
                   {rtl ? 'جعبه لایتنر' : 'Leitner Box'}
+                </Text>
+                {rtl ? <ChevronLeft color="#A39D96" size={15} /> : <ChevronRight color="#A39D96" size={15} />}
+              </TouchableOpacity>
+
+              <View style={styles.rowDivider} />
+
+              <TouchableOpacity
+                style={[styles.row, rtl && styles.rowReverse]}
+                activeOpacity={0.7}
+                onPress={() => go('VideoDiaryAlbum', { openedAt: Date.now() })}
+              >
+                <View style={[styles.rowIconWrap, { backgroundColor: '#FFF0EB' }]}>
+                  <VideoIcon color="#FF4D15" size={18} />
+                </View>
+                <Text style={[styles.rowText, styles.flex1, ta]}>
+                  {rtl ? 'آلبوم رشد من (ویدیو)' : 'My Growth Album (Video)'}
                 </Text>
                 {rtl ? <ChevronLeft color="#A39D96" size={15} /> : <ChevronRight color="#A39D96" size={15} />}
               </TouchableOpacity>

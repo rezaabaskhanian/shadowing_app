@@ -29,14 +29,16 @@
     "react-native-gesture-handler": "^3.0.2",
     "react-native-image-picker": "^8.2.1",
     "react-native-live-audio-stream": "^1.1.1",
-    "react-native-nitro-modules": "^0.36.5",
-    "react-native-nitro-sound": "^0.2.19",
+    "react-native-nitro-image": "^0.15.2",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-nitro-sound": "^0.2.25",
     "react-native-reanimated": "^4.4.1",
     "react-native-safe-area-context": "^5.8.0",
     "react-native-screens": "^4.25.2",
     "react-native-svg": "^15.15.5",
     "react-native-track-player": "5.0.0-alpha0",
     "react-native-video": "^6.19.3",
+    "react-native-vision-camera": "^5.2.5",
     "react-native-worklets": "^0.9.2"
   },
   "devDependencies": {

@@ -1,10 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Check, Headphones, Layers, Lock, Mic } from 'lucide-react-native';
+import { useNavigation } from '@react-navigation/native';
+import { Check, Headphones, Layers, Lock, Mic, Video } from 'lucide-react-native';
 
 import type { PathItem, PathWeek } from '../../api/path';
 import { FONT_FAMILY } from '../../theme/typography';
-import { formatNum, getWeekBonusItems } from './pathHelpers';
+import { cleanWeekTitle, formatNum, getWeekBonusItems } from './pathHelpers';
 
 interface PathWeekExtrasBarProps {
   week: PathWeek;
@@ -25,9 +26,23 @@ export const PathWeekExtrasBar: React.FC<PathWeekExtrasBarProps> = ({
   onOpenLeitner,
   onOpenPaywall,
 }) => {
+  const navigation = useNavigation<any>();
   const { podcast, speaking } = getWeekBonusItems(week);
   const hasBonus = Boolean(podcast || speaking);
   const locked = !isSubscribed && !week.is_free;
+
+  const sceneIds = week.sessions.flatMap((s) =>
+    s.items.filter((i) => i.kind === 'scene' && i.ref_id).map((i) => i.ref_id as string)
+  );
+  const openWeeklyVideo = () => {
+    navigation.navigate('VideoDiaryRecord', {
+      weekNumber: week.position,
+      weekTitle: cleanWeekTitle(week.title_fa),
+      level: week.cefr || 'A2',
+      sceneIds,
+      openedAt: Date.now(),
+    });
+  };
 
   const leitnerTitle = rtl
     ? `مرور لایتنر هفته ${numPos} (اختیاری)`
@@ -92,6 +107,20 @@ export const PathWeekExtrasBar: React.FC<PathWeekExtrasBarProps> = ({
           </Text>
         </View>
         <Text style={styles.leitnerTime}>{leitnerTime}</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.leitnerBar, styles.leitnerBarTight, rtl && styles.rowReverse]}
+        onPress={openWeeklyVideo}
+        activeOpacity={0.82}
+      >
+        <View style={[styles.leitnerGroup, rtl && styles.rowReverse]}>
+          <Video size={16} color="#C2410C" />
+          <Text style={styles.leitnerText} numberOfLines={1}>
+            {rtl ? `ویدیوی پایان هفته ${numPos} (اختیاری)` : `Week ${week.position} video (optional)`}
+          </Text>
+        </View>
+        <Text style={styles.leitnerTime}>{rtl ? `${formatNum(45, true)} ثانیه` : '45s'}</Text>
       </TouchableOpacity>
     </>
   );

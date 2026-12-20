@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- ضبط صدای کاربر در مرحله‌ی Record (react-native-nitro-sound) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- ضبط ویدیوی تمرین هفتگی در بخش آلبوم رشد من (react-native-vision-camera) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <!-- بدون این، اندروید ۱۳+ درخواست مجوز نوتیفیکیشن (Firebase messaging
          requestPermission) رو بی‌صدا رد می‌کنه و توکن FCM هیچ‌وقت ثبت نمی‌شه. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

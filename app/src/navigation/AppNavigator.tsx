@@ -51,6 +51,8 @@ import { TopicListScreen } from '../screens/TopicSpeaking/TopicListScreen';
 import { TopicSpeakingScreen } from '../screens/TopicSpeaking/TopicSpeakingScreen';
 import { VideoClipListScreen } from '../screens/VideoClips/VideoClipListScreen';
 import { VideoClipScreen } from '../screens/VideoClips/VideoClipScreen';
+import { VideoDiaryAlbumScreen } from '../screens/VideoDiary/VideoDiaryAlbumScreen';
+import { VideoDiaryRecordScreen } from '../screens/VideoDiary/VideoDiaryRecordScreen';
 import { WritingListScreen } from '../screens/Writing/WritingListScreen';
 import { WritingScreen } from '../screens/Writing/WritingScreen';
 import { CourseHomeScreen } from '../screens/Course/CourseHomeScreen';
@@ -100,6 +102,8 @@ const FreshTopicSpeaking = freshPerOpen(TopicSpeakingScreen);
 // «دوباره تمرین کن» در نقش‌آفرینی همین صفحه را با openedAt تازه باز می‌کند.
 const FreshAIConversation = freshPerOpen(AIConversationScreen);
 const FreshVideoClip = freshPerOpen(VideoClipScreen);
+const FreshVideoDiaryAlbum = freshPerOpen(VideoDiaryAlbumScreen);
+const FreshVideoDiaryRecord = freshPerOpen(VideoDiaryRecordScreen);
 const FreshWriting = freshPerOpen(WritingScreen);
 const FreshCourseLesson = freshPerOpen(CourseLessonScreen);
 const FreshPathWeakLines = freshPerOpen(PathWeakLinesScreen);
@@ -150,6 +154,8 @@ const HIDDEN_TAB_BAR_ROUTES = [
   'TopicSpeaking',
   'VideoClipList',
   'VideoClip',
+  'VideoDiaryAlbum',
+  'VideoDiaryRecord',
   'WritingList',
   'Writing',
   'CourseHome',
@@ -416,6 +422,8 @@ export const AppNavigator = () => {
       <Tab.Screen name="TopicSpeaking" component={FreshTopicSpeaking} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="VideoClipList" component={VideoClipListScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="VideoClip" component={FreshVideoClip} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="VideoDiaryAlbum" component={FreshVideoDiaryAlbum} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="VideoDiaryRecord" component={FreshVideoDiaryRecord} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="WritingList" component={WritingListScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="Writing" component={FreshWriting} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="CourseHome" component={CourseHomeScreen} options={{ tabBarButton: () => null }} />
