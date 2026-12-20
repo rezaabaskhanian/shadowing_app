@@ -19,22 +19,21 @@ func ScoreToLevel(avgOverallScore float64) Level {
 	}
 }
 
-// SceneDifficulty سطح گفتاری را به سطح دشواری صحنه‌ها نگاشت می‌کند، یک به یک
-// با مسیرهای آموزشی: A1=starter، A2=beginner، B1=intermediate، B2=advanced،
-// C1=proficient. نبودِ سطح یا سطح ناشناخته مبتدی (beginner) حساب می‌شود، مثل
-// پیش‌فرض GetLevel. ماموریت امروز و فیلتر نمایش صحنه‌ها هر دو از همین استفاده
-// می‌کنند تا تعریف «سطح کاربر» در کل اپ یکی باشد.
+// SceneDifficulty سطح گفتاری کاربر را به مسیر پیشرفت به سطح بعدی نگاشت می‌کند:
+// A1=beginner (A1→A2)، A2=intermediate (تا B1)، B1=advanced (تا B2)،
+// B2/C1=proficient (تا C1). نبودِ سطح یا سطح ناشناخته مبتدی (beginner) حساب
+// می‌شود، مثل پیش‌فرض GetLevel.
 func SceneDifficulty(level Level) string {
 	switch level {
 	case LevelA1:
-		return "starter"
-	case LevelB1:
+		return "beginner"
+	case LevelA2:
 		return "intermediate"
-	case LevelB2:
+	case LevelB1:
 		return "advanced"
-	case LevelC1:
+	case LevelB2, LevelC1:
 		return "proficient"
-	default: // A2 یا نامشخص
+	default: // نامشخص
 		return "beginner"
 	}
 }

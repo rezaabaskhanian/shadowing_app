@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { Languages, X } from 'lucide-react-native';
 
 import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
@@ -38,14 +38,14 @@ export interface StitchShadowingViewProps {
 export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) => {
   const {
     insetsTop, insetsBottom, rtl, sceneId, sceneTitle, allDialogueItems,
-    currentDialogue, selectedLines,
-    activeIndex, totalLines, grammarNote, playing, masterPositionSeconds,
-    playbackRate, hasRecording, recording, evalState, evaluation,
-    onToggleSpeed, onPlayMyRecording, onStartRecord, onStopRecord,
+    currentDialogue, selectedLines, activeIndex, totalLines, grammarNote,
+    playing, masterPositionSeconds, playbackRate, hasRecording, recording,
+    evalState, onToggleSpeed, onPlayMyRecording, onStartRecord, onStopRecord,
     nextSceneTitle, onNextLesson, onBackHome,
     onStartCombinedChallenge, onOpenPaywall, onOpenTokenTopup, onClose,
   } = props;
   const f = useStitchShadowingFlow(props);
+  const ev = f.effectiveEval;
 
   const safeTotal = Math.max(1, totalLines);
   const totalStageCount = f.isB2Plus ? 3 : 4;
@@ -67,34 +67,22 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
   const showDock = f.pendingIntroRound === null && !f.showSummary;
 
   return (
-    <View style={stitchStyles.screen}>
+    <KeyboardAvoidingView style={stitchStyles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={[stitchStyles.topBar, { paddingTop: insetsTop + 10 }]}>
         <TouchableOpacity style={stitchStyles.circleIconBtn} onPress={onClose} activeOpacity={0.8}>
           <X size={20} color="#181615" />
         </TouchableOpacity>
-
         <View style={stitchStyles.topProgressCol}>
           <View style={stitchStyles.topProgressTrack}>
-            <View
-              style={[
-                stitchStyles.topProgressFill,
-                { width: `${Math.max(6, Math.min(100, progressPct))}%` },
-              ]}
-            />
+            <View style={[stitchStyles.topProgressFill, { width: `${Math.max(6, Math.min(100, progressPct))}%` }]} />
           </View>
           {f.pendingIntroRound === null && (
-            <Text style={stitchStyles.topProgressLabel} numberOfLines={1}>
-              {progressLabel}
-            </Text>
+            <Text style={stitchStyles.topProgressLabel} numberOfLines={1}>{progressLabel}</Text>
           )}
         </View>
-
         {showDock ? (
           <TouchableOpacity
-            style={[
-              stitchStyles.circleIconBtn,
-              f.showMeaning && stitchStyles.circleIconBtnActive,
-            ]}
+            style={[stitchStyles.circleIconBtn, f.showMeaning && stitchStyles.circleIconBtnActive]}
             onPress={() => f.setShowMeaning((v) => !v)}
             activeOpacity={0.85}
           >
@@ -123,46 +111,28 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
           />
         ) : f.round === 1 ? (
           <StitchKaraokeCard
-            rtl={rtl}
-            fullText={f.fullText}
-            wordTimings={currentDialogue.wordTimings}
-            currentTimeSeconds={masterPositionSeconds}
-            playing={playing}
-            playbackRate={playbackRate}
-            translation={currentDialogue.translation}
-            showMeaning={f.showMeaning}
-            onToggleSpeed={onToggleSpeed}
-            onReplay={f.handleReplayButton}
-            onNext={f.advanceLine}
+            rtl={rtl} fullText={f.fullText} wordTimings={currentDialogue.wordTimings}
+            currentTimeSeconds={masterPositionSeconds} playing={playing}
+            playbackRate={playbackRate} translation={currentDialogue.translation}
+            showMeaning={f.showMeaning} onToggleSpeed={onToggleSpeed}
+            onReplay={f.handleReplayButton} onNext={f.advanceLine}
           />
         ) : f.round === 2 || f.round === 3 ? (
           <StitchClozeCard
-            rtl={rtl}
-            tokens={f.tokens}
-            fullText={f.fullText}
-            translation={currentDialogue.translation}
-            showMeaning={f.showMeaning}
-            recording={recording}
-            evalState={evalState}
-            evalError={props.evalError}
-            resultFeedback={f.clozeFeedback}
-            words={evaluation?.words}
-            isEstimated={evaluation?.is_estimated}
-            pronunciationScore={evaluation?.pronunciation_score}
-            fluencyScore={evaluation?.fluency_score}
-            playbackRate={playbackRate}
-            hasRecording={hasRecording}
-            onInspectWord={f.pauseAutoAdvance}
-            onToggleSpeed={onToggleSpeed}
-            onPlayMyRecording={onPlayMyRecording}
-            onListenAgain={f.handleReplayButton}
-            onRetry={f.retryClozeLine}
-            onNext={f.advanceLine}
+            rtl={rtl} tokens={f.tokens} fullText={f.fullText}
+            translation={currentDialogue.translation} showMeaning={f.showMeaning}
+            recording={recording} evalState={evalState} evalError={props.evalError}
+            resultFeedback={f.clozeFeedback} words={ev?.words} isEstimated={ev?.is_estimated}
+            pronunciationScore={ev?.pronunciation_score} fluencyScore={ev?.fluency_score}
+            playbackRate={playbackRate} hasRecording={hasRecording}
+            onInspectWord={f.pauseAutoAdvance} onToggleSpeed={onToggleSpeed}
+            onPlayMyRecording={onPlayMyRecording} onListenAgain={f.handleReplayButton}
+            onRetry={f.retryClozeLine} onNext={f.advanceLine}
           />
         ) : (
           <StitchQaCard
             rtl={rtl} question={f.currentQuestion} showHint={f.showMeaning}
-            tier={f.tier} transcript={evaluation?.transcript}
+            tier={f.tier} transcript={ev?.transcript}
             checking={evalState === 'scoring' || f.verifyingQa}
             qaPassed={f.qaPassed} feedbackFa={f.qaFeedbackFa} nativeUpgrade={f.qaNativeUpgrade}
             playbackRate={playbackRate} onToggleSpeed={onToggleSpeed}
@@ -174,20 +144,22 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
 
       {showDock ? (
         <StitchBottomDock
-          insetsBottom={insetsBottom}
-          isKaraoke={f.round === 1}
-          playing={playing}
-          recording={recording}
+          insetsBottom={insetsBottom} isKaraoke={f.round === 1}
+          playing={playing} recording={recording} rtl={rtl}
+          isQa={f.round === 4} chatMode={f.chatMode}
+          checking={evalState === 'scoring' || f.verifyingQa}
           onReplay={f.handleReplayButton}
           onToggleRecord={() => {
             if (recording) { f.markRecordStop(); onStopRecord(); }
             else { f.markRecordStart(); onStartRecord(); }
           }}
           onNext={f.round === 4 ? f.advanceQaQuestion : f.advanceLine}
+          onToggleChatMode={f.toggleChatMode}
+          onSubmitText={f.submitTypedAnswer}
         />
       ) : (
         <View style={{ height: Math.max(insetsBottom, 20) }} />
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 };

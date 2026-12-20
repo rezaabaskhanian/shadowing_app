@@ -183,7 +183,7 @@ export function getWeekBonusItems(week: PathWeek): {
   podcast: PathItem | null;
   speaking: PathItem | null;
 } {
-  if (week.cefr !== 'B1' && week.cefr !== 'B2') {
+  if (week.cefr !== 'B1' && week.cefr !== 'B2' && week.cefr !== 'C1') {
     return { podcast: null, speaking: null };
   }
   let podcast: PathItem | null = null;

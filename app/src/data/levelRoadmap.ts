@@ -14,7 +14,7 @@ export interface LevelRoadmapInfo {
 export const LEVEL_ROADMAP: Record<string, LevelRoadmapInfo> = {
   starter: {
     id: 'starter',
-    cefr: 'Pre-A1',
+    cefr: 'Pre-A1 → A1',
     titleFa: 'شروع از صفر',
     titleEn: 'Starter',
     startFa: 'آشنایی با جملات کوتاه روزمره و تلفظ پایه',
@@ -26,7 +26,7 @@ export const LEVEL_ROADMAP: Record<string, LevelRoadmapInfo> = {
   },
   beginner: {
     id: 'beginner',
-    cefr: 'A1–A2',
+    cefr: 'A1 → A2',
     titleFa: 'مبتدی',
     titleEn: 'Beginner',
     startFa: 'عبارات کاربردی موقعیت‌های واقعی روزمره',
@@ -38,7 +38,7 @@ export const LEVEL_ROADMAP: Record<string, LevelRoadmapInfo> = {
   },
   intermediate: {
     id: 'intermediate',
-    cefr: 'B1–B2',
+    cefr: 'A2 → B1',
     titleFa: 'متوسط',
     titleEn: 'Intermediate',
     startFa: 'جملات طولانی‌تر، ریتم طبیعی و اتصال کلمات',
@@ -50,7 +50,7 @@ export const LEVEL_ROADMAP: Record<string, LevelRoadmapInfo> = {
   },
   advanced: {
     id: 'advanced',
-    cefr: 'C1',
+    cefr: 'B1 → B2',
     titleFa: 'پیشرفته',
     titleEn: 'Advanced',
     startFa: 'اصطلاحات نیتیو، لحن حرفه‌ای و سرعت واقعی',
@@ -62,7 +62,7 @@ export const LEVEL_ROADMAP: Record<string, LevelRoadmapInfo> = {
   },
   proficient: {
     id: 'proficient',
-    cefr: 'C2',
+    cefr: 'B2 → C1',
     titleFa: 'مسلط',
     titleEn: 'Proficient',
     startFa: 'گفتار سریع نیتیو و ساختارهای پیچیده',

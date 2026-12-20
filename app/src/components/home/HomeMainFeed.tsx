@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import type { CombinedChallengeState, SpokenSrsItem } from '../../data/spokenSrs';
+import React from 'react';
+import { View } from 'react-native';
+import type { CombinedChallengeState } from '../../data/spokenSrs';
 import type { WeeklySpeakingStats } from '../../data/spokenVolume';
-import { SpokenRetentionBanner } from '../../screens/SceneScreen/intro/SpokenRetentionBanner';
 import { SpokenReviewModal } from '../../screens/SceneScreen/shadowing/SpokenReviewModal';
 import { HomeExploreCard } from './HomeExploreCard';
 import { HomeHeader } from './HomeHeader';
@@ -10,6 +9,7 @@ import { HomeHeroBanner } from './HomeHeroBanner';
 import { HomeRecommendedShelf, type RecommendedSceneItem } from './HomeRecommendedShelf';
 import { HomeSpeakingVolumeCard } from './HomeSpeakingVolumeCard';
 import { HomeRetestNoticeCard } from './HomeVerbNoticeCard';
+import { useHomeAutopilot } from './useHomeAutopilot';
 
 interface HomeMainFeedProps {
   rtl: boolean;
@@ -63,8 +63,6 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
   onOpenScene,
   onViewAllScenes,
   onStartCombinedChallenge,
-  onOpenPaywall,
-  onOpenTokenTopup,
   showRetestNotice,
   onStartRetest,
   onDismissRetest,
@@ -74,9 +72,19 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
   onOpenSongs,
   onOpenFourThousandWords,
 }) => {
-  const [reviewItems, setReviewItems] = useState<SpokenSrsItem[]>([]);
-  const [reviewOpen, setReviewOpen] = useState(false);
-  const [retentionRefresh, setRetentionRefresh] = useState(0);
+  const autopilot = useHomeAutopilot({
+    rtl,
+    defaultHero: {
+      title: heroTitle,
+      description: heroDescription,
+      pathBadge: heroPathBadge,
+      minutes: heroMinutes,
+      ctaText: heroCtaText,
+      progressPercent: heroProgressPercent,
+    },
+    onContinueDefault: onContinueHero,
+    onStartCombinedChallenge,
+  });
 
   return (
     <View>
@@ -90,32 +98,18 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
       />
 
       <HomeHeroBanner
-        onContinue={onContinueHero}
-        ctaText={heroCtaText}
+        onContinue={autopilot.onPrimaryPress}
+        ctaText={autopilot.heroCtaText}
         heroImageUri={heroImageUri}
-        sceneTitle={heroTitle}
-        sceneDescription={heroDescription}
-        pathBadge={heroPathBadge}
-        progressPercent={heroProgressPercent}
-        remainingMinutes={heroMinutes}
+        sceneTitle={autopilot.heroTitle}
+        sceneDescription={autopilot.heroDescription}
+        pathBadge={autopilot.heroPathBadge}
+        progressPercent={autopilot.heroProgressPercent}
+        remainingMinutes={autopilot.heroMinutes}
         rtl={rtl}
       />
 
       <HomeSpeakingVolumeCard stats={weeklyStats} rtl={rtl} />
-
-      <View style={styles.retentionWrap}>
-        <SpokenRetentionBanner
-          rtl={rtl}
-          refreshKey={retentionRefresh}
-          onStartReview={(items) => {
-            setReviewItems(items);
-            setReviewOpen(true);
-          }}
-          onStartCombinedChallenge={onStartCombinedChallenge}
-          onOpenPaywall={onOpenPaywall}
-          onOpenTokenTopup={onOpenTokenTopup}
-        />
-      </View>
 
       {recommendedScenes.length > 0 && (
         <HomeRecommendedShelf
@@ -147,21 +141,12 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
       )}
 
       <SpokenReviewModal
-        visible={reviewOpen}
-        items={reviewItems}
+        visible={autopilot.reviewOpen}
+        items={autopilot.reviewItems}
         rtl={rtl}
-        onClose={() => {
-          setReviewOpen(false);
-          setRetentionRefresh((n) => n + 1);
-        }}
+        onClose={autopilot.closeReview}
+        onContinueAfterDone={autopilot.completeWarmupAndContinue}
       />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  retentionWrap: {
-    paddingHorizontal: 18,
-  },
-});
-

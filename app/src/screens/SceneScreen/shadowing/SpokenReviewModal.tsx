@@ -15,13 +15,14 @@ interface SpokenReviewModalProps {
   items: SpokenSrsItem[];
   rtl: boolean;
   onClose: () => void;
+  onContinueAfterDone?: () => void;
 }
 
 const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 const STAGE_LABELS = ['روز ۱', 'روز ۳', 'روز ۷', 'روز ۱۴'];
 
 export const SpokenReviewModal: React.FC<SpokenReviewModalProps> = ({
-  visible, items, rtl, onClose,
+  visible, items, rtl, onClose, onContinueAfterDone,
 }) => {
   const insets = useSafeAreaInsets();
   const r = useSpokenReview(visible, items);
@@ -63,15 +64,19 @@ export const SpokenReviewModal: React.FC<SpokenReviewModalProps> = ({
             <View style={styles.doneCard}>
               <View style={styles.doneIcon}><CheckCircle2 size={36} color="#0E7C5B" /></View>
               <Text style={styles.doneTitle}>
-                {rtl ? 'مرور گفتاری امروز کامل شد!' : "Today's spoken review complete!"}
+                {onContinueAfterDone
+                  ? (rtl ? 'عالی! حافظه‌ات گرم شد' : 'Nice! You are warmed up')
+                  : (rtl ? 'مرور گفتاری امروز کامل شد!' : "Today's spoken review complete!")}
               </Text>
               <Text style={styles.doneSub}>
-                {rtl
-                  ? 'جملات مرور شده با فاصله روز ۱ ← ۳ ← ۷ در حافظه مکالمه‌ات تثبیت می‌شوند.'
-                  : 'Reviewed sentences are scheduled at Day 1 → 3 → 7 for long-term recall.'}
+                {onContinueAfterDone
+                  ? (rtl ? 'جملات قبلی تثبیت شدند. الان بریم سراغ درس امروز!' : "Previous lines locked in. Let's start today's lesson!")
+                  : (rtl ? 'جملات مرور شده با فاصله روز ۱ ← ۳ ← ۷ در حافظه مکالمه‌ات تثبیت می‌شوند.' : 'Reviewed sentences are scheduled at Day 1 → 3 → 7 for long-term recall.')}
               </Text>
-              <TouchableOpacity style={styles.doneBtn} onPress={onClose} activeOpacity={0.88}>
-                <Text style={styles.doneBtnText}>{rtl ? 'بستن' : 'Done'}</Text>
+              <TouchableOpacity style={styles.doneBtn} onPress={onContinueAfterDone || onClose} activeOpacity={0.88}>
+                <Text style={styles.doneBtnText}>
+                  {onContinueAfterDone ? (rtl ? 'ادامه به درس امروز' : "Continue to today's lesson") : (rtl ? 'بستن' : 'Done')}
+                </Text>
               </TouchableOpacity>
             </View>
           ) : r.currentItem ? (

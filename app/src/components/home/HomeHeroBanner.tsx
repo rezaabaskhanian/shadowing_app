@@ -46,6 +46,7 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   const buttonText = ctaText || (rtl ? 'شروع این صحنه' : 'Start this scene');
   const hasRealProgress = progressPercent > 0;
   const clampedPct = Math.min(100, Math.max(0, Math.round(progressPercent)));
+  const isFaTitle = /[\u0600-\u06FF]/.test(sceneTitle || '');
 
   return (
     <TouchableOpacity style={styles.card} onPress={onContinue} activeOpacity={0.92}>
@@ -58,7 +59,14 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
         <Text style={styles.duration}>{durationText}</Text>
       </View>
 
-      <Text style={[styles.sceneTitle, rtl ? styles.textRight : styles.textLeft]} numberOfLines={2}>
+      <Text
+        style={[
+          styles.sceneTitle,
+          isFaTitle ? styles.textRight : styles.textLeft,
+          { writingDirection: isFaTitle ? 'rtl' : 'ltr' },
+        ]}
+        numberOfLines={2}
+      >
         {sceneTitle || (rtl ? 'شروع مکالمه واقعی' : 'Real Conversation')}
       </Text>
 
@@ -135,7 +143,6 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     color: '#181615',
     marginTop: 5,
-    writingDirection: 'ltr',
   },
   description: {
     fontFamily: FONT_FAMILY.regular,
