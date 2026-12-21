@@ -26,6 +26,7 @@ import { type BentoItem } from '../components/BentoGrid';
 import { HomeMainFeed } from '../components/home/HomeMainFeed';
 import { useSubscription } from '../data/SubscriptionContext';
 import { pickFirstSceneForLevel } from '../components/home/firstSceneHelper';
+import { useFirstLaunchShadowingRedirect } from '../components/home/useFirstLaunchShadowingRedirect';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { getWeeklySpeakingStats, type WeeklySpeakingStats } from '../data/spokenVolume';
 import { type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
@@ -826,6 +827,15 @@ export const HomeScreen = () => {
   // بخش‌ها در سه دسته: ادامه‌ی یادگیری، کتابخانه (شنیدن و خواندن)، تمرین (صحبت و نوشتن).
   // هر دسته یک لینک «همه» دارد که به همان نوعِ انتخاب‌شده در زبانه‌ها می‌رود.
   const isFirstTimeUser = totalXP === 0 && todaySessions === 0;
+
+  useFirstLaunchShadowingRedirect({
+    enabled: !placementModalVisible && !pathStartVisible,
+    scenes,
+    myLevel,
+    totalXP,
+    todaySessions,
+    onOpenFirstScene: (scene) => openScene(scene, false),
+  });
 
   // مشترک بین فلوی نسخه‌ی ۱ و ۲
   const placementFlowHandlers = {
