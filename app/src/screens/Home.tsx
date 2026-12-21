@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { type BentoItem } from '../components/BentoGrid';
 import { HomeMainFeed } from '../components/home/HomeMainFeed';
+import { pickFirstSceneForLevel } from '../components/home/firstSceneHelper';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { getWeeklySpeakingStats, type WeeklySpeakingStats } from '../data/spokenVolume';
 import { type RecommendedSceneItem } from '../components/home/HomeRecommendedShelf';
@@ -864,6 +865,11 @@ export const HomeScreen = () => {
               return;
             }
           }
+          const firstScene = totalXP === 0 && todaySessions === 0 ? pickFirstSceneForLevel(scenes, l) : null;
+          if (firstScene) {
+            openScene(firstScene, false);
+            return;
+          }
           const targetLevel = difficultyToLevel(l.scene_level);
           navigation.navigate('CurriculumMap', { focusLevel: targetLevel });
         })
@@ -1069,6 +1075,11 @@ export const HomeScreen = () => {
           getGoalPlan()
             .then((plan) => setGoalPlan(plan))
             .catch(() => {});
+          // Jump straight into the first scene so new users record their first voice immediately.
+          if (totalXP === 0 && todaySessions === 0) {
+            const firstScene = pickFirstSceneForLevel(scenes, level);
+            if (firstScene) openScene(firstScene, false);
+          }
         }}
       />
 

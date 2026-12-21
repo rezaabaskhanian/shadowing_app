@@ -81,15 +81,23 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
     track('paywall_tapped', selectedPlan.product_id);
     setPhase('buying');
     setErrorDetail(null);
+    let step: 'bazaar' | 'verify' = 'bazaar';
     try {
       const result = await bazaar.purchaseProduct(selectedPlan.product_id);
+      step = 'verify';
       await verifyPurchase(selectedPlan.product_id, result.purchaseToken, redeemPoints ? points : 0);
       await bazaar.consumePurchase(result.purchaseToken).catch(() => {});
       track('purchase_completed', selectedPlan.product_id);
       await reload();
       setPhase('success');
     } catch (err) {
-      setErrorDetail(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      const isCancel = /cancel|abort|لغو|انصراف/i.test(msg);
+      const cleanReason = (isCancel ? 'cancel' : msg.replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '') || 'error').slice(0, 32);
+      const safeTarget = `${selectedPlan.product_id}:${cleanReason}`.slice(0, 64);
+      const event = step === 'verify' ? 'purchase_verify_error' : isCancel ? 'purchase_cancelled' : 'purchase_bazaar_error';
+      track(event, safeTarget);
+      setErrorDetail(msg);
       setPhase('error');
     }
   };
@@ -100,6 +108,7 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
     try {
       const purchased = await bazaar.getPurchasedProducts();
       if (purchased.length === 0) {
+        track('restore_empty');
         setErrorDetail(t('paywallRestoreNotFound'));
         setPhase('error');
         return;
@@ -107,10 +116,14 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
       for (const p of purchased) {
         await verifyPurchase(p.productId, p.purchaseToken);
       }
+      track('restore_completed', String(purchased.length));
       await reload();
       setPhase('success');
     } catch (err) {
-      setErrorDetail(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      const cleanReason = (msg.replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^_+|_+$/g, '') || 'error').slice(0, 60);
+      track('restore_error', cleanReason);
+      setErrorDetail(msg);
       setPhase('error');
     }
   };

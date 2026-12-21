@@ -25,9 +25,7 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   ctaText,
   heroImageUri,
   sceneTitle,
-  sceneDescription,
   pathBadge,
-  progressPercent = 0,
   remainingMinutes = 10,
   rtl = false,
 }) => {
@@ -44,8 +42,6 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   const durationText = rtl ? `${toFa(remainingMinutes)} دقیقه` : `${remainingMinutes} min`;
   const eyebrowText = pathBadge || (rtl ? 'صحنه پیشنهادی' : 'Up next');
   const buttonText = ctaText || (rtl ? 'شروع این صحنه' : 'Start this scene');
-  const hasRealProgress = progressPercent > 0;
-  const clampedPct = Math.min(100, Math.max(0, Math.round(progressPercent)));
   const isFaTitle = /[\u0600-\u06FF]/.test(sceneTitle || '');
 
   return (
@@ -69,23 +65,6 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
       >
         {sceneTitle || (rtl ? 'شروع مکالمه واقعی' : 'Real Conversation')}
       </Text>
-
-      {!!sceneDescription && (
-        <Text style={[styles.description, rtl ? styles.textRight : styles.textLeft]} numberOfLines={2}>
-          {sceneDescription}
-        </Text>
-      )}
-
-      {hasRealProgress && (
-        <View style={[styles.progressRow, rr]}>
-          <View style={[styles.progressTrack, rr]}>
-            <View style={[styles.progressFill, { width: `${clampedPct}%` }]} />
-          </View>
-          <Text style={styles.progressLabel}>
-            {rtl ? `${toFa(clampedPct)}٪` : `${clampedPct}%`}
-          </Text>
-        </View>
-      )}
 
       <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
         <Mic size={16} color="#181615" strokeWidth={2.3} />

@@ -140,17 +140,13 @@ export const PaywallScreen = () => {
           )}
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.restoreBtn, rr]}
-          activeOpacity={0.8}
-          disabled={p.busy}
-          onPress={p.handleRestore}
-        >
+        <TouchableOpacity style={[styles.restoreBtn, rr]} activeOpacity={0.8} disabled={p.busy} onPress={p.handleRestore}>
           <RotateCcw color="#6B6560" size={14} />
-          <Text style={styles.restoreBtnText}>
-            {p.phase === 'restoring' ? t('paywallProcessing') : t('paywallRestoreButton')}
-          </Text>
+          <Text style={styles.restoreBtnText}>{p.phase === 'restoring' ? t('paywallProcessing') : t('paywallRestoreButton')}</Text>
         </TouchableOpacity>
+        <Text style={styles.restoreHint}>
+          {rtl ? 'برای فعال‌سازی مجدد اشتراک پس از نصب دوباره اپ یا تعویض گوشی' : 'Re-activate a previous subscription after reinstalling or switching phones'}
+        </Text>
       </ScrollView>
     </View>
   );
@@ -191,8 +187,9 @@ const styles = StyleSheet.create({
   },
   buyBtnDisabled: { opacity: 0.55 },
   buyBtnText: { fontFamily: FONT_FAMILY.bold, fontSize: 15.5, color: '#181615' },
-  restoreBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44, marginTop: 6 },
+  restoreBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 38, marginTop: 6 },
   restoreBtnText: { fontFamily: FONT_FAMILY.medium, fontSize: 13, color: '#6B6560' },
+  restoreHint: { fontFamily: FONT_FAMILY.regular, fontSize: 11.5, lineHeight: 18, color: '#9A948C', textAlign: 'center', paddingHorizontal: 16 },
   centerArea: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, gap: 10 },
   successTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 20, color: '#181615', marginTop: 8 },
   successSub: { fontFamily: FONT_FAMILY.regular, fontSize: 14, color: '#6B6560', textAlign: 'center', marginBottom: 14 },

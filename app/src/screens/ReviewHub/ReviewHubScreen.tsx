@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookMarked, ChevronLeft, ChevronRight, Layers, MessageSquareQuote, Zap } from 'lucide-react-native';
+import { BookMarked, ChevronLeft, ChevronRight, Layers, Lock, MessageSquareQuote, Zap } from 'lucide-react-native';
 
+import { getSubscriptionStatus } from '../../api/billing';
+import { useAuth } from '../../data/AuthContext';
 import { useLanguage } from '../../data/i18n';
 import { isDue, useVocab } from '../../data/VocabContext';
 import { FONT_FAMILY } from '../../theme/typography';
@@ -15,11 +17,20 @@ export const ReviewHubScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { language } = useLanguage();
+  const { user } = useAuth();
   const { box } = useVocab();
+  const [isSubscribed, setIsSubscribed] = useState(user?.role === 'admin');
   const rtl = language === 'fa';
   const rr = rtl ? styles.rowReverse : undefined;
   const ta = rtl ? styles.textRight : styles.textLeft;
   const Chevron = rtl ? ChevronLeft : ChevronRight;
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.role === 'admin') { setIsSubscribed(true); return; }
+      getSubscriptionStatus().then((s) => setIsSubscribed(Boolean(s?.active))).catch(() => setIsSubscribed(false));
+    }, [user?.role]),
+  );
 
   const dueCount = box.filter(isDue).length;
   const totalCount = box.length;
@@ -73,23 +84,11 @@ export const ReviewHubScreen: React.FC = () => {
           <Chevron size={18} color="#A39D96" />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[styles.primaryCard, rr]}
-          activeOpacity={0.84}
-          onPress={() => navigation.navigate('FourThousandWords')}
-        >
-          <View style={[styles.iconBox, styles.wordsIconBg]}>
-            <BookMarked size={22} color="#0E7C5B" strokeWidth={2.2} />
-          </View>
+        <TouchableOpacity style={[styles.primaryCard, rr]} activeOpacity={0.84} onPress={() => navigation.navigate('FourThousandWords')}>
+          <View style={[styles.iconBox, styles.wordsIconBg]}><BookMarked size={22} color="#0E7C5B" strokeWidth={2.2} /></View>
           <View style={[styles.cardTextCol, rtl ? styles.alignEnd : styles.alignStart]}>
-            <Text style={[styles.cardTitle, ta]}>
-              {rtl ? 'آموزش ۴۰۰۰ واژه ضروری' : '4000 Essential Words'}
-            </Text>
-            <Text style={[styles.cardSub, ta]}>
-              {rtl
-                ? 'درس‌های کاربردی با ترجمه فارسی، صوت و نکته همایند'
-                : 'Practical lessons with translations, audio & collocations'}
-            </Text>
+            <Text style={[styles.cardTitle, ta]}>{rtl ? 'آموزش ۴۰۰۰ واژه ضروری' : '4000 Essential Words'}</Text>
+            <Text style={[styles.cardSub, ta]}>{rtl ? 'درس‌های کاربردی با ترجمه فارسی، صوت و نکته همایند' : 'Practical lessons with translations, audio & collocations'}</Text>
           </View>
           <Chevron size={18} color="#A39D96" />
         </TouchableOpacity>
@@ -99,10 +98,18 @@ export const ReviewHubScreen: React.FC = () => {
           <TouchableOpacity
             style={styles.quickCard}
             activeOpacity={0.82}
-            onPress={() => navigation.navigate('Leitner', { initialTab: 'verbs' })}
+            onPress={() => (isSubscribed ? navigation.navigate('Leitner', { initialTab: 'verbs' }) : navigation.navigate('Paywall'))}
           >
-            <View style={[styles.quickIcon, styles.verbsBg]}>
-              <Zap size={18} color="#D97706" strokeWidth={2.2} />
+            <View style={[styles.quickTopRow, rr]}>
+              <View style={[styles.quickIcon, styles.verbsBg]}>
+                <Zap size={18} color="#D97706" strokeWidth={2.2} />
+              </View>
+              {!isSubscribed && (
+                <View style={[styles.proBadge, rr]}>
+                  <Lock size={10} color="#C2410C" strokeWidth={2.5} />
+                  <Text style={styles.proBadgeText}>{rtl ? 'ویژه' : 'Pro'}</Text>
+                </View>
+              )}
             </View>
             <Text style={[styles.quickTitle, ta]}>{rtl ? 'فعل‌های پرکاربرد' : 'Key Verbs'}</Text>
             <Text style={[styles.quickSub, ta]}>
@@ -173,6 +180,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   quickIcon: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  quickTopRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  proBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFF0EB', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 3 },
+  proBadgeText: { fontFamily: FONT_FAMILY.bold, fontSize: 10, color: '#C2410C' },
   verbsBg: { backgroundColor: '#FEF3C7' },
   idiomsBg: { backgroundColor: '#EFF6FF' },
   quickTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#181615' },

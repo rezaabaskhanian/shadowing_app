@@ -41,7 +41,14 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
   return (
     <View style={[styles.container, rr]}>
       <View style={[styles.titleCol, rtl ? styles.alignEnd : styles.alignStart]}>
-        <Text style={[styles.greeting, rtl ? styles.textRight : styles.textLeft]}>
+        <Text
+          style={[
+            styles.greeting,
+            rtl ? styles.textRight : styles.textLeft,
+            { writingDirection: rtl ? 'rtl' : 'ltr' },
+          ]}
+          numberOfLines={1}
+        >
           {greetingText}
         </Text>
         {pathLabel && onOpenPath ? (
@@ -102,11 +109,12 @@ const styles = StyleSheet.create({
   alignStart: { alignItems: 'flex-start' },
   textRight: { textAlign: 'right' },
   textLeft: { textAlign: 'left' },
-  titleCol: { flex: 1, gap: 2 },
+  titleCol: { flex: 1, gap: 2, minWidth: 0 },
   greeting: {
+    alignSelf: 'stretch',
     fontFamily: FONT_FAMILY.bold,
     fontSize: 21,
-    lineHeight: 28,
+    lineHeight: 30,
     color: '#181615',
   },
   pathLink: {

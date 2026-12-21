@@ -27,6 +27,12 @@ const (
 	EventPaywallViewed       = "paywall_viewed"
 	EventPaywallTapped       = "paywall_tapped"
 	EventPurchaseCompleted   = "purchase_completed"
+	EventPurchaseCancelled   = "purchase_cancelled"
+	EventPurchaseBazaarError = "purchase_bazaar_error"
+	EventPurchaseVerifyError = "purchase_verify_error"
+	EventRestoreEmpty        = "restore_empty"
+	EventRestoreCompleted    = "restore_completed"
+	EventRestoreError        = "restore_error"
 	EventAIConversationStart = "ai_conversation_started"
 	EventTopicSpeakingDone   = "topic_speaking_submitted"
 	EventVideoClipOpened     = "video_clip_opened"
@@ -66,6 +72,8 @@ var validEvents = map[string]bool{
 	EventOnboardingCompleted: true, EventSignedIn: true, EventPlacementCompleted: true,
 	EventSceneOpened: true, EventShadowRecorded: true, EventSceneCompleted: true,
 	EventPaywallViewed: true, EventPaywallTapped: true, EventPurchaseCompleted: true,
+	EventPurchaseCancelled: true, EventPurchaseBazaarError: true, EventPurchaseVerifyError: true,
+	EventRestoreEmpty: true, EventRestoreCompleted: true, EventRestoreError: true,
 	EventAIConversationStart: true, EventRoleplayStarted: true, EventFreeSpeechSubmitted: true, EventTopicSpeakingDone: true,
 	EventVideoClipOpened: true, EventVideoClipQuizDone: true, EventVideoClipPerformed: true,
 	EventWritingSubmitted: true, EventCourseLessonDone: true, EventPodcastPlayed: true,
