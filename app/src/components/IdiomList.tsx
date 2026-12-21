@@ -8,10 +8,9 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Lock, Search, X } from 'lucide-react-native';
 
 import { getMyLevel } from '../api/assessment';
-import { getSubscriptionStatus } from '../api/billing';
 import { CEFR_ORDER, listIdioms, SCENE_LEVEL_TO_CEFR, type Idiom } from '../api/idioms';
-import { useAuth } from '../data/AuthContext';
 import { useLanguage } from '../data/i18n';
+import { useSubscription } from '../data/SubscriptionContext';
 import { useToast } from '../data/ToastContext';
 import { useVocab } from '../data/VocabContext';
 import { FONT_FAMILY } from '../theme/typography';
@@ -25,21 +24,15 @@ const isLevelLocked = (level: string | undefined, subscribed: boolean) =>
 export const IdiomList: React.FC<{ focusPhrases?: string[] }> = ({ focusPhrases }) => {
   const navigation = useNavigation<any>();
   const { t, language } = useLanguage();
-  const { user } = useAuth();
+  const { isSubscribed, refreshSubscription } = useSubscription();
   const { has, add, remove } = useVocab();
   const toast = useToast();
   const rtl = language === 'fa';
 
-  const [isSubscribed, setIsSubscribed] = useState(user?.role === 'admin');
   const [selectedLevel, setSelectedLevel] = useState<string>('all');
   const [query, setQuery] = useState('');
 
-  useFocusEffect(
-    useCallback(() => {
-      if (user?.role === 'admin') { setIsSubscribed(true); return; }
-      getSubscriptionStatus().then((s) => setIsSubscribed(Boolean(s?.active))).catch(() => setIsSubscribed(false));
-    }, [user?.role]),
-  );
+  useFocusEffect(useCallback(() => { refreshSubscription(); }, [refreshSubscription]));
 
   const { data: myLevel } = useQuery({ queryKey: ['myLevel'], queryFn: getMyLevel });
   const myCefr = SCENE_LEVEL_TO_CEFR[myLevel?.scene_level || 'starter'] || 'A1';

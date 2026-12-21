@@ -12,7 +12,7 @@ import { useLanguage } from '../data/i18n';
 import { isDue, useVocab, type BoxWord } from '../data/VocabContext';
 import { LeitnerFlashcard } from './Leitner/LeitnerFlashcard';
 import { leitnerStyles as styles } from './Leitner/leitnerStyles';
-import { LeitnerTabsBar, type LeitnerTabKey } from './Leitner/LeitnerTabsBar';
+import type { LeitnerTabKey } from './Leitner/LeitnerTabsBar';
 
 const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
@@ -105,14 +105,14 @@ export const LeitnerScreen = () => {
     <View style={[styles.screen, { paddingTop: Math.max(insets.top, 12) + 8 }]}>
       <View style={styles.body}>
         <View style={[styles.header, rr]}>
-          <View style={[styles.headerLeft, rr]}>
-            <TouchableOpacity style={styles.backBtn} onPress={goBack} activeOpacity={0.8}><BackIcon size={18} color="#181615" strokeWidth={2.2} /></TouchableOpacity>
-            <Text style={styles.headerTitle}>{headerTitle}</Text>
-          </View>
-          {isCardsMode && dueCount > 0 && <View style={styles.duePill}><Text style={styles.duePillText}>{rtl ? `${toFa(dueCount)} مرور امروز` : `${dueCount} due`}</Text></View>}
+          <TouchableOpacity style={styles.headerBtn} onPress={goBack} activeOpacity={0.8}><BackIcon size={20} color="#181615" strokeWidth={2.2} /></TouchableOpacity>
+          <Text style={styles.headerTitle}>{headerTitle}</Text>
+          {isCardsMode && dueCount > 0 ? (
+            <TouchableOpacity style={styles.duePill} activeOpacity={0.8} onPress={() => setActiveTab(activeTab === 'today' ? 'all' : 'today')}>
+              <Text style={styles.duePillText}>{activeTab === 'today' ? (rtl ? `امروز · ${toFa(dueCount)}` : `Today · ${dueCount}`) : (rtl ? `همه · ${toFa(box.length)}` : `All · ${box.length}`)}</Text>
+            </TouchableOpacity>
+          ) : <View style={styles.headerBtn} />}
         </View>
-
-        {isCardsMode && <LeitnerTabsBar activeTab={activeTab} dueCount={dueCount} totalCount={box.length} rtl={rtl} labels={{ today: t('today'), all: t('all'), verbs: t('verbsTab'), idioms: t('idiomsTab') }} onSelect={setActiveTab} />}
 
         {activeTab === 'idioms' ? (
           <IdiomList focusPhrases={focusPhrases} />
@@ -143,16 +143,18 @@ export const LeitnerScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <LeitnerFlashcard
-              key={current.word}
-              item={current}
-              flipped={revealed}
-              rtl={rtl}
-              labels={{ knewIt: t('knewIt'), forgotIt: t('forgotIt'), level: t('level'), tapToReveal: t('tapToReveal') }}
-              onFlip={() => setRevealed((r) => !r)}
-              onSwipeKnow={() => handleAdvance('know')}
-              onSwipeForgot={() => handleAdvance('forgot')}
-            />
+            <View style={styles.cardSlot}>
+              <LeitnerFlashcard
+                key={current.word}
+                item={current}
+                flipped={revealed}
+                rtl={rtl}
+                labels={{ knewIt: t('knewIt'), forgotIt: t('forgotIt'), level: t('level'), tapToReveal: t('tapToReveal') }}
+                onFlip={() => setRevealed((r) => !r)}
+                onSwipeKnow={() => handleAdvance('know')}
+                onSwipeForgot={() => handleAdvance('forgot')}
+              />
+            </View>
 
             {!revealed ? (
               <TouchableOpacity style={[styles.revealBtn, rr]} onPress={() => setRevealed(true)} activeOpacity={0.86}>

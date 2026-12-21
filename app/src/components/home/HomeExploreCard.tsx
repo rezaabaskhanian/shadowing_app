@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Clapperboard, Languages, Music } from 'lucide-react-native';
+import { Clapperboard, Headphones, Languages, Music } from 'lucide-react-native';
 // موقتاً غیرفعال برای تمرکز بیشتر روی مکالمه و شادویینگ:
 // import { BookOpen } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
@@ -10,6 +10,7 @@ interface HomeExploreCardProps {
   onOpenVideos: () => void;
   onOpenSongs: () => void;
   onOpenFourThousandWords?: () => void;
+  onOpenPodcasts?: () => void;
   onOpenAll: () => void;
   rtl: boolean;
 }
@@ -18,7 +19,7 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
   onOpenVideos,
   onOpenSongs,
   onOpenFourThousandWords,
-  onOpenAll,
+  onOpenPodcasts,
   rtl,
 }) => {
   const rr = rtl ? styles.rowReverse : undefined;
@@ -29,9 +30,6 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
         <Text style={[styles.sectionTitle, rtl ? styles.textRight : styles.textLeft]}>
           {rtl ? 'کاوش و کتابخانه' : 'Explore library'}
         </Text>
-        <TouchableOpacity onPress={onOpenAll} activeOpacity={0.78} style={styles.allBtn}>
-          <Text style={styles.allText}>{rtl ? 'فهرست کامل' : 'Full menu'}</Text>
-        </TouchableOpacity>
       </View>
 
       <View style={styles.gridWrap}>
@@ -44,6 +42,17 @@ export const HomeExploreCard: React.FC<HomeExploreCardProps> = ({
               <View style={[styles.textCol, rtl ? styles.alignEnd : styles.alignStart]}>
                 <Text style={styles.cardTitle}>{rtl ? '۴۰۰۰ واژه' : '4000 Words'}</Text>
                 <Text style={styles.cardSub}>{rtl ? 'واژگان پرکاربرد' : 'Essential words'}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+          {!!onOpenPodcasts && (
+            <TouchableOpacity style={[styles.card, rr]} onPress={onOpenPodcasts} activeOpacity={0.84}>
+              <View style={[styles.iconBox, styles.iconSoft]}>
+                <Headphones size={17} color="#181615" strokeWidth={2.1} />
+              </View>
+              <View style={[styles.textCol, rtl ? styles.alignEnd : styles.alignStart]}>
+                <Text style={styles.cardTitle}>{rtl ? 'پادکست‌ها' : 'Podcasts'}</Text>
+                <Text style={styles.cardSub}>{rtl ? 'شنیدن و تکرار' : 'Listen & repeat'}</Text>
               </View>
             </TouchableOpacity>
           )}

@@ -18,21 +18,17 @@ interface PathWeekExtrasBarProps {
 }
 
 export const PathWeekExtrasBar: React.FC<PathWeekExtrasBarProps> = ({
-  week,
-  numPos,
-  isSubscribed,
-  rtl,
-  onOpenItem,
-  onOpenLeitner,
-  onOpenPaywall,
+  week, numPos, isSubscribed, rtl, onOpenItem, onOpenLeitner, onOpenPaywall,
 }) => {
   const navigation = useNavigation<any>();
   const { podcast, speaking } = getWeekBonusItems(week);
-  const hasBonus = Boolean(podcast || speaking);
   const locked = !isSubscribed && !week.is_free;
+  const rr = rtl ? styles.rowReverse : undefined;
+  const ta = rtl ? styles.textRight : styles.textLeft;
+  const align = rtl ? styles.alignEnd : styles.alignStart;
 
   const sceneIds = week.sessions.flatMap((s) =>
-    s.items.filter((i) => i.kind === 'scene' && i.ref_id).map((i) => i.ref_id as string)
+    s.items.filter((i) => i.kind === 'scene' && i.ref_id).map((i) => i.ref_id as string),
   );
   const openWeeklyVideo = () => {
     navigation.navigate('VideoDiaryRecord', {
@@ -44,149 +40,71 @@ export const PathWeekExtrasBar: React.FC<PathWeekExtrasBarProps> = ({
     });
   };
 
-  const leitnerTitle = rtl
-    ? `مرور لایتنر هفته ${numPos} (اختیاری)`
-    : `Week ${week.position} Leitner review (optional)`;
-  const leitnerTime = rtl ? `${formatNum(10, true)} دقیقه` : '10 min';
-
-  const renderPill = (
-    item: PathItem,
-    label: string,
-    IconComponent: typeof Headphones
-  ) => {
-    const iconColor = item.done ? '#059669' : '#C2410C';
-    return (
-      <TouchableOpacity
-        style={[styles.bonusPill, rtl && styles.rowReverse]}
-        onPress={() => (locked ? onOpenPaywall() : onOpenItem(week, item))}
-        activeOpacity={0.82}
-      >
-        <View style={[styles.bonusMain, rtl && styles.rowReverse]}>
-          <IconComponent size={15} color={iconColor} />
-          <Text style={styles.bonusText} numberOfLines={1}>
-            {label}
-          </Text>
-        </View>
-        {item.done ? (
-          <Check size={14} color="#059669" strokeWidth={2.5} />
-        ) : locked ? (
-          <Lock size={13} color="#78716C" />
-        ) : null}
-      </TouchableOpacity>
-    );
-  };
-
   return (
-    <>
-      {hasBonus && (
-        <View style={[styles.bonusRow, rtl && styles.rowReverse]}>
-          {podcast &&
-            renderPill(
-              podcast,
-              rtl ? 'پادکست هفته' : 'Weekly podcast',
-              Headphones
-            )}
-          {speaking &&
-            renderPill(speaking, rtl ? 'صحبت آزاد' : 'Free speaking', Mic)}
+    <View style={styles.wrap}>
+      <Text style={[styles.sectionTitle, ta]}>
+        {rtl ? `تثبیت اختیاری هفته ${numPos}` : `Optional week ${week.position} review`}
+      </Text>
+
+      <View style={[styles.grid, rr]}>
+        <TouchableOpacity style={[styles.tile, align]} onPress={() => onOpenLeitner(week)} activeOpacity={0.82}>
+          <Layers size={18} color="#181615" strokeWidth={2} />
+          <Text style={[styles.tileTitle, ta]}>{rtl ? 'مرور لایتنر' : 'Leitner review'}</Text>
+          <Text style={[styles.tileSub, ta]}>{rtl ? `${formatNum(10, true)} دقیقه` : '10 min'}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={[styles.tile, align]} onPress={openWeeklyVideo} activeOpacity={0.82}>
+          <Video size={18} color="#C2410C" strokeWidth={2} />
+          <Text style={[styles.tileTitle, ta]}>{rtl ? 'ویدیوی جمع‌بندی' : 'Weekly video'}</Text>
+          <Text style={[styles.tileSub, ta]}>{rtl ? `${formatNum(45, true)} ثانیه` : '45 sec'}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {(podcast || speaking) && (
+        <View style={[styles.grid, rr]}>
+          {podcast && (
+            <TouchableOpacity
+              style={[styles.tile, align]}
+              onPress={() => (locked ? onOpenPaywall() : onOpenItem(week, podcast))}
+              activeOpacity={0.82}
+            >
+              <View style={[styles.tileTopRow, rr]}>
+                <Headphones size={17} color={podcast.done ? '#059669' : '#181615'} />
+                {podcast.done ? <Check size={14} color="#059669" /> : locked ? <Lock size={13} color="#78716C" /> : null}
+              </View>
+              <Text style={[styles.tileTitle, ta]}>{rtl ? 'پادکست هفته' : 'Weekly podcast'}</Text>
+            </TouchableOpacity>
+          )}
+          {speaking && (
+            <TouchableOpacity
+              style={[styles.tile, align]}
+              onPress={() => (locked ? onOpenPaywall() : onOpenItem(week, speaking))}
+              activeOpacity={0.82}
+            >
+              <View style={[styles.tileTopRow, rr]}>
+                <Mic size={17} color={speaking.done ? '#059669' : '#C2410C'} />
+                {speaking.done ? <Check size={14} color="#059669" /> : locked ? <Lock size={13} color="#78716C" /> : null}
+              </View>
+              <Text style={[styles.tileTitle, ta]}>{rtl ? 'صحبت آزاد' : 'Free speaking'}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       )}
-
-      <TouchableOpacity
-        style={[
-          styles.leitnerBar,
-          hasBonus && styles.leitnerBarTight,
-          rtl && styles.rowReverse,
-        ]}
-        onPress={() => onOpenLeitner(week)}
-        activeOpacity={0.82}
-      >
-        <View style={[styles.leitnerGroup, rtl && styles.rowReverse]}>
-          <Layers size={16} color="#57534E" />
-          <Text style={styles.leitnerText} numberOfLines={1}>
-            {leitnerTitle}
-          </Text>
-        </View>
-        <Text style={styles.leitnerTime}>{leitnerTime}</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[styles.leitnerBar, styles.leitnerBarTight, rtl && styles.rowReverse]}
-        onPress={openWeeklyVideo}
-        activeOpacity={0.82}
-      >
-        <View style={[styles.leitnerGroup, rtl && styles.rowReverse]}>
-          <Video size={16} color="#C2410C" />
-          <Text style={styles.leitnerText} numberOfLines={1}>
-            {rtl ? `ویدیوی پایان هفته ${numPos} (اختیاری)` : `Week ${week.position} video (optional)`}
-          </Text>
-        </View>
-        <Text style={styles.leitnerTime}>{rtl ? `${formatNum(45, true)} ثانیه` : '45s'}</Text>
-      </TouchableOpacity>
-    </>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
-  bonusRow: {
-    marginTop: 12,
-    flexDirection: 'row',
-    gap: 8,
-  },
-  bonusPill: {
-    flex: 1,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#EAE5DC',
-    backgroundColor: '#FCFBF9',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 6,
-  },
-  bonusMain: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flex: 1,
-  },
-  bonusText: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 12.5,
-    color: '#181615',
-    flexShrink: 1,
-  },
-  leitnerBar: {
-    marginTop: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: '#EAE5DC',
-    backgroundColor: '#FCFBF9',
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  leitnerBarTight: { marginTop: 8 },
-  leitnerGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flex: 1,
-  },
-  leitnerText: {
-    fontFamily: FONT_FAMILY.medium,
-    fontSize: 13,
-    color: '#181615',
-    flexShrink: 1,
-  },
-  leitnerTime: {
-    fontFamily: FONT_FAMILY.regular,
-    fontSize: 12,
-    color: '#78716C',
-  },
+  textRight: { textAlign: 'right' },
+  textLeft: { textAlign: 'left' },
+  alignEnd: { alignItems: 'flex-end' },
+  alignStart: { alignItems: 'flex-start' },
+  wrap: { marginTop: 18, gap: 10 },
+  sectionTitle: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12.5, color: '#6B6560', paddingHorizontal: 2 },
+  grid: { flexDirection: 'row', gap: 10 },
+  tile: { flex: 1, backgroundColor: '#F3F1EC', borderRadius: 18, padding: 14, gap: 5 },
+  tileTopRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tileTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#181615', marginTop: 2 },
+  tileSub: { fontFamily: FONT_FAMILY.regular, fontSize: 11.5, color: '#78716C' },
 });

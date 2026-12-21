@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 import { type BentoItem } from '../components/BentoGrid';
 import { HomeMainFeed } from '../components/home/HomeMainFeed';
+import { useSubscription } from '../data/SubscriptionContext';
 import { pickFirstSceneForLevel } from '../components/home/firstSceneHelper';
 import { getDailyFlowState, type DailyFlowState } from '../data/dailyFlow';
 import { getWeeklySpeakingStats, type WeeklySpeakingStats } from '../data/spokenVolume';
@@ -452,21 +453,15 @@ export const HomeScreen = () => {
   const HOME_PREVIEW_COUNT = HOME_SECTION_PREVIEW_COUNT;
   const homePreviewScenes = myUpcomingScenes.slice(0, HOME_PREVIEW_COUNT);
 
-  const [isSubscribed, setIsSubscribed] = React.useState(false);
+  const { isSubscribed, refreshSubscription } = useSubscription();
   const [weeklySpeakingStats, setWeeklySpeakingStats] = React.useState<WeeklySpeakingStats | null>(null);
   useFocusEffect(
     React.useCallback(() => {
       getWeeklySpeakingStats()
         .then(setWeeklySpeakingStats)
         .catch(() => {});
-      if (user?.role === 'admin') {
-        setIsSubscribed(true);
-        return;
-      }
-      getSubscriptionStatus()
-        .then((s) => setIsSubscribed(!!s?.active))
-        .catch(() => setIsSubscribed(false));
-    }, [user?.role])
+      refreshSubscription();
+    }, [refreshSubscription])
   );
 
   const targetLevel = (myLevel?.scene_level || 'beginner').toLowerCase();
@@ -1018,11 +1013,12 @@ export const HomeScreen = () => {
               AsyncStorage.setItem('retest_dismissed_until_v1', String(until)).catch(() => {});
             });
           }}
-          showExploreLibrary={!isFirstTimeUser}
+          showExploreLibrary={true}
           onOpenStories={() => navigation.navigate('StoryList')}
           onOpenVideos={() => navigation.navigate('VideoClipList')}
           onOpenSongs={() => navigation.navigate('SongList')}
           onOpenFourThousandWords={() => navigation.navigate('FourThousandWords')}
+          onOpenPodcasts={() => navigation.navigate('PodcastList')}
         />
       </ScrollView>
 

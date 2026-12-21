@@ -3,10 +3,9 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { getSubscriptionStatus } from '../../api/billing';
 import { getPath, getPaths, type LearningPath, type PathSummary } from '../../api/path';
-import { useAuth } from '../../data/AuthContext';
 import { useLanguage } from '../../data/i18n';
+import { useSubscription } from '../../data/SubscriptionContext';
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
 import { PathBottomCta } from './PathBottomCta';
@@ -14,10 +13,12 @@ import { PathHeader } from './PathHeader';
 import {
   adjustUnlockedWeeks,
   cefrBadgeText,
+  cleanWeekTitle,
   computePathProgress,
   currentWeekIndex,
   findNextStep,
   getItemDisplayTitle,
+  getWeekLessonStats,
 } from './pathHelpers';
 import { PathLevelPickerModal } from './PathLevelPickerModal';
 import { PathProgressCard } from './PathProgressCard';
@@ -31,9 +32,7 @@ export const PathHomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const [activeLevel, setActiveLevel] = useState<string>(route.params?.level || 'starter');
-  const { user } = useAuth();
-
-  const [isSubscribed, setIsSubscribed] = useState(false);
+  const { isSubscribed, refreshSubscription } = useSubscription();
   const [path, setPath] = useState<LearningPath | null>(null);
   const [availablePaths, setAvailablePaths] = useState<PathSummary[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -50,8 +49,7 @@ export const PathHomeScreen: React.FC = () => {
 
   const load = useCallback(() => {
     setError(false);
-    if (user?.role === 'admin') setIsSubscribed(true);
-    else getSubscriptionStatus().then((s) => setIsSubscribed(!!s?.active)).catch(() => setIsSubscribed(false));
+    refreshSubscription();
 
     getPaths().then(setAvailablePaths).catch(() => {});
     getPath(activeLevel)
@@ -62,7 +60,7 @@ export const PathHomeScreen: React.FC = () => {
         setOpenWeek(next ? next.weekIndex : currentWeekIndex(adjustedWeeks));
       })
       .catch(() => setError(true));
-  }, [activeLevel, user?.role]);
+  }, [activeLevel, refreshSubscription]);
 
   useFocusEffect(load);
 
@@ -71,6 +69,9 @@ export const PathHomeScreen: React.FC = () => {
   const hasProgress = weeks.some((w) => w.sessions.some((s) => s.items.some((i) => i.done)));
   const cefrText = cefrBadgeText(weeks, t);
   const { activeWeekPos, percent } = computePathProgress(weeks);
+  const activeWeekObj = weeks[Math.max(0, activeWeekPos - 1)];
+  const activeWeekStats = activeWeekObj ? getWeekLessonStats(activeWeekObj) : null;
+  const heroVisibleInOpenWeek = Boolean(nextStep && openWeek === nextStep.weekIndex);
 
   const { openItem, openLeitner } = usePathItemOpener(activeLevel, weeks.length);
 
@@ -125,7 +126,7 @@ export const PathHomeScreen: React.FC = () => {
       {path && (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: insets.bottom + (nextStep ? 176 : 112) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (nextStep && !heroVisibleInOpenWeek ? 176 : 112) }}
         >
           <PathProgressCard
             pathTitle={path.title_fa}
@@ -133,6 +134,10 @@ export const PathHomeScreen: React.FC = () => {
             activeWeekPos={activeWeekPos}
             percent={percent}
             rtl={rtl}
+            activeWeekTitle={activeWeekObj ? cleanWeekTitle(activeWeekObj.title_fa) : undefined}
+            activeWeekFree={Boolean(activeWeekObj?.is_free)}
+            doneLessons={activeWeekStats?.done}
+            totalLessons={activeWeekStats?.total}
           />
 
           {weeks.map((week, wi) => (
@@ -156,7 +161,7 @@ export const PathHomeScreen: React.FC = () => {
         </ScrollView>
       )}
 
-      {path && nextStep && (
+      {path && nextStep && !heroVisibleInOpenWeek && (
         <PathBottomCta
           label={ctaLabel}
           rtl={rtl}

@@ -41,6 +41,7 @@ interface HomeMainFeedProps {
   onOpenVideos: () => void;
   onOpenSongs: () => void;
   onOpenFourThousandWords: () => void;
+  onOpenPodcasts?: () => void;
 }
 
 export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
@@ -71,6 +72,7 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
   onOpenVideos,
   onOpenSongs,
   onOpenFourThousandWords,
+  onOpenPodcasts,
 }) => {
   const autopilot = useHomeAutopilot({
     rtl,
@@ -109,7 +111,7 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
         rtl={rtl}
       />
 
-      <HomeSpeakingVolumeCard stats={weeklyStats} rtl={rtl} />
+      {/* <HomeSpeakingVolumeCard stats={weeklyStats} rtl={rtl} /> */}
 
       {recommendedScenes.length > 0 && (
         <HomeRecommendedShelf
@@ -135,6 +137,7 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
           onOpenVideos={onOpenVideos}
           onOpenSongs={onOpenSongs}
           onOpenFourThousandWords={onOpenFourThousandWords}
+          onOpenPodcasts={onOpenPodcasts}
           onOpenAll={onOpenDrawer || onOpenFourThousandWords}
           rtl={rtl}
         />

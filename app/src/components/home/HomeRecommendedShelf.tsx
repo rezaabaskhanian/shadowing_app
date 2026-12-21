@@ -80,9 +80,9 @@ export const HomeRecommendedShelf: React.FC<HomeRecommendedShelfProps> = ({
           return (
             <TouchableOpacity
               key={scene.id}
-              style={[styles.row, rr]}
+              style={[styles.row, index > 0 && styles.hairline, rr]}
               onPress={() => onOpenScene(scene)}
-              activeOpacity={0.84}
+              activeOpacity={0.78}
             >
               <Image source={getThumbSource(scene, index)} style={styles.thumb} resizeMode="cover" />
 
@@ -147,28 +147,23 @@ const styles = StyleSheet.create({
     color: '#C2410C',
   },
   list: {
-    gap: 10,
+    gap: 0,
   },
   row: {
-    minHeight: 72,
+    minHeight: 88,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#EFECE6',
-    padding: 10,
-    shadowColor: '#181615',
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+    gap: 14,
+    paddingVertical: 12,
+  },
+  hairline: {
+    borderTopWidth: 1,
+    borderTopColor: '#ECE7DF',
   },
   thumb: {
-    width: 54,
-    height: 54,
-    borderRadius: 14,
+    width: 72,
+    height: 72,
+    borderRadius: 16,
     backgroundColor: '#EFECE6',
   },
   textCol: {

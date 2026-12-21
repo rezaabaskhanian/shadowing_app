@@ -125,7 +125,8 @@ func (h Handler) ListScene(c echo.Context) error {
 	}
 
 	// صحنه‌های منتشرنشده (پیش‌نویس/آرشیو) فقط برای ادمین نمایش داده می‌شوند؛
-	// کاربر عادی هم فقط صحنه‌های مجاز برای سطح خودش را می‌بیند.
+	// همه‌ی صحنه‌های منتشرشده در همه‌ی سطح‌ها برگردانده می‌شوند و قفل اشتراک
+	// پایین‌تر روی موارد غیررایگان اعمال می‌شود.
 	if !isAdminCaller(c) {
 		published := scenes[:0]
 		for _, s := range scenes {
@@ -133,7 +134,7 @@ func (h Handler) ListScene(c echo.Context) error {
 				published = append(published, s)
 			}
 		}
-		scenes = filterByLevel(published, h.userDifficulty(c))
+		scenes = published
 	}
 
 	freeSamples := freeSampleSceneIDs(scenes)

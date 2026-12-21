@@ -19,6 +19,7 @@ import { useAuth } from '../../data/AuthContext';
 import { useLanguage } from '../../data/i18n';
 import { useNotifications } from '../../data/NotificationContext';
 import { useScenes } from '../../data/ScenesContext';
+import { useSubscription } from '../../data/SubscriptionContext';
 import { useToast } from '../../data/ToastContext';
 import { COLORS } from '../../theme/colors';
 import { FONT_FAMILY } from '../../theme/typography';
@@ -55,13 +56,13 @@ export const ProfileTabScreen: React.FC = () => {
   const rtl = language === 'fa';
   const { user, logout } = useAuth();
   const { reload: reloadScenes } = useScenes();
+  const { subscription, refreshSubscription } = useSubscription();
   const { learningGoal, setLearningGoal } = useNotifications();
   const toast = useToast();
 
   const [myLevel, setMyLevelState] = useState<MyLevel | null>(null);
   const [savingLevel, setSavingLevel] = useState(false);
   const [points, setPoints] = useState(0);
-  const [subscription, setSubscription] = useState<SubscriptionStatus | null>(null);
   const [logoutVisible, setLogoutVisible] = useState(false);
   const [placementOpen, setPlacementOpen] = useState(false);
   const [placementItems, setPlacementItems] = useState<AssessmentItem[] | null>(null);
@@ -69,11 +70,11 @@ export const ProfileTabScreen: React.FC = () => {
 
   const load = useCallback(() => {
     getMyPoints().then(setPoints).catch(() => {});
-    getSubscriptionStatus().then(setSubscription).catch(() => {});
+    refreshSubscription();
     getMyLevel().then(setMyLevelState).catch(() => {});
     getAssessmentTestV2().then(setPlacementV2).catch(() => setPlacementV2(null));
     getAssessmentTest().then((items) => setPlacementItems(items && items.length > 0 ? items : null)).catch(() => setPlacementItems(null));
-  }, []);
+  }, [refreshSubscription]);
 
   useFocusEffect(load);
 

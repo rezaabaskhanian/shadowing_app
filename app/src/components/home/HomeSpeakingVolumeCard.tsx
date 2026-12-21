@@ -20,7 +20,24 @@ export const HomeSpeakingVolumeCard: React.FC<HomeSpeakingVolumeCardProps> = ({
   const animatedSentences = useCountUp(stats?.weekSentences ?? 0, 680);
   const animatedWords = useCountUp(stats?.weekWords ?? 0, 680);
 
-  if (!stats || stats.weekSentences <= 0) return null;
+  if (!stats || stats.weekSentences <= 0) {
+    const rrEmpty = rtl ? styles.rowReverse : undefined;
+    return (
+      <View style={styles.goalStrip}>
+        <View style={[styles.goalTop, rrEmpty]}>
+          <Text style={styles.goalTitle}>
+            {rtl ? 'هدف امروز: ۵ دقیقه صحبت با صدای بلند' : "Today's goal: 5 min speaking"}
+          </Text>
+          <Text style={styles.goalCount}>
+            {rtl ? '۰ از ۵ دقیقه' : '0 / 5 min'}
+          </Text>
+        </View>
+        <View style={styles.goalTrack}>
+          <View style={styles.goalFill} />
+        </View>
+      </View>
+    );
+  }
 
   const rr = rtl ? styles.rowReverse : undefined;
   const headline = rtl
@@ -112,6 +129,46 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.medium,
     fontSize: 10.5,
     color: '#78716C',
+  },
+  goalStrip: {
+    marginHorizontal: 18,
+    marginBottom: 18,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#EFECE6',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 9,
+  },
+  goalTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  goalTitle: {
+    flex: 1,
+    fontFamily: FONT_FAMILY.semiBold,
+    fontSize: 12.5,
+    color: '#181615',
+  },
+  goalCount: {
+    fontFamily: FONT_FAMILY.bold,
+    fontSize: 11.5,
+    color: '#B8320A',
+  },
+  goalTrack: {
+    height: 5,
+    borderRadius: 999,
+    backgroundColor: '#EFECE6',
+    overflow: 'hidden',
+  },
+  goalFill: {
+    width: '6%',
+    height: '100%',
+    borderRadius: 999,
+    backgroundColor: '#F24E1E',
   },
 });
 

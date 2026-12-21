@@ -35,7 +35,14 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
 }) => {
   const rr = rtl ? styles.rowReverse : undefined;
   const greetingText = getTimeGreeting(rtl);
-  const streakLabel = rtl ? `${toFa(streak)} روز` : `${streak}d`;
+  const hasStreak = streak > 0;
+  const streakLabel = hasStreak
+    ? rtl
+      ? `${toFa(streak)} روز`
+      : `${streak}d`
+    : rtl
+      ? 'شروع امروز'
+      : 'Start today';
   const Chevron = rtl ? ChevronLeft : ChevronRight;
 
   return (
@@ -70,13 +77,15 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
 
       <View style={[styles.actionsRow, rr]}>
         <TouchableOpacity
-          style={[styles.streakPill, rr]}
+          style={[styles.streakPill, hasStreak ? styles.streakActive : styles.streakIdle, rr]}
           onPress={onOpenStreakInfo}
           activeOpacity={0.78}
           accessibilityLabel="Streak information"
         >
-          <Flame size={14} color="#F24E1E" fill="#F24E1E" />
-          <Text style={styles.streakText}>{streakLabel}</Text>
+          {hasStreak && <Flame size={14} color="#B8320A" fill="#E84C22" />}
+          <Text style={[styles.streakText, hasStreak && styles.streakTextActive]}>
+            {streakLabel}
+          </Text>
         </TouchableOpacity>
 
         {onOpenDrawer && (
@@ -139,25 +148,26 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   streakPill: {
-    minHeight: 40,
+    minHeight: 34,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#FFFFFF',
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: '#EAE5DC',
     paddingHorizontal: 12,
-    shadowColor: '#181615',
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
+  },
+  streakActive: {
+    backgroundColor: '#FCEEE8',
+  },
+  streakIdle: {
+    backgroundColor: '#EFECE6',
   },
   streakText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 12.5,
-    color: '#181615',
+    fontSize: 12,
+    color: '#57534E',
+  },
+  streakTextActive: {
+    color: '#B8320A',
   },
   menuBtn: {
     width: 40,

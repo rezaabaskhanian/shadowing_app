@@ -59,6 +59,7 @@ import { getRoleplays, type Roleplay } from '../../api/conversation';
 import { getMyLevel } from '../../api/assessment';
 import { getSubscriptionStatus } from '../../api/billing';
 import { useAuth } from '../../data/AuthContext';
+import { useSubscription } from '../../data/SubscriptionContext';
 import { is4000WordsItem } from '../../api/scenes';
 import { ensureTrackPlayerSetup } from '../../services/audio/trackPlayerSetup';
 import { markPodcastListened, resolvePodcastAudioUrl } from '../../services/audio/podcastCache';
@@ -68,6 +69,11 @@ import { formatDuration } from './PodcastListScreen';
 import { KaraokeText } from '../../components/KaraokeText';
 import { Slideshow, slideStarts } from '../../components/Slideshow';
 import { WordDictionaryModal } from '../../components/WordDictionaryModal';
+import { PodcastNextStepBar } from './PodcastNextStepBar';
+import { PodcastHeader } from './PodcastHeader';
+import { PodcastPlayerBar } from './PodcastPlayerBar';
+import { PodcastTranscriptView } from './PodcastTranscriptView';
+import { PodcastListeningView } from './PodcastListeningView';
 
 const RATES = [0.5, 0.75, 1, 1.25];
 const FREE_PODCASTS_COUNT = 4;
@@ -100,17 +106,8 @@ export const PodcastScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { user } = useAuth();
-  const [isSubscribed, setIsSubscribed] = useState(false);
-
-  useEffect(() => {
-    if (user?.role === 'admin') {
-      setIsSubscribed(true);
-    } else {
-      getSubscriptionStatus()
-        .then((s) => setIsSubscribed(!!s?.active))
-        .catch(() => setIsSubscribed(false));
-    }
-  }, [user?.role]);
+  const { isSubscribed, refreshSubscription } = useSubscription();
+  useFocusEffect(useCallback(() => { refreshSubscription(); }, [refreshSubscription]));
 
   const initialPodcastId: string | undefined = route.params?.podcastId;
   const [currentId, setCurrentId] = useState<string | undefined>(initialPodcastId);
@@ -471,8 +468,7 @@ export const PodcastScreen: React.FC = () => {
       autoplayRef.current = enabled;
 
       if (initialPodcastId) {
-        const shouldAuto = route.params?.autoPlay ?? true;
-        loadAndPlayPodcast(initialPodcastId, shouldAuto);
+        loadAndPlayPodcast(initialPodcastId, false);
       } else {
         setLoadError(true);
       }
@@ -485,7 +481,7 @@ export const PodcastScreen: React.FC = () => {
         transitionTimerRef.current = null;
       }
     };
-  }, [initialPodcastId, loadAndPlayPodcast, route.params?.autoPlay]);
+  }, [initialPodcastId, loadAndPlayPodcast]);
 
   const toggleAutoplay = async (val: boolean) => {
     setAutoplay(val);
@@ -822,184 +818,35 @@ export const PodcastScreen: React.FC = () => {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + SPACING.s }]}>
-      {/* سربرگ مدرن پلیر با دکمه بازگشت و تغییر وضعیت متن */}
-      <View style={[styles.topRow, rr]}>
-        <TouchableOpacity
-          style={styles.circleBtn}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.8}
-        >
-          <X size={18} color="#191C21" />
-        </TouchableOpacity>
-
-        <View style={styles.topTitleWrap}>
-          <Text style={styles.topTitle} numberOfLines={1}>
-            {podcast.title}
-          </Text>
-          <Text style={styles.topSub}>{t('podcastPlayerSub')}</Text>
-        </View>
-
-        <TouchableOpacity
-          style={[styles.circleBtn, showTranscript && styles.circleBtnActive]}
-          onPress={() => setShowTranscript((v) => !v)}
-          activeOpacity={0.8}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          {showTranscript ? (
-            <EyeOff size={18} color={COLORS.primary} />
-          ) : (
-            <FileText size={18} color="#697082" />
-          )}
-        </TouchableOpacity>
+      <View style={{ paddingHorizontal: SPACING.l }}>
+        <PodcastHeader
+          title={podcast.title}
+          showTranscript={showTranscript}
+          rtl={rtl}
+          onClose={() => navigation.goBack()}
+          onSetMode={setShowTranscript}
+        />
       </View>
 
       <ScrollView
         ref={scrollRef}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 160 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 145 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* کاور عکاسی یا اسلایدشو */}
-        {slideImages.length > 0 ? (
-          <Slideshow
-            uris={slideImages.map((img) => absUrl(img.url))}
-            activeIndex={activeSlide}
-            playing={playing}
-            style={styles.cover}
-          />
-        ) : (
-          !!podcast.cover_url && (
-            <View style={styles.coverWrap}>
-              <Image source={{ uri: absUrl(podcast.cover_url) }} style={styles.cover} resizeMode="cover" />
-            </View>
-          )
-        )}
-
-        {/* کارت توضیحات و تنظیمات پخش */}
-        <View style={styles.infoCard}>
-          {!!podcast.description_fa && (
-            <Text style={[styles.desc, { textAlign: rtl ? 'right' : 'left' }]}>
-              {podcast.description_fa}
-            </Text>
-          )}
-
-          {/* ردیف دکمه‌های کنترل سریع متن و ترجمه */}
-          <View style={[styles.optionsRow, rr]}>
-            <TouchableOpacity
-              style={[styles.pillBtn, !showTranscript && styles.pillBtnActive, rr]}
-              onPress={() => setShowTranscript((v) => !v)}
-              activeOpacity={0.8}
-            >
-              {showTranscript ? (
-                <EyeOff size={14} color="#697082" />
-              ) : (
-                <FileText size={14} color={COLORS.primary} />
-              )}
-              <Text style={[styles.pillBtnText, !showTranscript && styles.pillBtnTextActive]}>
-                {showTranscript ? t('podcastHideTranscript') : t('podcastShowTranscript')}
-              </Text>
-            </TouchableOpacity>
-
-            {showTranscript && (
-              <TouchableOpacity
-                style={[styles.pillBtn, showTranslation && styles.pillBtnActive, rr]}
-                onPress={() => setShowTranslation((v) => !v)}
-                activeOpacity={0.8}
-              >
-                <Sparkles size={13} color={showTranslation ? COLORS.primary : '#697082'} />
-                <Text style={[styles.pillBtnText, showTranslation && styles.pillBtnTextActive]}>
-                  {t('podcastShowTranslation')}
-                </Text>
-              </TouchableOpacity>
-            )}
-
-            {lines.length > 0 && (
-              <TouchableOpacity
-                style={[styles.pillBtn, rr]}
-                onPress={() => setFullTranscriptVisible(true)}
-                activeOpacity={0.8}
-              >
-                <FileText size={13} color={COLORS.primary} />
-                <Text style={styles.pillBtnText}>
-                  {rtl ? 'متن کامل (Transcript)' : 'Full Transcript'}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* ردیف پخش خودکار قسمت بعدی */}
-          <View style={styles.autoplayRow}>
-            {/* ردیف اصلی: عنوان و سوییچ فعال‌سازی */}
-            <View style={[styles.autoplayHeaderRow, rr]}>
-              <View style={[styles.autoplayTitleRow, rr]}>
-                <ListMusic size={15} color={autoplay ? COLORS.primary : '#8E95A5'} />
-                <Text style={styles.autoplayTitle}>{t('podcastAutoplayNext')}</Text>
-              </View>
-              <Switch
-                value={autoplay}
-                onValueChange={toggleAutoplay}
-                trackColor={{ false: '#E2DDD5', true: COLORS.primary }}
-                thumbColor={COLORS.white}
-              />
-            </View>
-
-            {/* جزئیات و دکمه تست در ردیف مجزا هنگام فعال بودن (جلوگیری از تداخل در گوشی‌های با صفحه کوچکتر مثل J5) */}
-            {autoplay && (
-              <View style={[styles.autoplayDetailsRow, rr]}>
-                <View style={[styles.autoplayNextInfo, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                  {isLastFreeEpisode ? (
-                    <TouchableOpacity onPress={() => navigation.navigate('Paywall')} activeOpacity={0.8}>
-                      <Text
-                        style={[
-                          styles.autoplayNextName,
-                          styles.autoplayWarning,
-                          { textAlign: rtl ? 'right' : 'left' },
-                        ]}
-                      >
-                        {t('podcastLastFreeEpisode')}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : nextPodcast ? (
-                    <Text
-                      style={[styles.autoplayNextName, { textAlign: rtl ? 'right' : 'left' }]}
-                      numberOfLines={1}
-                      ellipsizeMode="tail"
-                    >
-                      {t('podcastNextEpisodeLabel').replace('{title}', nextPodcast.title)}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.testVoiceBtn, rr]}
-                  onPress={() => announceNextPodcast(nextPodcast?.title || podcast?.title)}
-                  activeOpacity={0.75}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                >
-                  <Volume2 size={13} color={COLORS.primary} />
-                  <Text style={styles.testVoiceText}>{t('podcastTestCue')}</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-          </View>
-        </View>
-
-        {/* بنر لودینگ و اعلام اپیزود بعدی هنگام انتقال */}
         {transitioningTitle && (
           <View
-            style={[
-              {
-                flexDirection: rtl ? 'row-reverse' : 'row',
-                alignItems: 'center',
-                gap: 10,
-                backgroundColor: '#FFF0EB',
-                borderWidth: 1,
-                borderColor: '#FFD6C9',
-                borderRadius: 16,
-                paddingHorizontal: 14,
-                paddingVertical: 11,
-                marginBottom: 12,
-              },
-            ]}
+            style={{
+              flexDirection: rtl ? 'row-reverse' : 'row',
+              alignItems: 'center',
+              gap: 10,
+              backgroundColor: '#FFF0EB',
+              borderWidth: 1,
+              borderColor: '#FFD6C9',
+              borderRadius: 16,
+              paddingHorizontal: 14,
+              paddingVertical: 11,
+              marginBottom: 12,
+            }}
           >
             <ActivityIndicator size="small" color="#FF4D15" />
             <Text
@@ -1019,545 +866,90 @@ export const PodcastScreen: React.FC = () => {
           </View>
         )}
 
-        {/* حالت فقط شنیداری (بدون متن) */}
-        {!showTranscript ? (
-          <View style={styles.listeningNotice}>
-            <View style={styles.listeningIconWrap}>
-              <Headphones size={24} color={COLORS.primary} />
-            </View>
-            <View style={styles.listeningTextWrap}>
-              <Text style={styles.listeningNoticeTitle}>{t('podcastListeningModeTitle')}</Text>
-              <Text style={styles.listeningNoticeSub}>
-                {rtl
-                  ? 'متن مخفی است تا تمرکز شما کاملاً بر تقویت مهارت شنیداری باشد.'
-                  : 'Transcript is hidden to focus purely on listening comprehension.'}
-              </Text>
-            </View>
-          </View>
+        {showTranscript ? (
+          <PodcastTranscriptView
+            lines={lines}
+            activeIdx={activeIdx}
+            coverUrl={podcast.cover_url}
+            description={podcast.description_fa}
+            showTranslation={showTranslation}
+            repeatLine={repeatLine}
+            repeatStartMs={repeatRef.current.start}
+            positionSV={positionSV}
+            rtl={rtl}
+            onToggleTranslation={() => setShowTranslation((v) => !v)}
+            onSeekToLine={seekToLine}
+            onLoopLine={toggleLoopForLine}
+            onLineLayout={(idx, y) => {
+              lineY.current[idx] = y;
+            }}
+          />
         ) : (
-          /* جملات گفتگو با هایلایت هم‌زمان کارائوکه */
-          lines.map((l, i) => {
-            const isActive = i === activeIdx;
-            const tone = speakerTone(l.speaker);
-
-            return (
-              <TouchableOpacity
-                key={l.id ?? i}
-                onLayout={(e) => {
-                  lineY.current[i] = e.nativeEvent.layout.y;
-                }}
-                style={[
-                  styles.lineCard,
-                  isActive && styles.lineCardActive,
-                ]}
-                onPress={() => seekToLine(l.start_ms)}
-                activeOpacity={0.8}
-              >
-                <View style={[styles.speakerRow, rr]}>
-                  <View style={[styles.avatar, { backgroundColor: tone.color }]}>
-                    <Text style={styles.avatarText}>{l.speaker.charAt(0).toUpperCase()}</Text>
-                  </View>
-                  <Text
-                    style={[
-                      styles.speaker,
-                      styles.flex1,
-                      { color: tone.color, textAlign: rtl ? 'right' : 'left' },
-                    ]}
-                  >
-                    {l.speaker}
-                  </Text>
-                  <TouchableOpacity
-                    style={[
-                      styles.lineLoopBtn,
-                      repeatLine && repeatRef.current.start === l.start_ms && styles.lineLoopBtnActive,
-                    ]}
-                    onPress={() => toggleLoopForLine(l)}
-                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    activeOpacity={0.75}
-                  >
-                    <Repeat1
-                      size={13}
-                      color={repeatLine && repeatRef.current.start === l.start_ms ? COLORS.white : COLORS.primary}
-                    />
-                    <Text
-                      style={[
-                        styles.lineLoopText,
-                        repeatLine && repeatRef.current.start === l.start_ms && { color: COLORS.white },
-                      ]}
-                    >
-                      {rtl ? 'تکرار' : 'Loop'}
-                    </Text>
-                  </TouchableOpacity>
-                  <Play
-                    size={13}
-                    color={isActive ? COLORS.primary : '#A09B90'}
-                    fill={isActive ? COLORS.primary : 'transparent'}
-                  />
-                </View>
-
-                {isActive ? (
-                  <>
-                    <KaraokeText
-                      text={l.text}
-                      startMs={l.start_ms}
-                      endMs={l.end_ms}
-                      positionMs={positionSV}
-                      textStyle={StyleSheet.flatten([styles.lineText, styles.lineTextActive])}
-                    />
-                    <View style={styles.wordTapRow}>
-                      {Array.from(
-                        new Set(
-                          l.text
-                            .split(/\s+/)
-                            .map((w) => w.replace(/^[^a-zA-Z']+|[^a-zA-Z']+$/g, ''))
-                            .filter((w) => w.length >= 3)
-                        )
-                      ).map((w) => (
-                        <TouchableOpacity
-                          key={w}
-                          style={styles.wordTapChip}
-                          onPress={() => setLookupWord({ word: w, sentence: l.text })}
-                          activeOpacity={0.75}
-                        >
-                          <Text style={styles.wordTapChipText}>{w}</Text>
-                        </TouchableOpacity>
-                      ))}
-                    </View>
-                  </>
-                ) : (
-                  <Text style={styles.lineText}>{l.text}</Text>
-                )}
-
-                {showTranslation && !!l.translation_fa && (
-                  <View style={styles.translationWrap}>
-                    <Text style={[styles.translation, { textAlign: rtl ? 'right' : 'left' }]}>
-                      {l.translation_fa}
-                    </Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            );
-          })
-        )}
-
-        {/* دکمه ضبط صدای من */}
-        {lines.length > 0 && (
-          <TouchableOpacity
-            style={styles.actionCard}
-            activeOpacity={0.88}
-            onPress={async () => {
+          <PodcastListeningView
+            slideUris={slideImages.map((img) => absUrl(img.url))}
+            activeSlide={activeSlide}
+            playing={playing}
+            coverUrl={podcast.cover_url}
+            description={podcast.description_fa}
+            autoplay={autoplay}
+            nextTitle={isLastFreeEpisode ? undefined : nextPodcast?.title}
+            onToggleAutoplay={toggleAutoplay}
+            vocabulary={podcast.vocabulary || []}
+            addedVocab={new Set(Object.keys(addedWords).filter((k) => addedWords[k]))}
+            onAddVocab={(v) => handleAddSingleWord(v.word, v.meaning_fa)}
+            onAddAllVocab={handleAddAllToLeitner}
+            hasLines={lines.length > 0}
+            hasScene={Boolean(podcast.scene_id)}
+            hasRoleplay={Boolean(roleplay)}
+            retellRecording={retellRecording}
+            hasRetellAudio={Boolean(retellFilePath)}
+            retellPlaying={retellPlaying}
+            rtl={rtl}
+            onOpenMyVersion={async () => {
               await TrackPlayer.pause().catch(() => {});
               navigation.navigate('PodcastMyVersion', { podcastId: podcast.id, openedAt: Date.now() });
             }}
-          >
-            <View style={[styles.actionCardInner, rr]}>
-              <View style={styles.actionIconWrap}>
-                <Mic size={20} color={COLORS.primary} />
-              </View>
-              <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                <Text style={styles.actionCardTitle}>{t('myVersionButton')}</Text>
-                <Text style={styles.actionCardSub}>
-                  {rtl
-                    ? 'مکالمه را با صدای خودتان تکرار و ضبط کنید'
-                    : 'Shadow and record this dialogue in your own voice'}
-                </Text>
-              </View>
-              <ChevronIcon size={18} color={COLORS.primary} />
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* اتصال مستقیم به تمرین شادوئینگ صحنه و آزمایشگاه زبان در صورت وجود */}
-        {podcast.scene_id ? (
-          <>
-            <TouchableOpacity
-              style={[styles.actionCard, { borderColor: COLORS.tertiary }]}
-              activeOpacity={0.88}
-              onPress={async () => {
-                await TrackPlayer.pause().catch(() => {});
-                navigation.navigate('Shadowing', {
-                  scenarioId: podcast.scene_id,
-                  returnTo: 'Podcast',
-                });
-              }}
-            >
-              <View style={[styles.actionCardInner, rr]}>
-                <View style={[styles.actionIconWrap, { backgroundColor: COLORS.tertiaryLight }]}>
-                  <Layers size={20} color={COLORS.tertiary} />
-                </View>
-                <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                  <Text style={[styles.actionCardTitle, { color: COLORS.tertiary }]}>
-                    {rtl ? 'تمرین مکالمه این درس 🎧' : 'Scene Speaking Practice'}
-                  </Text>
-                  <Text style={styles.actionCardSub}>
-                    {rtl
-                      ? 'تمرین خط‌به‌خط، شکل موج صدا، برجسته‌سازی کلمات و هات‌اسپات‌ها'
-                      : 'Practice line-by-line with waveform and vocabulary hotspots'}
-                  </Text>
-                </View>
-                <ChevronIcon size={18} color={COLORS.tertiary} />
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[styles.actionCard, { borderColor: '#7C3AED' }]}
-              activeOpacity={0.88}
-              onPress={async () => {
-                await TrackPlayer.pause().catch(() => {});
-                navigation.navigate('LanguageLab', {
-                  scenarioId: podcast.scene_id,
-                });
-              }}
-            >
-              <View style={[styles.actionCardInner, rr]}>
-                <View style={[styles.actionIconWrap, { backgroundColor: '#F3E8FF' }]}>
-                  <Sparkles size={20} color="#7C3AED" />
-                </View>
-                <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                  <Text style={[styles.actionCardTitle, { color: '#7C3AED' }]}>
-                    {rtl ? 'تمرین پله‌ای در آزمایشگاه زبان' : 'Drill in Language Lab'}
-                  </Text>
-                  <Text style={styles.actionCardSub}>
-                    {rtl
-                      ? 'ساختن جمله‌های این پادکست به روش هرم جمله برای روان‌گویی'
-                      : 'Build sentences step-by-step with the pyramid method'}
-                  </Text>
-                </View>
-                <ChevronIcon size={18} color="#7C3AED" />
-              </View>
-            </TouchableOpacity>
-          </>
-        ) : null}
-
-        {/* اتصال به نقش‌آفرینی هوشمند */}
-        {roleplay && (
-          <TouchableOpacity
-            style={[styles.actionCard, { borderColor: '#2563EB' }]}
-            activeOpacity={0.88}
-            onPress={async () => {
+            onToggleRetellRecord={toggleRetellRecord}
+            onToggleRetellPlay={toggleRetellPlay}
+            onOpenShadowing={async () => {
+              await TrackPlayer.pause().catch(() => {});
+              navigation.navigate('Shadowing', { scenarioId: podcast.scene_id, returnTo: 'Podcast' });
+            }}
+            onOpenRoleplay={async () => {
               await TrackPlayer.pause().catch(() => {});
               navigation.navigate('AIConversation', {
                 roleplay,
-                sceneTitle: rtl ? roleplay.title_fa || roleplay.title : roleplay.title,
+                sceneTitle: rtl ? roleplay?.title_fa || roleplay?.title : roleplay?.title,
                 openedAt: Date.now(),
               });
             }}
-          >
-            <View style={[styles.actionCardInner, rr]}>
-              <View style={[styles.actionIconWrap, { backgroundColor: '#EFF6FF' }]}>
-                <MessageCircle size={20} color="#2563EB" />
-              </View>
-              <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                <Text style={[styles.actionCardTitle, { color: '#2563EB' }]}>{t('roleplayPractice')}</Text>
-                <Text style={styles.actionCardSub}>
-                  {rtl
-                    ? 'گفتگوی دوطرفه در این موقعیت با مربی هوش مصنوعی'
-                    : 'Practice real-life conversation with AI coach'}
-                </Text>
-              </View>
-              <ChevronIcon size={18} color="#2563EB" />
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* اتصال به تمرین دیکته و املای صوتی */}
-        {lines.length > 0 && (
-          <TouchableOpacity
-            style={[styles.actionCard, { borderColor: '#D97706' }]}
-            activeOpacity={0.88}
-            onPress={async () => {
+            onOpenDictation={async () => {
               await TrackPlayer.pause().catch(() => {});
               navigation.navigate('PodcastDictation', { podcastId: podcast.id, openedAt: Date.now() });
             }}
-          >
-            <View style={[styles.actionCardInner, rr]}>
-              <View style={[styles.actionIconWrap, { backgroundColor: '#FEF3C7' }]}>
-                <PenLine size={20} color="#D97706" />
-              </View>
-              <View style={[styles.actionCardText, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                <Text style={[styles.actionCardTitle, { color: '#D97706' }]}>
-                  {rtl ? 'تمرین دیکته و املای صوتی' : 'Audio Dictation Practice'}
-                </Text>
-                <Text style={styles.actionCardSub}>
-                  {rtl
-                    ? 'با شنیدن صوت، متن را تایپ کنید و املای واژگان را بسنجید'
-                    : 'Listen and type to test your spelling of key vocabulary'}
-                </Text>
-              </View>
-              <ChevronIcon size={18} color="#D97706" />
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* کارت بازگویی شنیده‌ها (Retell What You Heard) برای تقویت Speaking */}
-        {lines.length > 0 && (
-          <View style={styles.retellCard}>
-            <View style={[styles.retellHeader, rr]}>
-              <View style={styles.retellIconWrap}>
-                <Mic size={18} color={COLORS.primary} />
-              </View>
-              <View style={[styles.flex1, { alignItems: rtl ? 'flex-end' : 'flex-start' }]}>
-                <Text style={styles.retellTitle}>
-                  {rtl ? 'بازگویی شنیده‌ها (Retell)' : 'Retell What You Heard'}
-                </Text>
-                <Text style={styles.retellSub}>
-                  {rtl
-                    ? 'بعد از شنیدن اپیزود، خلاصه‌اش را در چند جمله به انگلیسی تعریف کن'
-                    : 'Summarize what you heard in 2–3 sentences in your own words'}
-                </Text>
-              </View>
-            </View>
-            <View style={[styles.retellActions, rr]}>
-              <TouchableOpacity
-                style={[styles.retellRecordBtn, retellRecording && styles.retellRecordBtnActive]}
-                onPress={toggleRetellRecord}
-                activeOpacity={0.85}
-              >
-                {retellRecording ? (
-                  <Square size={15} color={COLORS.white} fill={COLORS.white} />
-                ) : (
-                  <Mic size={16} color={COLORS.white} />
-                )}
-                <Text style={styles.retellRecordText}>
-                  {retellRecording
-                    ? (rtl ? 'توقف ضبط' : 'Stop Recording')
-                    : (rtl ? 'شروع بازگویی' : 'Record Retell')}
-                </Text>
-              </TouchableOpacity>
-
-              {!!retellFilePath && !retellRecording && (
-                <TouchableOpacity
-                  style={styles.retellPlayBtn}
-                  onPress={toggleRetellPlay}
-                  activeOpacity={0.85}
-                >
-                  {retellPlaying ? (
-                    <Pause size={15} color={COLORS.primary} />
-                  ) : (
-                    <Play size={15} color={COLORS.primary} />
-                  )}
-                  <Text style={styles.retellPlayText}>
-                    {retellPlaying ? (rtl ? 'توقف' : 'Stop') : (rtl ? 'شنیدن صدای خودم' : 'Play My Voice')}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        )}
-
-        {/* کارت واژگان کلیدی پادکست و همایندها (جمع‌شونده برای خلوت ماندن صفحه پخش) */}
-        {podcast.vocabulary && podcast.vocabulary.length > 0 && (
-          <View style={styles.vocabCard}>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              style={[styles.vocabTitleRow, rr, { justifyContent: 'space-between', alignItems: 'center' }]}
-              onPress={() => setVocabExpanded((v) => !v)}
-            >
-              <View style={[styles.vocabTitleInner, rr]}>
-                <Sparkles size={16} color={COLORS.primary} />
-                <Text style={styles.vocabTitle}>
-                  {rtl
-                    ? `واژگان کلیدی و کالوکیشن‌ها (${podcast.vocabulary.length})`
-                    : `${t('podcastVocabulary')} (${podcast.vocabulary.length})`}
-                </Text>
-              </View>
-              {vocabExpanded ? (
-                <ChevronUp size={18} color="#6B6560" />
-              ) : (
-                <ChevronDown size={18} color="#6B6560" />
-              )}
-            </TouchableOpacity>
-
-            {vocabExpanded && (
-              <>
-                <TouchableOpacity
-                  style={[styles.addAllLeitnerBtn, rr, { alignSelf: rtl ? 'flex-start' : 'flex-end', marginTop: 10 }]}
-                  activeOpacity={0.8}
-                  onPress={handleAddAllToLeitner}
-                  disabled={addingAll}
-                >
-                  <BookmarkPlus size={14} color="#FFFFFF" />
-                  <Text style={styles.addAllLeitnerText}>
-                    {addingAll ? (rtl ? 'در حال ثبت...' : 'Adding...') : (rtl ? 'افزودن همه به لایتنر' : 'Add all to Leitner')}
-                  </Text>
-                </TouchableOpacity>
-
-                <View style={styles.vocabListContainer}>
-              {podcast.vocabulary.map((v, i) => {
-                const c = VOCAB_COLORS[i % VOCAB_COLORS.length];
-                const isAdded = addedWords[v.word.toLowerCase()];
-                return (
-                  <View
-                    key={i}
-                    style={[
-                      styles.vocabRowCard,
-                      { backgroundColor: hexToRgba(c, 0.05), borderColor: hexToRgba(c, 0.2) },
-                    ]}
-                  >
-                    <View style={[styles.vocabRowHeader, rr]}>
-                      <View style={[styles.vocabWordWrap, rr]}>
-                        <Text style={[styles.vocabWordBold, { color: c }]}>{v.word}</Text>
-                        <Text style={styles.vocabMeaningText}>: {v.meaning_fa}</Text>
-                      </View>
-
-                      <TouchableOpacity
-                        style={[styles.singleLeitnerBtn, isAdded && styles.singleLeitnerBtnAdded]}
-                        onPress={() => handleAddSingleWord(v.word, v.meaning_fa)}
-                        disabled={isAdded}
-                        activeOpacity={0.7}
-                      >
-                        {isAdded ? (
-                          <Check size={12} color={COLORS.tertiary} />
-                        ) : (
-                          <Plus size={12} color={COLORS.primary} />
-                        )}
-                        <Text style={[styles.singleLeitnerText, isAdded && { color: COLORS.tertiary }]}>
-                          {isAdded ? (rtl ? 'در لایتنر' : 'Added') : (rtl ? 'لایتنر' : 'Leitner')}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-
-                    {v.collocation ? (
-                      <View style={[styles.collocationWrap, rr]}>
-                        <Text style={styles.collocationLabel}>📌 {rtl ? 'همایند (Collocation):' : 'Collocation:'}</Text>
-                        <Text style={styles.collocationText}>{v.collocation}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                );
-              })}
-            </View>
-              </>
-            )}
-          </View>
+            onOpenLanguageLab={async () => {
+              await TrackPlayer.pause().catch(() => {});
+              navigation.navigate('LanguageLab', { scenarioId: podcast.scene_id });
+            }}
+          />
         )}
       </ScrollView>
 
-      {/* پلیر شناور و شیک پایین صفحه */}
-      <View style={[styles.player, { paddingBottom: insets.bottom + SPACING.s }]}>
-        {/* نوار اطلاع ادامه پخش همراه با دکمه شروع از ابتدا */}
-        {resumeMs !== null && resumeMs > 3000 && (
-          <View style={[styles.resumeNoticeRow, rr]}>
-            <View style={[styles.resumeNoticeLeft, rr]}>
-              <RotateCcw size={12} color={COLORS.primary} />
-              <Text style={styles.resumeNoticeText}>
-                {t('podcastResumeNotice').replace('{time}', formatDuration(Math.round(resumeMs / 1000)))}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.resumeStartOverBtn}
-              onPress={handleRestartPodcast}
-              activeOpacity={0.75}
-              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
-            >
-              <Text style={styles.resumeStartOverText}>{t('podcastStartOver')}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        <TouchableOpacity
-          activeOpacity={1}
-          onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width || 1)}
-          onPress={(e) => seekToFraction(e.nativeEvent.locationX)}
-          style={styles.progressHit}
-        >
-          <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progress * 100}%` }]} />
-          </View>
-        </TouchableOpacity>
-
-        <View style={styles.timeRow}>
-          <Text style={styles.time}>{formatDuration(positionMs / 1000)}</Text>
-          <Text style={styles.time}>{formatDuration(podcast.duration_seconds)}</Text>
-        </View>
-
-        <View style={styles.controls}>
-          <TouchableOpacity
-            style={styles.controlIconBtn}
-            onPress={prevLine}
-            disabled={!ready}
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <SkipBack size={22} color="#191C21" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.controlIconBtn}
-            onPress={() => seekBy(-10)}
-            disabled={!ready}
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <RotateCcw size={22} color="#191C21" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.playBtn}
-            onPress={togglePlay}
-            disabled={!ready}
-            activeOpacity={0.88}
-          >
-            {!ready ? (
-              <ActivityIndicator color={COLORS.white} />
-            ) : playing ? (
-              <Pause size={28} color={COLORS.white} fill={COLORS.white} />
-            ) : (
-              <Play size={28} color={COLORS.white} fill={COLORS.white} style={{ marginLeft: 2 }} />
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.controlIconBtn}
-            onPress={() => seekBy(10)}
-            disabled={!ready}
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <RotateCw size={22} color="#191C21" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.controlIconBtn}
-            onPress={nextLine}
-            disabled={!ready}
-            activeOpacity={0.75}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <SkipForward size={22} color="#191C21" />
-          </TouchableOpacity>
-        </View>
-
-        <View style={[styles.rates, rr]}>
-          <TouchableOpacity
-            style={[styles.repeatBtn, repeatLine && styles.repeatBtnActive]}
-            onPress={toggleRepeat}
-            disabled={!ready || (activeIdx < 0 && !repeatLine)}
-            activeOpacity={0.85}
-          >
-            <Repeat1 size={14} color={repeatLine ? COLORS.primary : '#697082'} />
-            <Text style={[styles.repeatText, repeatLine && styles.repeatTextActive]}>
-              {rtl ? 'تکرار جمله' : 'Loop line'}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.ratePillsWrap}>
-            {RATES.map((r) => {
-              const isSelected = rate === r;
-              return (
-                <TouchableOpacity
-                  key={r}
-                  style={[styles.rateBtn, isSelected && styles.rateBtnActive]}
-                  onPress={() => changeRate(r)}
-                  activeOpacity={0.85}
-                >
-                  <Text style={[styles.rateText, isSelected && styles.rateTextActive]}>{r}x</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      </View>
+      <PodcastPlayerBar
+        ready={ready}
+        playing={playing}
+        positionMs={positionMs}
+        durationMs={durationMs}
+        rate={rate}
+        repeatLine={repeatLine}
+        canRepeat={activeIdx >= 0}
+        bottomInset={insets.bottom}
+        rtl={rtl}
+        onTogglePlay={togglePlay}
+        onSeekBy={seekBy}
+        onChangeRate={changeRate}
+        onToggleRepeat={toggleRepeat}
+      />
 
       <Modal
         visible={fullTranscriptVisible}

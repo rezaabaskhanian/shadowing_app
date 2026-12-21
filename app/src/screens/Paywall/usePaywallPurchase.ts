@@ -9,7 +9,10 @@ import {
 } from '../../api/billing';
 import { CAFEBAZAAR_RSA_KEY } from '../../api/config';
 import { getMyPoints } from '../../api/submissions';
+import { useAuth } from '../../data/AuthContext';
 import { useScenes } from '../../data/ScenesContext';
+import { useSubscription } from '../../data/SubscriptionContext';
+import { useToast } from '../../data/ToastContext';
 import { track } from '../../services/analytics';
 
 export const LIFETIME_DAYS = 3650;
@@ -20,6 +23,9 @@ export const formatPlanNumber = (n: number, lang: 'en' | 'fa') =>
 
 export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 'fa') {
   const { reload } = useScenes();
+  const { isGuest, openAuthModal } = useAuth();
+  const toast = useToast();
+  const { markSubscribedLocally, refreshSubscription } = useSubscription();
   const bazaar = useBazaar(CAFEBAZAAR_RSA_KEY || null);
 
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
@@ -77,6 +83,15 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
   };
 
   const handleBuy = async () => {
+    if (isGuest) {
+      toast.info(
+        language === 'fa'
+          ? 'برای خرید اشتراک، ابتدا حساب کاربری بسازید'
+          : 'Please sign up before purchasing a subscription'
+      );
+      openAuthModal();
+      return;
+    }
     if (!selectedPlan || !selectedPlan.product_id) return;
     track('paywall_tapped', selectedPlan.product_id);
     setPhase('buying');
@@ -88,7 +103,8 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
       await verifyPurchase(selectedPlan.product_id, result.purchaseToken, redeemPoints ? points : 0);
       await bazaar.consumePurchase(result.purchaseToken).catch(() => {});
       track('purchase_completed', selectedPlan.product_id);
-      await reload();
+      markSubscribedLocally();
+      await Promise.all([refreshSubscription(), reload()]);
       setPhase('success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -103,6 +119,15 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
   };
 
   const handleRestore = async () => {
+    if (isGuest) {
+      toast.info(
+        language === 'fa'
+          ? 'برای بازیابی خرید قبلی، ابتدا وارد حساب خود شوید'
+          : 'Please sign in to restore previous purchases'
+      );
+      openAuthModal();
+      return;
+    }
     setPhase('restoring');
     setErrorDetail(null);
     try {
@@ -117,7 +142,8 @@ export function usePaywallPurchase(t: (key: string) => string, language: 'en' | 
         await verifyPurchase(p.productId, p.purchaseToken);
       }
       track('restore_completed', String(purchased.length));
-      await reload();
+      markSubscribedLocally();
+      await Promise.all([refreshSubscription(), reload()]);
       setPhase('success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

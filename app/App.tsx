@@ -11,6 +11,7 @@ import { ScenesProvider } from './src/data/ScenesContext';
 import { VocabProvider } from './src/data/VocabContext';
 import { LanguageProvider } from './src/data/i18n';
 import { AuthProvider, useAuth } from './src/data/AuthContext';
+import { SubscriptionProvider } from './src/data/SubscriptionContext';
 import { PracticeSettingsProvider } from './src/data/PracticeSettingsContext';
 
 import { NotificationProvider } from './src/data/NotificationContext';
@@ -199,7 +200,9 @@ export default function App() {
           <LanguageProvider>
             <ToastProvider>
               <AuthProvider>
-                <AppContent showSplash={showSplash} />
+                <SubscriptionProvider>
+                  <AppContent showSplash={showSplash} />
+                </SubscriptionProvider>
               </AuthProvider>
               <Toast />
             </ToastProvider>
