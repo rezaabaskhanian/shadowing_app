@@ -944,7 +944,6 @@ export const HomeScreen = () => {
               : undefined
           }
           onOpenStreakInfo={() => setStreakInfoVisible(true)}
-          onOpenDrawer={() => setDrawerVisible(true)}
           heroImageUri={featuredScenario?.imageUri}
           heroTitle={featuredScenario?.title}
           heroDescription={(() => {

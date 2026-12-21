@@ -1,18 +1,17 @@
-import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BookOpen, Check, Eye, MoreHorizontal, Trash2, X } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Eye, MoreHorizontal, Trash2, X } from 'lucide-react-native';
 
 import { Celebration } from '../components/Celebration';
 import { ConfirmModal } from '../components/ConfirmModal';
-import { useFeedbackPop } from '../components/FeedbackPop';
 import { IdiomList } from '../components/IdiomList';
 import { VerbList } from '../components/VerbList';
 import { useLanguage } from '../data/i18n';
-import { isDue, MAX_LEVEL, useVocab } from '../data/VocabContext';
-import { FONT_FAMILY } from '../theme/typography';
+import { isDue, useVocab, type BoxWord } from '../data/VocabContext';
 import { LeitnerFlashcard } from './Leitner/LeitnerFlashcard';
+import { leitnerStyles as styles } from './Leitner/leitnerStyles';
 import { LeitnerTabsBar, type LeitnerTabKey } from './Leitner/LeitnerTabsBar';
 
 const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
@@ -28,10 +27,11 @@ export const LeitnerScreen = () => {
 
   const [activeTab, setActiveTab] = useState<LeitnerTabKey>('today');
   const [focusPhrases, setFocusPhrases] = useState<string[]>([]);
+  const [sessionWords, setSessionWords] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
+  const [advancing, setAdvancing] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
-  const feedback = useFeedbackPop(80);
 
   const initialTab = route.params?.initialTab;
   useEffect(() => {
@@ -42,43 +42,77 @@ export const LeitnerScreen = () => {
     }
   }, [initialTab, navigation, route.params?.idiomPhrases]);
 
-  useEffect(() => setRevealed(false), [index]);
-  useEffect(() => setIndex(0), [activeTab, box.length]);
+  const buildSnapshot = useCallback((tab: LeitnerTabKey) => {
+    const filtered = (tab === 'today' ? box.filter(isDue) : box)
+      .slice()
+      .sort((a, b) => a.level - b.level || a.nextReview - b.nextReview);
+    return filtered.map((item) => item.word);
+  }, [box]);
 
-  const dueOnly = activeTab === 'today';
+  // Freeze the active deck when entering a tab so promote/demote never skips cards.
+  useEffect(() => {
+    if (activeTab === 'today' || activeTab === 'all') {
+      setSessionWords(buildSnapshot(activeTab));
+      setIndex(0);
+      setRevealed(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTab]);
+
+  useEffect(() => {
+    if ((activeTab === 'today' || activeTab === 'all') && sessionWords.length === 0 && box.length > 0 && index === 0) {
+      setSessionWords(buildSnapshot(activeTab));
+    }
+  }, [activeTab, box.length, buildSnapshot, index, sessionWords.length]);
+
+  useEffect(() => { setRevealed(false); }, [index]);
+
+  const wordMap = useMemo(() => {
+    const map = new Map<string, BoxWord>();
+    box.forEach((item) => map.set(item.word, item));
+    return map;
+  }, [box]);
+
   const dueCount = box.filter(isDue).length;
-  const list = (dueOnly ? box.filter(isDue) : box).sort(
-    (a, b) => a.level - b.level || a.nextReview - b.nextReview
+  const list = useMemo(
+    () => sessionWords.map((w) => wordMap.get(w)).filter((item): item is BoxWord => Boolean(item)),
+    [sessionWords, wordMap],
   );
   const current = list[index];
   const isDone = list.length > 0 && index >= list.length;
-  const progressPct = list.length > 0 ? Math.min(100, Math.round(((index + 1) / list.length) * 100)) : 0;
+  const progressPct = list.length > 0 ? Math.min(100, Math.round((Math.min(index + 1, list.length) / list.length) * 100)) : 0;
 
   const handleAdvance = (direction: 'know' | 'forgot') => {
-    if (!current) return;
-    if (direction === 'know') {
-      promote(current.word);
-      feedback.show('correct', t('leitnerFeedbackKnew'), t('leitnerFeedbackKnewSub').replace('{word}', current.word).replace('{level}', String(Math.min(MAX_LEVEL, current.level + 1))));
-    } else {
-      demote(current.word);
-      feedback.show('wrong', t('leitnerFeedbackForgot'), t('leitnerFeedbackForgotSub').replace('{word}', current.word));
-    }
-    setIndex((i) => i + 1);
+    if (!current || advancing) return;
+    setAdvancing(true);
+    if (direction === 'know') promote(current.word); else demote(current.word);
+    setRevealed(false);
+    setTimeout(() => { setIndex((i) => i + 1); setAdvancing(false); }, 260);
   };
+
+  const handleRestart = () => {
+    setSessionWords(buildSnapshot(activeTab));
+    setIndex(0);
+    setRevealed(false);
+  };
+
+  const BackIcon = rtl ? ArrowRight : ArrowLeft;
+  const goBack = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('ReviewHub'));
+  const isCardsMode = activeTab === 'today' || activeTab === 'all';
+  const headerTitle = activeTab === 'verbs' ? t('verbsTab') : activeTab === 'idioms' ? t('idiomsTab') : t('leitnerBoxTitle');
 
   return (
     <View style={[styles.screen, { paddingTop: Math.max(insets.top, 12) + 8 }]}>
       <View style={styles.body}>
         <View style={[styles.header, rr]}>
-          <Text style={styles.headerTitle}>{t('leitnerBoxTitle')}</Text>
-          {dueCount > 0 && <View style={styles.duePill}><Text style={styles.duePillText}>{rtl ? `${toFa(dueCount)} مرور امروز` : `${dueCount} due`}</Text></View>}
+          <View style={[styles.headerLeft, rr]}>
+            <TouchableOpacity style={styles.backBtn} onPress={goBack} activeOpacity={0.8}><BackIcon size={18} color="#181615" strokeWidth={2.2} /></TouchableOpacity>
+            <Text style={styles.headerTitle}>{headerTitle}</Text>
+          </View>
+          {isCardsMode && dueCount > 0 && <View style={styles.duePill}><Text style={styles.duePillText}>{rtl ? `${toFa(dueCount)} مرور امروز` : `${dueCount} due`}</Text></View>}
         </View>
 
-        <LeitnerTabsBar
-          activeTab={activeTab} dueCount={dueCount} totalCount={box.length} rtl={rtl}
-          labels={{ today: t('today'), all: t('all'), verbs: t('verbsTab'), idioms: t('idiomsTab') }}
-          onSelect={setActiveTab}
-        />
+        {isCardsMode && <LeitnerTabsBar activeTab={activeTab} dueCount={dueCount} totalCount={box.length} rtl={rtl} labels={{ today: t('today'), all: t('all'), verbs: t('verbsTab'), idioms: t('idiomsTab') }} onSelect={setActiveTab} />}
 
         {activeTab === 'idioms' ? (
           <IdiomList focusPhrases={focusPhrases} />
@@ -91,7 +125,7 @@ export const LeitnerScreen = () => {
         ) : isDone ? (
           <View style={styles.doneWrap}>
             <EmptyState icon={<Celebration kind="reviewDone" size={116} />} title={t('leitnerDoneTitle')} text={t('leitnerDoneText')} />
-            <TouchableOpacity style={styles.reviewAgainBtn} onPress={() => setIndex(0)} activeOpacity={0.86}>
+            <TouchableOpacity style={styles.reviewAgainBtn} onPress={handleRestart} activeOpacity={0.86}>
               <Text style={styles.reviewAgainText}>{t('reviewAgain')}</Text>
             </TouchableOpacity>
           </View>
@@ -115,7 +149,7 @@ export const LeitnerScreen = () => {
               flipped={revealed}
               rtl={rtl}
               labels={{ knewIt: t('knewIt'), forgotIt: t('forgotIt'), level: t('level'), tapToReveal: t('tapToReveal') }}
-              onFlip={() => setRevealed(true)}
+              onFlip={() => setRevealed((r) => !r)}
               onSwipeKnow={() => handleAdvance('know')}
               onSwipeForgot={() => handleAdvance('forgot')}
             />
@@ -141,18 +175,15 @@ export const LeitnerScreen = () => {
         )}
       </View>
 
-      {feedback.element}
       <ConfirmModal
         visible={confirmRemove && !!current}
-        icon={<Trash2 size={24} color="#FFFFFF" />}
-        color="#DC2626"
-        title={t('removeWord')}
-        body={current?.word}
-        confirmLabel={t('removeWord')}
-        cancelLabel={t('cancel')}
+        icon={<Trash2 size={24} color="#FFFFFF" />} color="#DC2626"
+        title={t('removeWord')} body={current?.word} confirmLabel={t('removeWord')} cancelLabel={t('cancel')}
         onConfirm={() => {
-          if (current) remove(current.word);
-          setIndex((i) => Math.min(i, Math.max(0, list.length - 2)));
+          if (current) {
+            remove(current.word);
+            setSessionWords((prev) => prev.filter((w) => w !== current.word));
+          }
           setConfirmRemove(false);
         }}
         onCancel={() => setConfirmRemove(false)}
@@ -162,33 +193,5 @@ export const LeitnerScreen = () => {
 };
 
 const EmptyState = ({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) => (
-  <View style={styles.emptyWrap}>
-    <View style={styles.emptyIcon}>{icon}</View>
-    <Text style={styles.emptyTitle}>{title}</Text>
-    <Text style={styles.emptyText}>{text}</Text>
-  </View>
+  <View style={styles.emptyWrap}><View style={styles.emptyIcon}>{icon}</View><Text style={styles.emptyTitle}>{title}</Text><Text style={styles.emptyText}>{text}</Text></View>
 );
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FAF8F5' }, body: { flex: 1, paddingHorizontal: 18, paddingBottom: 112 },
-  rowReverse: { flexDirection: 'row-reverse' }, header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  headerTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 21, color: '#181615' },
-  duePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#FFF1EC' },
-  duePillText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 11.5, color: '#C2410C' },
-  reviewArea: { flex: 1, gap: 14 }, progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  progressCount: { fontFamily: FONT_FAMILY.semiBold, fontSize: 12.5, color: '#6B6560' },
-  track: { flex: 1, flexDirection: 'row', height: 6, borderRadius: 999, backgroundColor: '#EFECE6', overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 999, backgroundColor: '#F24E1E' },
-  moreBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EAE5DC', alignItems: 'center', justifyContent: 'center' },
-  revealBtn: { height: 52, borderRadius: 999, backgroundColor: '#181615', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  revealText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#FFFFFF' }, actionsRow: { flexDirection: 'row', gap: 10 },
-  actionBtn: { flex: 1, height: 52, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  forgotBtn: { backgroundColor: '#FEE2E2' }, forgotText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#DC2626' },
-  knewBtn: { backgroundColor: '#0E7C5B' }, knewText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#FFFFFF' },
-  doneWrap: { flex: 1, justifyContent: 'center', gap: 14 },
-  reviewAgainBtn: { height: 50, borderRadius: 999, backgroundColor: '#F24E1E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28, alignSelf: 'center' },
-  reviewAgainText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#181615' },
-  emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, gap: 8 },
-  emptyIcon: { marginBottom: 6 }, emptyTitle: { fontFamily: FONT_FAMILY.bold, fontSize: 17, color: '#181615', textAlign: 'center' },
-  emptyText: { fontFamily: FONT_FAMILY.regular, fontSize: 13.5, lineHeight: 22, color: '#6B6560', textAlign: 'center' },
-});

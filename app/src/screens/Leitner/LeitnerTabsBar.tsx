@@ -34,8 +34,6 @@ export const LeitnerTabsBar: React.FC<LeitnerTabsBarProps> = ({
   const tabs: Array<{ key: LeitnerTabKey; text: string }> = [
     { key: 'today', text: `${labels.today} (${num(dueCount)})` },
     { key: 'all', text: `${labels.all} (${num(totalCount)})` },
-    { key: 'verbs', text: labels.verbs },
-    { key: 'idioms', text: labels.idioms },
   ];
 
   return (

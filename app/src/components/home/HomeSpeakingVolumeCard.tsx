@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { WeeklySpeakingStats } from '../../data/spokenVolume';
+import { useCountUp } from '../../hooks/useCountUp';
 import { FONT_FAMILY } from '../../theme/typography';
 
 interface HomeSpeakingVolumeCardProps {
@@ -16,15 +17,18 @@ export const HomeSpeakingVolumeCard: React.FC<HomeSpeakingVolumeCardProps> = ({
   stats,
   rtl,
 }) => {
+  const animatedSentences = useCountUp(stats?.weekSentences ?? 0, 680);
+  const animatedWords = useCountUp(stats?.weekWords ?? 0, 680);
+
   if (!stats || stats.weekSentences <= 0) return null;
 
   const rr = rtl ? styles.rowReverse : undefined;
   const headline = rtl
-    ? `این هفته ${toFa(stats.weekSentences)} جمله گفتی`
-    : `${stats.weekSentences} sentences spoken this week`;
+    ? `این هفته ${toFa(animatedSentences)} جمله گفتی`
+    : `${animatedSentences} sentences spoken this week`;
   const subtext = rtl
-    ? `${toFa(stats.weekWords)} کلمه با صدای بلند · ${toFa(stats.activeDaysThisWeek)} روز فعال`
-    : `${stats.weekWords} words out loud · ${stats.activeDaysThisWeek} active days`;
+    ? `${toFa(animatedWords)} کلمه با صدای بلند · ${toFa(stats.activeDaysThisWeek)} روز فعال`
+    : `${animatedWords} words out loud · ${stats.activeDaysThisWeek} active days`;
 
   return (
     <View style={[styles.card, rr]}>

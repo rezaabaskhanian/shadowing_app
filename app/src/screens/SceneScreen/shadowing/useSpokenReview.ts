@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { evaluateRecording } from '../../../api/shadowing';
 import { recordSpokenSrsResult, type SpokenSrsItem } from '../../../data/spokenSrs';
 import { recordSpokenUtterance } from '../../../data/spokenVolume';
+import { recordWeakWordsFromEvaluation } from '../../../data/weakWords';
 import { ensureMicPermission } from '../../../services/micPermission';
 import { ttsStop, ttsStopThenSpeak } from '../sceneTts';
 import { evaluateClozeAttempt, evaluateQaAttempt } from './matchSemanticIntent';
@@ -91,10 +92,11 @@ export function useSpokenReview(visible: boolean, initialItems: SpokenSrsItem[])
       })
         .then(async (res) => {
           recordSpokenUtterance((res.transcript || '').trim() || currentItem.sentence).catch(() => {});
+          recordWeakWordsFromEvaluation(res, currentItem.sentence).catch(() => {});
           const ok =
             evaluateClozeAttempt(currentItem.sentence, res) ||
             evaluateQaAttempt(currentItem.sentence, res) !== 'wrong';
-          const updated = await recordSpokenSrsResult(currentItem.id, ok);
+          const updated = await recordSpokenSrsResult(currentItem.id, ok, res.overall_score);
           setPassed(ok);
           setNextDays(updated.nextIntervalDays);
         })

@@ -42,7 +42,7 @@ export const DialogueVocabChips: React.FC<{
               <TouchableOpacity
                 activeOpacity={0.75}
                 hitSlop={6}
-                onPress={() => (added ? remove(w.word) : add(w))}
+                onPress={() => (added ? remove(w.word) : add({ ...w, example: contextSentence }))}
                 style={styles.leitnerToggleBtn}
               >
                 {added ? (

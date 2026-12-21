@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import {
   ArrowLeft, ArrowRight, Award, BookmarkPlus, CalendarClock,
@@ -7,6 +7,8 @@ import {
 
 import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
 import type { CombinedChallengeState } from '../../../data/spokenSrs';
+import { getWeeklySpeakingStats } from '../../../data/spokenVolume';
+import { useCountUp } from '../../../hooks/useCountUp';
 import { COLORS } from '../../../theme/colors';
 import { ttsStopThenSpeak } from '../sceneTts';
 import type { StitchSessionStatsSummary } from './useStitchSessionStats';
@@ -47,6 +49,11 @@ export const StitchSessionSummaryCard: React.FC<StitchSessionSummaryCardProps> =
     sceneId, sceneTitle, selectedLines, allDialogueItems, grammarNote,
     onStartCombinedChallenge, onOpenPaywall, onOpenTokenTopup,
   });
+  const [weekSentences, setWeekSentences] = useState(0);
+  useEffect(() => {
+    getWeeklySpeakingStats().then((s) => setWeekSentences(s.weekSentences)).catch(() => {});
+  }, []);
+  const animatedWeekSentences = useCountUp(weekSentences, 750);
   const quotaLabel = getAiQuotaLabel(aiUsage, rtl);
 
   return (
@@ -54,6 +61,14 @@ export const StitchSessionSummaryCard: React.FC<StitchSessionSummaryCardProps> =
       <View style={styles.card}>
         <View style={styles.trophyCircle}><Award size={30} color={COLORS.primary} /></View>
         <Text style={styles.title}>{rtl ? 'تمرین شادویینگ کامل شد!' : 'Shadowing Complete!'}</Text>
+
+        {weekSentences > 0 && (
+          <View style={styles.progressChip}>
+            <Text style={styles.progressChipText}>
+              {rtl ? `این هفته ${toFa(animatedWeekSentences)} جمله با صدای بلند گفتی` : `${animatedWeekSentences} sentences spoken out loud this week`}
+            </Text>
+          </View>
+        )}
 
         {stats.hasRealScores && (
           <View style={[styles.statsRow, rtl && stitchStyles.rowReverse]}>

@@ -3,6 +3,12 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { getAIUsageStatus, type AIUsageStatus } from '../../api/aiUsage';
 import {
+  BACKLOG_THRESHOLD,
+  DEFAULT_WARMUP_LIMIT,
+  EXTENDED_REVIEW_LIMIT,
+} from '../../data/spokenSrsQueue';
+
+import {
   getCombinedChallengeState,
   getSpokenSrsSummary,
   markCombinedChallengeStarted,
@@ -35,6 +41,7 @@ export function useHomeAutopilot({
   onStartCombinedChallenge,
 }: UseHomeAutopilotParams) {
   const [dueItems, setDueItems] = useState<SpokenSrsItem[]>([]);
+  const [dueTotalCount, setDueTotalCount] = useState(0);
   const [challenge, setChallenge] = useState<CombinedChallengeState | null>(null);
   const [aiUsage, setAiUsage] = useState<AIUsageStatus | null>(null);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -44,12 +51,19 @@ export function useHomeAutopilot({
   const load = useCallback(() => {
     let active = true;
     Promise.all([
-      getSpokenSrsSummary(3).catch(() => ({ dueItems: [], totalCount: 0, nextDueDays: null })),
+      getSpokenSrsSummary(EXTENDED_REVIEW_LIMIT).catch(() => ({
+        dueItems: [],
+        dueTotalCount: 0,
+        weakDueCount: 0,
+        totalCount: 0,
+        nextDueDays: null,
+      })),
       getCombinedChallengeState().catch(() => null),
       getAIUsageStatus().catch(() => null),
     ]).then(([srs, ch, usage]) => {
       if (!active) return;
       setDueItems(srs.dueItems);
+      setDueTotalCount(srs.dueTotalCount);
       setChallenge(ch);
       setAiUsage(usage);
     });
@@ -86,9 +100,15 @@ export function useHomeAutopilot({
     heroProgressPercent = 0;
     heroCtaText = rtl ? 'شروع مکالمه ۲ دقیقه‌ای' : 'Start 2-min chat';
   } else if (isWarmupMode) {
-    heroPathBadge = rtl
-      ? `مرور سریع ${toFa(dueItems.length)} جمله + درس امروز`
-      : `${dueItems.length}-line warmup + today's lesson`;
+    const pickCount = dueTotalCount > BACKLOG_THRESHOLD ? EXTENDED_REVIEW_LIMIT : DEFAULT_WARMUP_LIMIT;
+    const shownCount = Math.min(dueItems.length, pickCount);
+    heroPathBadge = dueTotalCount > BACKLOG_THRESHOLD
+      ? (rtl
+          ? `مرور ${toFa(shownCount)} جمله اولویت‌دار (از ${toFa(dueTotalCount)}) + درس امروز`
+          : `${shownCount} priority lines (of ${dueTotalCount}) + today's lesson`)
+      : (rtl
+          ? `مرور سریع ${toFa(shownCount)} جمله + درس امروز`
+          : `${shownCount}-line warmup + today's lesson`);
     heroCtaText = rtl ? 'شروع تمرین امروز' : "Start today's practice";
   }
 
@@ -100,12 +120,13 @@ export function useHomeAutopilot({
       return;
     }
     if (isWarmupMode) {
-      setReviewItems(dueItems.slice(0, 3));
+      const pickCount = dueTotalCount > BACKLOG_THRESHOLD ? EXTENDED_REVIEW_LIMIT : DEFAULT_WARMUP_LIMIT;
+      setReviewItems(dueItems.slice(0, pickCount));
       setReviewOpen(true);
       return;
     }
     onContinueDefault();
-  }, [challenge, dueItems, isChallengeMode, isWarmupMode, onContinueDefault, onStartCombinedChallenge]);
+  }, [challenge, dueItems, dueTotalCount, isChallengeMode, isWarmupMode, onContinueDefault, onStartCombinedChallenge]);
 
   const closeReview = useCallback(() => {
     setReviewOpen(false);

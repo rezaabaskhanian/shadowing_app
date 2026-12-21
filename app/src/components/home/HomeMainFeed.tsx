@@ -18,7 +18,7 @@ interface HomeMainFeedProps {
   pathLabel?: string;
   onOpenPath?: () => void;
   onOpenStreakInfo: () => void;
-  onOpenDrawer: () => void;
+  onOpenDrawer?: () => void;
   heroImageUri?: any;
   heroTitle?: string;
   heroDescription?: string;
@@ -135,7 +135,7 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
           onOpenVideos={onOpenVideos}
           onOpenSongs={onOpenSongs}
           onOpenFourThousandWords={onOpenFourThousandWords}
-          onOpenAll={onOpenDrawer}
+          onOpenAll={onOpenDrawer || onOpenFourThousandWords}
           rtl={rtl}
         />
       )}

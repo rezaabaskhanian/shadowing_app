@@ -11,14 +11,16 @@ import {
   createBottomTabNavigator,
   BottomTabBarProps,
 } from '@react-navigation/bottom-tabs';
-import { AudioLines, BarChart2, CircleUserRound, Headphones, House, Settings } from 'lucide-react-native';
+import { AudioLines, BarChart2, CircleUserRound, Compass, Headphones, House, Layers, Settings } from 'lucide-react-native';
 import { FONT_FAMILY } from '../theme/typography';
+import { AnimatedTabBar } from './AnimatedTabBar';
 import { HomeScreen } from '../screens/Home';
 import {
   ProgressScreen,
-  ProfileScreen,
   ScenesScreen,
 } from '../screens/Placeholders';
+import { ProfileTabScreen } from '../screens/ProfileTab/ProfileTabScreen';
+import { ReviewHubScreen } from '../screens/ReviewHub/ReviewHubScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { LeitnerScreen } from '../screens/LeitnerScreen';
 import { SceneScreen } from '../screens/SceneScreen';
@@ -126,6 +128,7 @@ const FreshFourThousandWords = freshPerOpen(FourThousandWordsScreen);
 
 // روت‌های جزئیات که تب‌بار پایین باید در آن‌ها مخفی شود
 const HIDDEN_TAB_BAR_ROUTES = [
+  'Leitner',
   'FourThousandWords',
   'CustomScene',
   'ActiveRecall',
@@ -160,7 +163,6 @@ const HIDDEN_TAB_BAR_ROUTES = [
   'Writing',
   'CourseHome',
   'CourseLesson',
-  'PathHome',
   'PathDictation',
   'PathSelfIntro',
   'PathWeakLines',
@@ -192,6 +194,8 @@ const TAB_META: Record<string, { Icon: any; color: string }> = {
   PodcastList: { Icon: Headphones, color: '#FF4D15' },
   Progress: { Icon: BarChart2, color: '#FF4D15' },
   Home: { Icon: House, color: '#FF4D15' },
+  PathHome: { Icon: Compass, color: '#FF4D15' },
+  ReviewHub: { Icon: Layers, color: '#FF4D15' },
   Scenes: { Icon: AudioLines, color: '#FF4D15' },
   Profile: { Icon: CircleUserRound, color: '#FF4D15' },
 };
@@ -259,13 +263,12 @@ const HomeTabButton = ({ label, isFocused, onPress }: { label: string; isFocused
   </TouchableOpacity>
 );
 
-const VISIBLE_TAB_ROUTES = ['PodcastList', 'Progress', 'Home', 'Scenes', 'Profile'];
+const VISIBLE_TAB_ROUTES = ['Home', 'PathHome', 'ReviewHub', 'Profile'];
 
 const CustomTabBar = ({ state, navigation }: BottomTabBarProps) => {
   const { language } = useLanguage();
   const rtl = language === 'fa';
 
-  // Hide tab bar on detail/flow screens (scene practice, scene submission)
   const currentRouteName = state.routes[state.index]?.name;
   if (HIDDEN_TAB_BAR_ROUTES.includes(currentRouteName)) {
     return null;
@@ -273,12 +276,12 @@ const CustomTabBar = ({ state, navigation }: BottomTabBarProps) => {
 
   return (
     <View style={styles.tabBarWrapper}>
-      <View style={styles.tabBarContainer}>
-        {state.routes.map((route, index) => {
-          if (!VISIBLE_TAB_ROUTES.includes(route.name)) return null;
-
+      <View style={[styles.tabBarContainer, rtl && styles.tabBarContainerRtl]}>
+        {VISIBLE_TAB_ROUTES.map((routeName) => {
+          const index = state.routes.findIndex((r) => r.name === routeName);
+          if (index < 0) return null;
+          const route = state.routes[index];
           const isFocused = state.index === index;
-          const isHome = route.name === 'Home';
 
           const onPress = () => {
             const event = navigation.emit({
@@ -294,30 +297,20 @@ const CustomTabBar = ({ state, navigation }: BottomTabBarProps) => {
 
           let labelText = '';
           switch (route.name) {
-            case 'PodcastList':
-              labelText = rtl ? 'پادکست' : 'Podcasts';
-              break;
-            case 'Settings':
-              labelText = rtl ? 'تنظیمات' : 'Settings';
-              break;
-            case 'Progress':
-              labelText = rtl ? 'آمار' : 'Stats';
-              break;
             case 'Home':
               labelText = rtl ? 'خانه' : 'Home';
               break;
-            case 'Scenes':
-              labelText = rtl ? 'همه صحنه‌ها' : 'All Scenes';
+            case 'PathHome':
+              labelText = rtl ? 'مسیر' : 'Path';
+              break;
+            case 'ReviewHub':
+              labelText = rtl ? 'مرور و واژگان' : 'Review';
               break;
             case 'Profile':
-              labelText = rtl ? 'حساب من' : 'My Account';
+              labelText = rtl ? 'پروفایل' : 'Profile';
               break;
             default:
               labelText = route.name;
-          }
-
-          if (isHome) {
-            return <HomeTabButton key={route.key} label={labelText} isFocused={isFocused} onPress={onPress} />;
           }
 
           return (
@@ -340,7 +333,7 @@ export const AppNavigator = () => {
     <Tab.Navigator
       initialRouteName="Home"
       backBehavior="history"
-      tabBar={(props) => <CustomTabBar {...props} />}
+      tabBar={(props) => <AnimatedTabBar {...props} hiddenRoutes={HIDDEN_TAB_BAR_ROUTES} />}
       screenOptions={{
         headerShown: false,
       }}
@@ -352,11 +345,13 @@ export const AppNavigator = () => {
           tabBarButton: () => null,
         }}
       />
-      <Tab.Screen name="PodcastList" component={PodcastListScreen} />
-      <Tab.Screen name="Progress" component={ProgressScreen} />
+      <Tab.Screen name="PodcastList" component={PodcastListScreen} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="Progress" component={ProgressScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Scenes" component={ScenesScreen} />
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="PathHome" component={PathHomeScreen} />
+      <Tab.Screen name="ReviewHub" component={ReviewHubScreen} />
+      <Tab.Screen name="Scenes" component={ScenesScreen} options={{ tabBarButton: () => null }} />
+      <Tab.Screen name="Profile" component={ProfileTabScreen} />
       <Tab.Screen
         name="Leitner"
         component={LeitnerScreen}
@@ -428,7 +423,6 @@ export const AppNavigator = () => {
       <Tab.Screen name="Writing" component={FreshWriting} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="CourseHome" component={CourseHomeScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="CourseLesson" component={FreshCourseLesson} options={{ tabBarButton: () => null }} />
-      <Tab.Screen name="PathHome" component={PathHomeScreen} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="PathWeakLines" component={FreshPathWeakLines} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="PathCheckpoint" component={FreshPathCheckpoint} options={{ tabBarButton: () => null }} />
       <Tab.Screen name="PathDictation" component={FreshPathDictation} options={{ tabBarButton: () => null }} />
@@ -596,6 +590,9 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 4 },
     elevation: 5,
+  },
+  tabBarContainerRtl: {
+    flexDirection: 'row-reverse',
   },
   tabItem: {
     flex: 1,

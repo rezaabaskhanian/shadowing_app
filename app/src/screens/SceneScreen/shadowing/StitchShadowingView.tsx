@@ -2,6 +2,7 @@ import React from 'react';
 import { KeyboardAvoidingView, Platform, Text, TouchableOpacity, View } from 'react-native';
 import { Languages, X } from 'lucide-react-native';
 
+import { AnimatedProgressFill } from '../../../components/AnimatedProgressFill';
 import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
 import type { CombinedChallengeState } from '../../../data/spokenSrs';
 import type { EvaluationResult } from '../../../api/shadowing';
@@ -74,7 +75,7 @@ export const StitchShadowingView: React.FC<StitchShadowingViewProps> = (props) =
         </TouchableOpacity>
         <View style={stitchStyles.topProgressCol}>
           <View style={stitchStyles.topProgressTrack}>
-            <View style={[stitchStyles.topProgressFill, { width: `${Math.max(6, Math.min(100, progressPct))}%` }]} />
+            <AnimatedProgressFill percent={Math.max(6, Math.min(100, progressPct))} style={stitchStyles.topProgressFill} />
           </View>
           {f.pendingIntroRound === null && (
             <Text style={stitchStyles.topProgressLabel} numberOfLines={1}>{progressLabel}</Text>

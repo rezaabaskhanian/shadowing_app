@@ -8,7 +8,7 @@ interface HomeHeaderProps {
   onToggleLanguage?: () => void;
   streak: number;
   onOpenStreakInfo: () => void;
-  onOpenDrawer: () => void;
+  onOpenDrawer?: () => void;
   pathLabel?: string;
   onOpenPath?: () => void;
   rtl: boolean;
@@ -72,14 +72,16 @@ export const HomeHeader: React.FC<HomeHeaderProps> = ({
           <Text style={styles.streakText}>{streakLabel}</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={styles.menuBtn}
-          onPress={onOpenDrawer}
-          activeOpacity={0.78}
-          accessibilityLabel="Menu"
-        >
-          <Menu size={19} color="#181615" strokeWidth={2.2} />
-        </TouchableOpacity>
+        {onOpenDrawer && (
+          <TouchableOpacity
+            style={styles.menuBtn}
+            onPress={onOpenDrawer}
+            activeOpacity={0.78}
+            accessibilityLabel="Menu"
+          >
+            <Menu size={19} color="#181615" strokeWidth={2.2} />
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );

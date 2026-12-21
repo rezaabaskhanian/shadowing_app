@@ -64,7 +64,7 @@ export const DialoguePhrases: React.FC<{
             <TouchableOpacity
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               disabled={saved}
-              onPress={() => add({ word: p.phrase, meaning: p.meaning })}
+              onPress={() => add({ word: p.phrase, meaning: p.meaning, example: sentence })}
               accessibilityLabel={t('addToLeitner')}
             >
               {saved ? <Check size={18} color={COLORS.success} /> : <Plus size={18} color={accentColor} />}

@@ -3,6 +3,7 @@ import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
 import type { EvaluationResult } from '../../../api/shadowing';
 import { useVocab } from '../../../data/VocabContext';
 import { recordSpokenUtterance } from '../../../data/spokenVolume';
+import { recordWeakWordsFromEvaluation } from '../../../data/weakWords';
 import { ttsStop, ttsStopThenSpeak } from '../sceneTts';
 import { buildMaskedTokens } from './clozeMask';
 import { evaluateClozeAttempt } from './matchSemanticIntent';
@@ -128,7 +129,7 @@ export function useStitchShadowingFlow({
     if (round === 1) return;
     if (round === 2 || round === 3) {
       stats.recordLineEval(activeIndex, ev);
-      if (!isTyped) recordSpokenUtterance((ev.transcript || '').trim() || fullText).catch(() => {});
+      if (!isTyped) { recordSpokenUtterance((ev.transcript || '').trim() || fullText).catch(() => {}); recordWeakWordsFromEvaluation(ev, fullText).catch(() => {}); }
       const passed = evaluateClozeAttempt(fullText, ev);
       setClozeFeedback(passed ? 'pass' : 'fail');
       if (passed) {

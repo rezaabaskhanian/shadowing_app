@@ -3,6 +3,7 @@ import type { SeedTurn } from '../api/conversation';
 import { scheduleNextSpokenReviewReminder } from '../services/spokenReviewReminder';
 import type { DialogueItem } from './scenarios';
 import type { StageThreeQuestion } from '../screens/SceneScreen/shadowing/extractGrammarQuestions';
+import { prioritizeDueItems } from './spokenSrsQueue';
 
 const SRS_KEY = '@lingoflow_spoken_srs_v1';
 const LESSONS_KEY = '@lingoflow_completed_lessons_v1';
@@ -14,6 +15,7 @@ export interface SpokenSrsItem {
   sentence: string; translation: string; promptEn: string; promptFa: string;
   grammarTopic?: string; stage: number; intervalDays: number;
   nextReviewAt: number; lastReviewedAt?: number;
+  failCount?: number; lastScore?: number;
 }
 
 export interface CompletedLessonRecord {
@@ -27,18 +29,13 @@ interface LessonsStore {
 }
 
 export interface SpokenSrsSummary {
-  dueItems: SpokenSrsItem[];
-  totalCount: number;
-  nextDueDays: number | null;
+  dueItems: SpokenSrsItem[]; dueTotalCount: number; weakDueCount: number;
+  totalCount: number; nextDueDays: number | null;
 }
 
 export interface CombinedChallengeState {
-  ready: boolean;
-  completedSinceLast: number;
-  targetCount: number;
-  lessons: CompletedLessonRecord[];
-  anchorSceneId?: string;
-  seedLines: SeedTurn[];
+  ready: boolean; completedSinceLast: number; targetCount: number;
+  lessons: CompletedLessonRecord[]; anchorSceneId?: string; seedLines: SeedTurn[];
 }
 
 async function readSrs(): Promise<SpokenSrsItem[]> {
@@ -121,22 +118,20 @@ export async function enrollLessonIntoSpokenSrs(params: {
 export async function getSpokenSrsSummary(limit = 6): Promise<SpokenSrsSummary> {
   const all = await readSrs();
   const now = Date.now();
-  const due = all
-    .filter((it) => it.nextReviewAt <= now)
-    .sort((a, b) => a.nextReviewAt - b.nextReviewAt)
-    .slice(0, limit);
+  const { dueItems, dueTotalCount, weakDueCount } = prioritizeDueItems(all, now, limit);
 
   let nextDueDays: number | null = null;
-  if (due.length === 0 && all.length > 0) {
+  if (dueTotalCount === 0 && all.length > 0) {
     const earliest = Math.min(...all.map((it) => it.nextReviewAt));
     nextDueDays = Math.max(1, Math.ceil((earliest - now) / DAY_MS));
   }
-  return { dueItems: due, totalCount: all.length, nextDueDays };
+  return { dueItems, dueTotalCount, weakDueCount, totalCount: all.length, nextDueDays };
 }
 
 export async function recordSpokenSrsResult(
   id: string,
-  passed: boolean
+  passed: boolean,
+  score?: number
 ): Promise<{ nextIntervalDays: number }> {
   const all = await readSrs();
   const now = Date.now();
@@ -146,12 +141,13 @@ export async function recordSpokenSrsResult(
     if (it.id !== id) return it;
     const nextStage = passed ? Math.min(SRS_INTERVALS_DAYS.length - 1, it.stage + 1) : 0;
     nextIntervalDays = SRS_INTERVALS_DAYS[nextStage];
+    const prevFail = it.failCount ?? 0;
+    const failCount = passed ? Math.max(0, prevFail - 1) : prevFail + 1;
+    const lastScore = typeof score === 'number' ? Math.round(score) : it.lastScore;
     return {
-      ...it,
-      stage: nextStage,
-      intervalDays: nextIntervalDays,
-      nextReviewAt: now + nextIntervalDays * DAY_MS,
-      lastReviewedAt: now,
+      ...it, stage: nextStage, intervalDays: nextIntervalDays,
+      nextReviewAt: now + nextIntervalDays * DAY_MS, lastReviewedAt: now,
+      failCount, lastScore,
     };
   });
 

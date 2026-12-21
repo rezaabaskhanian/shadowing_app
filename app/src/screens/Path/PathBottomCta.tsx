@@ -19,7 +19,7 @@ export const PathBottomCta: React.FC<PathBottomCtaProps> = ({
 }) => {
   return (
     <View
-      style={[styles.bar, { paddingBottom: Math.max(bottomInset, 12) + 8 }]}
+      style={[styles.bar, { paddingBottom: Math.max(bottomInset, 12) + 82 }]}
       pointerEvents="box-none"
     >
       <TouchableOpacity

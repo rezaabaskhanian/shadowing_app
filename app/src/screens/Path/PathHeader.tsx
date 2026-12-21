@@ -7,16 +7,20 @@ import { FONT_FAMILY } from '../../theme/typography';
 interface PathHeaderProps {
   title: string;
   cefrText: string;
-  onClose: () => void;
+  onClose?: () => void;
   onPressLevel?: () => void;
 }
 
 export const PathHeader: React.FC<PathHeaderProps> = ({ title, cefrText, onClose, onPressLevel }) => {
   return (
     <View style={styles.row}>
-      <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.8}>
-        <X size={19} color="#181615" />
-      </TouchableOpacity>
+      {onClose ? (
+        <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.8}>
+          <X size={19} color="#181615" />
+        </TouchableOpacity>
+      ) : (
+        <View style={styles.spacer} />
+      )}
       <Text style={styles.title} numberOfLines={1}>
         {title}
       </Text>

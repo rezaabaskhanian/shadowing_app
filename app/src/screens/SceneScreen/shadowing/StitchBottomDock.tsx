@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronRight, MessageSquare, Mic, Play, RotateCcw, Square, Volume2 } from 'lucide-react-native';
 
+import { ListeningWaveStrip, MicPulseRing } from '../../../components/ListeningPulse';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { StitchChatInputDock } from './StitchChatInputDock';
 import { stitchStyles } from './StitchShadowingStyles';
@@ -53,31 +54,35 @@ export const StitchBottomDock: React.FC<StitchBottomDockProps> = ({
 
   return (
     <View style={[stitchStyles.bottomDock, { paddingBottom: Math.max(insetsBottom, 16) + 8 }]}>
+      <ListeningWaveStrip active={!isKaraoke && recording} />
       <View style={stitchStyles.controlsRow}>
         <TouchableOpacity style={stitchStyles.dockSideBtn} onPress={onReplay} activeOpacity={0.8}>
           <RotateCcw size={20} color="#181615" />
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[
-            stitchStyles.mainActionCircle,
-            !isKaraoke && recording && stitchStyles.mainActionCircleRecording,
-          ]}
-          onPress={isKaraoke ? onReplay : onToggleRecord}
-          activeOpacity={0.88}
-        >
-          {isKaraoke ? (
-            playing ? (
-              <Volume2 size={28} color="#FFFFFF" />
+        <View style={styles.micWrap}>
+          <MicPulseRing active={!isKaraoke && recording} size={74} color="#DC2626" />
+          <TouchableOpacity
+            style={[
+              stitchStyles.mainActionCircle,
+              !isKaraoke && recording && stitchStyles.mainActionCircleRecording,
+            ]}
+            onPress={isKaraoke ? onReplay : onToggleRecord}
+            activeOpacity={0.88}
+          >
+            {isKaraoke ? (
+              playing ? (
+                <Volume2 size={28} color="#FFFFFF" />
+              ) : (
+                <Play size={28} color="#FFFFFF" fill="#FFFFFF" />
+              )
+            ) : recording ? (
+              <Square size={24} color="#FFFFFF" fill="#FFFFFF" />
             ) : (
-              <Play size={28} color="#FFFFFF" fill="#FFFFFF" />
-            )
-          ) : recording ? (
-            <Square size={24} color="#FFFFFF" fill="#FFFFFF" />
-          ) : (
-            <Mic size={30} color="#FFFFFF" />
-          )}
-        </TouchableOpacity>
+              <Mic size={30} color="#FFFFFF" />
+            )}
+          </TouchableOpacity>
+        </View>
 
         <TouchableOpacity style={stitchStyles.dockSideBtn} onPress={onNext} activeOpacity={0.8}>
           <ChevronRight size={20} color="#181615" />
@@ -102,6 +107,7 @@ export const StitchBottomDock: React.FC<StitchBottomDockProps> = ({
 
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
+  micWrap: { alignItems: 'center', justifyContent: 'center' },
   cantSpeakPill: {
     flexDirection: 'row',
     alignItems: 'center',

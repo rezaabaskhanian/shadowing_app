@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
+
 import type { WordScore } from '../../../api/shadowing';
 import { FONT_FAMILY } from '../../../theme/typography';
 import { ttsStopThenSpeak } from '../sceneTts';
@@ -101,20 +103,25 @@ export const StitchWordFeedback: React.FC<StitchWordFeedbackProps> = ({
           );
 
           return (
-            <View key={keyIdx} style={styles.wordCol}>
+            <Animated.View
+              key={`${keyIdx}-${w.status}-${w.word}`}
+              entering={FadeInUp.delay(Math.min(idx * 55, 420)).duration(220)}
+              style={styles.wordCol}
+            >
               {tappable ? (
                 <TouchableOpacity activeOpacity={0.78} onPress={() => handlePressWord(w, keyIdx)}>
                   {chipContent}
                 </TouchableOpacity>
               ) : chipContent}
               {showHeard && <Text style={styles.heardLabel} numberOfLines={1}>{w.heard}</Text>}
-            </View>
+            </Animated.View>
           );
         })}
       </View>
 
       {fluency && (
-        <View
+        <Animated.View
+          entering={FadeIn.delay(Math.min(words.length * 45, 360)).duration(240)}
           style={[
             styles.fluencyPill,
             fluency.tone === 'good' && styles.fluencyGood,
@@ -132,7 +139,7 @@ export const StitchWordFeedback: React.FC<StitchWordFeedbackProps> = ({
           >
             {fluency.text}
           </Text>
-        </View>
+        </Animated.View>
       )}
 
       {selectedWord ? (

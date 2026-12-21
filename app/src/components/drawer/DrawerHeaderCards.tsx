@@ -12,7 +12,7 @@ interface DrawerHeaderCardsProps {
   activeLevelLabel?: string;
   points: number;
   subscription: SubscriptionStatus | null;
-  onClose: () => void;
+  onClose?: () => void;
   onOpenPaywall: () => void;
   onOpenPoints: () => void;
   t: (k: string) => string;
@@ -55,9 +55,11 @@ export const DrawerHeaderCards: React.FC<DrawerHeaderCardsProps> = ({
             </TouchableOpacity>
           </View>
         </View>
-        <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.75} hitSlop={8}>
-          <X size={17} color="#181615" strokeWidth={2.2} />
-        </TouchableOpacity>
+        {onClose && (
+          <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.75} hitSlop={8}>
+            <X size={17} color="#181615" strokeWidth={2.2} />
+          </TouchableOpacity>
+        )}
       </View>
 
       <TouchableOpacity

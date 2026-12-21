@@ -103,7 +103,7 @@ export const PathHomeScreen: React.FC = () => {
       <PathHeader
         title={rtl ? 'نقشه یادگیری' : t('pathMapTitle')}
         cefrText={cefrText}
-        onClose={handleClose}
+        onClose={navigation.canGoBack() ? handleClose : undefined}
         onPressLevel={availablePaths.length > 1 ? () => setPickerOpen(true) : undefined}
       />
 
@@ -125,7 +125,7 @@ export const PathHomeScreen: React.FC = () => {
       {path && (
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: insets.bottom + (nextStep ? 96 : 28) }}
+          contentContainerStyle={{ paddingBottom: insets.bottom + (nextStep ? 176 : 112) }}
         >
           <PathProgressCard
             pathTitle={path.title_fa}
