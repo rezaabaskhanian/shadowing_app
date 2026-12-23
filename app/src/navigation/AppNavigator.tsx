@@ -40,6 +40,7 @@ import { ContactUsScreen } from '../screens/ContactUs/ContactUsScreen';
 import { ProfileEditScreen } from '../screens/ProfileEdit/ProfileEditScreen';
 import { HelpFaqScreen } from '../screens/HelpFaq/HelpFaqScreen';
 import { CurriculumMapScreen } from '../screens/CurriculumMap/CurriculumMapScreen';
+import { ProgressCheckScreen } from '../screens/ProgressCheck/ProgressCheckScreen';
 import { QuizScreen } from '../screens/Quiz/QuizScreen';
 import { ActiveRecallScreen } from '../screens/ActiveRecall/ActiveRecallScreen';
 import { LanguageLabScreen } from '../screens/LanguageLab/LanguageLabScreen';
@@ -149,6 +150,7 @@ const HIDDEN_TAB_BAR_ROUTES = [
   'ContactUs',
   'HelpFaq',
   'CurriculumMap',
+  'ProgressCheck',
   'SceneQuiz',
   'AIConversation',
   'RoleplayList',
@@ -473,6 +475,13 @@ export const AppNavigator = () => {
       <Tab.Screen
         name="CurriculumMap"
         component={CurriculumMapScreen}
+        options={{
+          tabBarButton: () => null,
+        }}
+      />
+      <Tab.Screen
+        name="ProgressCheck"
+        component={ProgressCheckScreen}
         options={{
           tabBarButton: () => null,
         }}

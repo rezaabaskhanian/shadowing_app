@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react-native';
 import { COLORS } from '../theme/colors';
 import type { Dialogue, Hotspot, Scenario } from '../data/scenarios';
 import { absUrl } from './config';
-import { authFetch } from './client';
+import { authFetch, AuthExpiredError } from './client';
 
 // وقتی GetScene برای صحنه‌ی قفل‌شده ۴۰۳ برمی‌گردونه، به‌جای پرت‌کردن یه خطای
 // عمومی، این کلاس رو throw می‌کنیم تا صفحه بتونه به‌جای toast خطا، مستقیم
@@ -190,6 +190,7 @@ function mapGrammarNote(s: BackendScene): Scenario['grammarNote'] {
 // لیست صحنه‌ها (بدون هات‌اسپات - سبک)
 export async function fetchScenes(): Promise<Scenario[]> {
   const res = await authFetch('/v1/scenes', { method: 'GET' });
+  if (res.status === 401) throw new AuthExpiredError('unauthorized');
   if (!res.ok) throw new Error('failed to fetch scenes');
   const data = (await res.json()) as BackendScene[] | null;
   return (data || []).map(mapScene);

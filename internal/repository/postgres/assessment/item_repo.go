@@ -232,9 +232,9 @@ func optionsJSON(opts []string) []byte {
 	return b
 }
 
-// correctIndex فقط برای listen_choice معنا دارد؛ برای بقیه ‎-1 ذخیره می‌شود.
+// correctIndex برای listen_choice و vocab_yesno (در صورت داشتن گزینه) ذخیره می‌شود.
 func correctIndex(it *assessment.AssessmentItem) int {
-	if it.Kind != assessment.KindListenChoice {
+	if it.Kind != assessment.KindListenChoice && it.Kind != assessment.KindVocabYesNo {
 		return -1
 	}
 	return it.CorrectIndex

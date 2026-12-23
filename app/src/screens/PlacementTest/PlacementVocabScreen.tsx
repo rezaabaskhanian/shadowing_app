@@ -1,101 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HelpCircle, Info } from 'lucide-react-native';
+import { Check, HelpCircle, Info } from 'lucide-react-native';
 
-import { COLORS, SPACING } from '../../theme/colors';
-import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
-import { useLanguage } from '../../data/i18n';
 import type { VocabTestItem } from '../../api/assessment';
+import { useLanguage } from '../../data/i18n';
+import { FONT_FAMILY } from '../../theme/typography';
 
-/** اگر کاربر در لایه‌ی ۳ دست‌کم این سهم را بداند، دور دوم (لایه‌های ۴ و ۵) هم نشان داده می‌شود. */
 const STAGE_TWO_THRESHOLD = 0.7;
-
-/** فرهنگ پایه برای ساخت گزینه‌های ۴تایی واقعی هنگام نبود گزینه‌های سرور */
-const WORD_MEANINGS_FA: Record<string, string> = {
-  book: 'کتاب',
-  water: 'آب',
-  friend: 'دوست',
-  house: 'خانه',
-  happy: 'خوشحال',
-  always: 'همیشه',
-  travel: 'سفر کردن',
-  order: 'سفارش دادن',
-  coffee: 'قهوه',
-  morning: 'صبح',
-  improve: 'بهبود دادن',
-  explain: 'توضیح دادن',
-  arrive: 'رسیدن',
-  decide: 'تصمیم گرفتن',
-  remember: 'به خاطر آوردن',
-  borrow: 'قرض گرفتن',
-  prepare: 'آماده کردن',
-  comfortable: 'راحت',
-  schedule: 'برنامه زمانی',
-  experience: 'تجربه',
-  reliable: 'قابل اعتماد',
-  encourage: 'تشویق کردن',
-  opportunity: 'فرصت',
-  efficient: 'کارآمد',
-  hesitate: 'تردید کردن',
-  negotiate: 'مذاکره کردن',
-  perspective: 'دیدگاه',
-  elaborate: 'با جزئیات توضیح دادن',
-  resilient: 'تاب‌آور',
-  ambiguous: 'مبهم',
-};
-
-const DISTRACTOR_POOL = [
-  'صبر کردن',
-  'آهسته راه رفتن',
-  'پنجره',
-  'فراموش کردن',
-  'پرواز کردن',
-  'گرسنه',
-  'سخت‌کوش',
-  'تغییر دادن',
-  'پیشنهاد',
-  'دیر رسیدن',
-  'خلوت',
-  'مطمئن',
-  'تکرار کردن',
-  'ضروری',
-  'مقایسه کردن',
-  'نتیجه‌گیری',
-];
-
-function buildQuizOptions(item: VocabTestItem): { options: string[]; correctIndex: number } {
-  if (item.options && item.options.length >= 2 && typeof item.correct_index === 'number') {
-    return { options: item.options, correctIndex: item.correct_index };
-  }
-
-  const key = (item.word || '').trim().toLowerCase();
-  const realMeaning = WORD_MEANINGS_FA[key];
-  // هش قطعی بر اساس شناسه آیتم تا با هر رندر ترتیب گزینه‌ها نپرد
-  let seed = 0;
-  for (let i = 0; i < item.id.length; i += 1) {
-    seed = (seed * 31 + item.id.charCodeAt(i)) >>> 0;
-  }
-
-  const picked: string[] = [];
-  for (let i = 0; i < DISTRACTOR_POOL.length && picked.length < (realMeaning ? 3 : 4); i += 1) {
-    const cand = DISTRACTOR_POOL[(seed + i * 5) % DISTRACTOR_POOL.length];
-    if (cand !== realMeaning && !picked.includes(cand)) {
-      picked.push(cand);
-    }
-  }
-
-  if (!realMeaning) {
-    // کلمه ساختگی یا خارج از لیست: هیچ گزینه درستی ندارد؛ انتخاب هر معنی یعنی حدس زدن،
-    // و زدن «نمی‌دانم / واقعی نیست» پاسخ صحیح (known: false) است.
-    return { options: picked, correctIndex: -1 };
-  }
-
-  const correctIndex = seed % 4;
-  const options = [...picked];
-  options.splice(correctIndex, 0, realMeaning);
-  return { options, correctIndex };
-}
+const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 interface Props {
   items: VocabTestItem[];
@@ -103,12 +16,14 @@ interface Props {
 }
 
 /**
- * بخش ۱ تست نسخه‌ی ۲: سنجش واقعی معنی لغت با ۴ گزینه + گزینه «نمی‌دانم / واقعی نیست».
- * به‌جای خوداظهاری بله/خیر، انتخاب معنی درست مشخص می‌کند کاربر واقعاً لغت را بلد است یا نه.
+ * Part 1 of Placement Test v2 (LexTALE-style Yes/No vocabulary check).
+ * Real server-side multiple-choice options are used only when provided;
+ * otherwise we show the honest Know / Don't Know buttons instead of fabricated distractors.
  */
 export const PlacementVocabScreen: React.FC<Props> = ({ items, onDone }) => {
   const { t, language } = useLanguage();
   const rtl = language === 'fa';
+  const rr = rtl ? styles.rowReverse : undefined;
   const insets = useSafeAreaInsets();
 
   const stageOne = useMemo(() => items.filter((i) => i.stage === 1), [items]);
@@ -120,9 +35,11 @@ export const PlacementVocabScreen: React.FC<Props> = ({ items, onDone }) => {
   const [stage, setStage] = useState(1);
 
   const current = queue[index];
-  const quiz = useMemo(() => (current ? buildQuizOptions(current) : null), [current]);
   const total = stage === 1 ? stageOne.length : stageOne.length + stageTwo.length;
   const done = answers.length;
+  const hasServerOptions = Boolean(current?.options && current.options.length >= 2);
+  const isPseudoItem =
+    current?.band === 0 || (typeof current?.correct_index === 'number' && current.correct_index < 0);
 
   const submitKnown = (known: boolean) => {
     if (!current) return;
@@ -147,64 +64,81 @@ export const PlacementVocabScreen: React.FC<Props> = ({ items, onDone }) => {
     onDone(next);
   };
 
-  if (!current || !quiz) return null;
-
-  const [partLabel, partName] = t('placementV2VocabKicker').split(' · ');
+  if (!current) return null;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + SPACING.l, paddingBottom: insets.bottom + SPACING.l }]}>
+    <View style={[styles.screen, { paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: Math.max(insets.bottom, 14) + 8 }]}>
       <View style={styles.header}>
-        <View style={[styles.kickerRow, rtl && styles.rowReverse]}>
-          <View style={styles.partChip}>
-            <Text style={styles.partChipText}>{partLabel}</Text>
+        <View style={[styles.topRow, rr]}>
+          <View style={styles.spacer} />
+          <View style={[styles.segTrack, rr]}>
+            <View style={[styles.seg, styles.segActive]} />
+            <View style={styles.seg} />
+            <View style={styles.seg} />
           </View>
-          {!!partName && <Text style={styles.partName}>• {partName}</Text>}
+          <Text style={styles.counter}>
+            {rtl ? `${toFa(done + 1)} از ${toFa(Math.max(1, total))}` : `${done + 1}/${Math.max(1, total)}`}
+          </Text>
         </View>
-        <View style={[styles.progressTrack, rtl && styles.rowReverse]}>
-          <View style={[styles.progressFill, { width: `${Math.max(6, Math.min(100, (done / Math.max(1, total)) * 100))}%` }]} />
-        </View>
+        <Text style={styles.kicker}>{rtl ? 'بخش ۱ از ۳ · لغت' : 'Part 1 of 3 · Vocabulary'}</Text>
         <Text style={styles.hint}>
-          {rtl
-            ? 'معنی درست این کلمه را انتخاب کنید (یا اگر واقعی نیست/نمی‌دانید گزینه پایین را بزنید)'
-            : 'Choose the correct meaning (or tap "I don\'t know / Not a real word")'}
+          {hasServerOptions
+            ? rtl
+              ? 'معنی درست این کلمه را انتخاب کنید'
+              : 'Choose the correct meaning'
+            : rtl
+              ? 'آیا معنی این کلمه را به‌درستی می‌دانید؟'
+              : 'Do you know the meaning of this word?'}
         </Text>
       </View>
 
-      <View style={styles.cardOuter}>
-        <View style={styles.card}>
-          <Text style={styles.word}>{current.word}</Text>
-          <Text style={styles.wordLabel}>TARGET WORD</Text>
-        </View>
+      <View style={styles.card}>
+        <Text style={styles.word}>{current.word}</Text>
+        <Text style={styles.wordLabel}>{rtl ? 'واژه انگلیسی' : 'TARGET WORD'}</Text>
       </View>
 
-      <View style={styles.footerBlock}>
-        <View style={styles.optionsGrid}>
-          {quiz.options.map((opt, idx) => (
-            <TouchableOpacity
-              key={`${current.id}-${idx}`}
-              style={styles.optionBtn}
-              onPress={() => {
-                // برای کلمه‌های واقعی: فقط انتخاب معنی درست یعنی بلد بودن؛
-                // برای کلمه ساختگی (correctIndex === -1): انتخاب یک معنی یعنی حدس زدن (known=true -> سرور مچش را می‌گیرد).
-                const isKnown = quiz.correctIndex === -1 ? true : idx === quiz.correctIndex;
-                submitKnown(isKnown);
-              }}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.optionText}>{opt}</Text>
+      <View style={styles.footer}>
+        {hasServerOptions ? (
+          <View style={styles.yesNoCol}>
+            <View style={styles.optionsGrid}>
+              {current.options!.map((opt, idx) => (
+                <TouchableOpacity
+                  key={`${current.id}-${idx}`}
+                  style={styles.optBtn}
+                  onPress={() => submitKnown(isPseudoItem ? true : idx === current.correct_index)}
+                  activeOpacity={0.84}
+                >
+                  <Text style={styles.optText}>{opt}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <TouchableOpacity style={[styles.unknownBtn, rr]} onPress={() => submitKnown(false)} activeOpacity={0.84}>
+              <HelpCircle size={17} color="#57534E" strokeWidth={2} />
+              <Text style={styles.unknownText}>
+                {rtl ? 'نمی‌دانم / واقعی نیست' : "I don't know / Not a real word"}
+              </Text>
             </TouchableOpacity>
-          ))}
-        </View>
+          </View>
+        ) : (
+          <View style={styles.yesNoCol}>
+            <TouchableOpacity style={[styles.knowBtn, rr]} onPress={() => submitKnown(true)} activeOpacity={0.86}>
+              <Check size={18} color="#181615" strokeWidth={2.5} />
+              <Text style={styles.knowText}>
+                {rtl ? 'بله، معنی‌اش را می‌دانم' : 'Yes, I know it'}
+              </Text>
+            </TouchableOpacity>
 
-        <TouchableOpacity style={[styles.unknownBtn, rtl && styles.rowReverse]} onPress={() => submitKnown(false)} activeOpacity={0.85}>
-          <HelpCircle size={16} color={COLORS.muted} />
-          <Text style={styles.unknownText}>
-            {rtl ? 'نمی‌دانم / این کلمه واقعی نیست' : "I don't know / Not a real word"}
-          </Text>
-        </TouchableOpacity>
+            <TouchableOpacity style={[styles.unknownBtn, rr]} onPress={() => submitKnown(false)} activeOpacity={0.84}>
+              <HelpCircle size={17} color="#57534E" strokeWidth={2} />
+              <Text style={styles.unknownText}>
+                {rtl ? 'نمی‌دانم / واقعی نیست' : "I don't know / Not a real word"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
-        <View style={[styles.noteRow, rtl && styles.rowReverse]}>
-          <Info size={13} color={COLORS.muted} />
+        <View style={[styles.noteRow, rr]}>
+          <Info size={13} color="#78716C" />
           <Text style={styles.note}>{t('placementV2VocabNote')}</Text>
         </View>
       </View>
@@ -213,66 +147,48 @@ export const PlacementVocabScreen: React.FC<Props> = ({ items, onDone }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FAF8F4', paddingHorizontal: SPACING.l, justifyContent: 'space-between' },
   rowReverse: { flexDirection: 'row-reverse' },
-  header: { gap: 12, alignItems: 'center' },
-  kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  partChip: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, backgroundColor: '#FDEBE4' },
-  partChipText: { fontFamily: FONT_FAMILY.bold, fontSize: 12, color: COLORS.primary },
-  partName: { fontFamily: FONT_FAMILY.medium, fontSize: 12, color: COLORS.muted },
-  hint: { ...TEXT_STYLES.labelSm, color: COLORS.textSecondary, textAlign: 'center', lineHeight: 20 },
-  progressTrack: { flexDirection: 'row', alignSelf: 'stretch', marginHorizontal: SPACING.l, height: 6, borderRadius: 3, backgroundColor: '#ECE8E0', overflow: 'hidden' },
-  progressFill: { height: 6, borderRadius: 3, backgroundColor: COLORS.primary },
-  cardOuter: {
-    marginHorizontal: SPACING.m,
-    padding: 10,
-    borderRadius: 26,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: '#EFEAE2',
-    shadowColor: '#1A1D26',
-    shadowOpacity: 0.07,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
+  screen: { flex: 1, backgroundColor: '#FAF8F5', paddingHorizontal: 18, justifyContent: 'space-between' },
+  header: { gap: 10, alignItems: 'center' },
+  topRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  spacer: { width: 34 },
+  segTrack: { flex: 1, flexDirection: 'row', gap: 6 },
+  seg: { flex: 1, height: 4, borderRadius: 999, backgroundColor: '#EAE5DC' },
+  segActive: { backgroundColor: '#F24E1E' },
+  counter: { minWidth: 42, fontFamily: FONT_FAMILY.medium, fontSize: 12, color: '#6B6560', textAlign: 'center' },
+  kicker: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: '#B8320A' },
+  hint: { fontFamily: FONT_FAMILY.medium, fontSize: 14, color: '#57534E', textAlign: 'center' },
   card: {
-    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#F1ECE4',
-    backgroundColor: '#FFFDFB',
-    paddingVertical: SPACING.xl * 1.2,
+    borderColor: '#EFECE6',
+    paddingVertical: 46,
+    paddingHorizontal: 20,
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
   },
-  word: { fontFamily: FONT_FAMILY.bold, fontSize: 34, color: '#C24A28' },
-  wordLabel: { fontFamily: FONT_FAMILY.semiBold, fontSize: 11, letterSpacing: 1.5, color: COLORS.muted },
-  footerBlock: { gap: 10 },
+  word: { fontFamily: FONT_FAMILY.bold, fontSize: 34, color: '#181615', writingDirection: 'ltr' },
+  wordLabel: { fontFamily: FONT_FAMILY.medium, fontSize: 11.5, letterSpacing: 1.2, color: '#8A837C' },
+  footer: { gap: 12 },
   optionsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  optionBtn: {
-    width: '48%',
-    flexGrow: 1,
-    minHeight: 52,
-    borderRadius: 14,
-    backgroundColor: COLORS.white,
-    borderWidth: 1.5,
-    borderColor: '#E7E1D8',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
+  optBtn: {
+    width: '48%', flexGrow: 1, minHeight: 52, borderRadius: 16,
+    backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#EFECE6',
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 10,
   },
-  optionText: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#181615', textAlign: 'center' },
+  optText: { fontFamily: FONT_FAMILY.bold, fontSize: 14, color: '#181615', textAlign: 'center' },
+  yesNoCol: { gap: 10 },
+  knowBtn: {
+    height: 54, borderRadius: 999, backgroundColor: '#F24E1E',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+  },
+  knowText: { fontFamily: FONT_FAMILY.bold, fontSize: 15.5, color: '#181615' },
   unknownBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: '#F3EFEA',
+    height: 50, borderRadius: 999, backgroundColor: '#EFECE6',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  unknownText: { fontFamily: FONT_FAMILY.medium, fontSize: 13, color: COLORS.muted },
-  noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  note: { fontFamily: FONT_FAMILY.regular, fontSize: 11, color: COLORS.muted },
+  unknownText: { fontFamily: FONT_FAMILY.semiBold, fontSize: 14, color: '#3F3B37' },
+  noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingTop: 2 },
+  note: { fontFamily: FONT_FAMILY.regular, fontSize: 11.5, color: '#6B6560', textAlign: 'center', flexShrink: 1 },
 });

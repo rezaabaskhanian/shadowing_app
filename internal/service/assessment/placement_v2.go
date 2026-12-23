@@ -91,7 +91,13 @@ func (s *Service) GetTestV2(ctx context.Context) (*dto.GetTestV2Response, error)
 		if i < stageOne {
 			stage = 1
 		}
-		resp.Vocab = append(resp.Vocab, dto.VocabItemDTO{ID: it.ID.String(), Word: it.PromptText, Stage: stage})
+		resp.Vocab = append(resp.Vocab, dto.VocabItemDTO{
+			ID:           it.ID.String(),
+			Word:         it.PromptText,
+			Stage:        stage,
+			Options:      it.Options,
+			CorrectIndex: -1,
+		})
 	}
 	// کلمه‌های ساختگی بین کلمه‌های واقعی هر دور پخش شوند، نه آخر لیست.
 	rand.Shuffle(len(resp.Vocab), func(i, j int) { resp.Vocab[i], resp.Vocab[j] = resp.Vocab[j], resp.Vocab[i] })

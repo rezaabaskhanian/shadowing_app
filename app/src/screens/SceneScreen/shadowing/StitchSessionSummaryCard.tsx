@@ -1,19 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
-import {
-  ArrowLeft, ArrowRight, Award, BookmarkPlus, CalendarClock,
-  CheckCircle2, Home, MessageCircle, RotateCcw, Volume2,
-} from 'lucide-react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ArrowLeft, ArrowRight, Check, Home, MessageCircle, RotateCcw, Volume2 } from 'lucide-react-native';
 
 import type { DialogueItem, GrammarNote } from '../../../data/scenarios';
 import type { CombinedChallengeState } from '../../../data/spokenSrs';
-import { getWeeklySpeakingStats } from '../../../data/spokenVolume';
-import { useCountUp } from '../../../hooks/useCountUp';
-import { COLORS } from '../../../theme/colors';
+import { FONT_FAMILY } from '../../../theme/typography';
 import { ttsStopThenSpeak } from '../sceneTts';
 import type { StitchSessionStatsSummary } from './useStitchSessionStats';
-import { stitchStyles } from './StitchShadowingStyles';
-import { summaryStyles as styles } from './StitchSummaryStyles';
 import { getAiQuotaLabel, useSummaryRetention } from './useSummaryRetention';
 
 interface StitchSessionSummaryCardProps {
@@ -33,167 +26,175 @@ interface StitchSessionSummaryCardProps {
   onOpenTokenTopup?: () => void;
 }
 
-const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
-const dotColor = (score?: number) =>
-  score === undefined ? '#D6D3D1' : score >= 75 ? '#10B981' : score >= 50 ? '#F59E0B' : '#EF4444';
+const toFa = (n: number | string) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 export const StitchSessionSummaryCard: React.FC<StitchSessionSummaryCardProps> = ({
   rtl, sceneId, sceneTitle, selectedLines, allDialogueItems, grammarNote,
   stats, nextSceneTitle, onNextLesson, onBackHome, onRestart,
   onStartCombinedChallenge, onOpenPaywall, onOpenTokenTopup,
 }) => {
-  const fmtPct = (v: number) => (rtl ? `${toFa(v)}٪` : `${v}%`);
+  const rr = rtl ? styles.rowReverse : undefined;
+  const ta = rtl ? styles.textRight : styles.textLeft;
   const NextArrow = rtl ? ArrowLeft : ArrowRight;
-
   const { enrolled, challenge, aiUsage, handleStartChallenge } = useSummaryRetention({
     sceneId, sceneTitle, selectedLines, allDialogueItems, grammarNote,
     onStartCombinedChallenge, onOpenPaywall, onOpenTokenTopup,
   });
-  const [weekSentences, setWeekSentences] = useState(0);
-  useEffect(() => {
-    getWeeklySpeakingStats().then((s) => setWeekSentences(s.weekSentences)).catch(() => {});
-  }, []);
-  const animatedWeekSentences = useCountUp(weekSentences, 750);
   const quotaLabel = getAiQuotaLabel(aiUsage, rtl);
+  const countLabel = rtl ? `${toFa(selectedLines.length)} جمله‌ی تمرین‌شده` : `${selectedLines.length} practiced lines`;
+  const statusLabel =
+    stats.leitnerCount > 0
+      ? rtl ? `${toFa(stats.leitnerCount)} لغت در لایتنر` : `${stats.leitnerCount} saved`
+      : rtl ? 'بدون خطا' : 'Clean run';
 
   return (
-    <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-      <View style={styles.card}>
-        <View style={styles.trophyCircle}><Award size={30} color={COLORS.primary} /></View>
-        <Text style={styles.title}>{rtl ? 'تمرین شادویینگ کامل شد!' : 'Shadowing Complete!'}</Text>
-
-        {weekSentences > 0 && (
-          <View style={styles.progressChip}>
-            <Text style={styles.progressChipText}>
-              {rtl ? `این هفته ${toFa(animatedWeekSentences)} جمله با صدای بلند گفتی` : `${animatedWeekSentences} sentences spoken out loud this week`}
-            </Text>
+    <View style={styles.root}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        <View style={[styles.head, rtl ? styles.alignEnd : styles.alignStart]}>
+          <View style={styles.checkBadge}>
+            <Check size={24} color="#FFFFFF" strokeWidth={3} />
           </View>
-        )}
-
-        {stats.hasRealScores && (
-          <View style={[styles.statsRow, rtl && stitchStyles.rowReverse]}>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>{fmtPct(stats.avgPronunciation)}</Text>
-              <Text style={styles.statLabel}>{rtl ? 'میانگین تلفظ' : 'Pronunciation'}</Text>
+          <Text style={[styles.title, ta]}>
+            {rtl ? 'تمرین شادوینگ کامل شد!' : 'Shadowing Complete!'}
+          </Text>
+          {!!grammarNote?.topic && (
+            <View style={styles.grammarPill}>
+              <Text style={styles.grammarText}>{grammarNote.topic}</Text>
             </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statValue}>{fmtPct(stats.avgFluency)}</Text>
-              <Text style={styles.statLabel}>{rtl ? 'روانی و ریتم' : 'Fluency'}</Text>
-            </View>
-          </View>
-        )}
+          )}
+        </View>
 
-        {!!grammarNote?.topic && (
-          <View style={stitchStyles.structurePill}>
-            <Text style={stitchStyles.structurePillText}>{grammarNote.topic}</Text>
+        <View style={styles.linesBlock}>
+          <View style={[styles.linesHead, rr]}>
+            <Text style={styles.linesCount}>{countLabel}</Text>
+            <Text style={[styles.linesStatus, stats.leitnerCount > 0 && styles.warnText]}>{statusLabel}</Text>
           </View>
-        )}
 
-        <View style={styles.linesBox}>
           {selectedLines.map((line, idx) => {
             const score = stats.lineScores[idx];
             return (
-              <View key={`${idx}-${line.dialogue}`} style={[styles.lineRow, rtl && stitchStyles.rowReverse]}>
-                <View style={[styles.dot, { backgroundColor: dotColor(score) }]} />
+              <View key={`${idx}-${line.dialogue}`} style={[styles.lineRow, styles.hairline, rr]}>
+                <Check size={15} color="#0E7C5B" strokeWidth={2.6} />
                 <Text style={styles.lineText} numberOfLines={2}>{line.dialogue}</Text>
-                {score !== undefined && <Text style={styles.lineScore}>{fmtPct(score)}</Text>}
+                {score !== undefined && (
+                  <Text style={styles.lineScore}>{rtl ? `${toFa(score)}٪` : `${score}%`}</Text>
+                )}
               </View>
             );
           })}
         </View>
 
-        {enrolled && (
-          <View style={[styles.srsPill, rtl && stitchStyles.rowReverse]}>
-            <CalendarClock size={14} color="#047857" />
-            <Text style={styles.srsText}>
-              {rtl ? '۳ جمله برای مرور گفتاری (روز ۱ ← ۳ ← ۷) ثبت شد' : '3 lines scheduled for Day 1 → 3 → 7 spoken review'}
-            </Text>
+        {(enrolled || challenge) && (
+          <View style={[styles.statsCard, rr]}>
+            {enrolled && (
+              <View style={styles.statCol}>
+                <Text style={[styles.statLabel, ta]}>{rtl ? 'ثبت در مرور گفتاری' : 'Spoken review'}</Text>
+                <Text style={[styles.statVal, ta]}>
+                  {rtl ? `${toFa(selectedLines.length)} جمله (روز ۱، ۳، ۷)` : `${selectedLines.length} lines (D1, 3, 7)`}
+                </Text>
+              </View>
+            )}
+            {enrolled && challenge && <View style={styles.vDivider} />}
+            {challenge && (
+              <TouchableOpacity style={styles.statCol} disabled={!challenge.ready} onPress={handleStartChallenge} activeOpacity={0.78}>
+                <View style={[styles.aiLabelRow, rr]}>
+                  {challenge.ready && <MessageCircle size={13} color="#B8320A" />}
+                  <Text style={[styles.statLabel, challenge.ready && styles.warnText, ta]}>
+                    {rtl ? 'چالش مکالمه با AI' : 'AI Challenge'}
+                  </Text>
+                </View>
+                <Text style={[styles.statVal, ta]}>
+                  {challenge.ready
+                    ? quotaLabel || (rtl ? 'آماده شروع ←' : 'Ready →')
+                    : rtl ? `${toFa(challenge.completedSinceLast)} از ۳ درس` : `${challenge.completedSinceLast} of 3 lessons`}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
-        {challenge?.ready ? (
-          <TouchableOpacity style={styles.challengeCard} onPress={handleStartChallenge} activeOpacity={0.86}>
-            <View style={[styles.challengeTop, rtl && stitchStyles.rowReverse]}>
-              <View style={[styles.challengeTitleRow, rtl && stitchStyles.rowReverse]}>
-                <MessageCircle size={17} color="#C2410C" />
-                <Text style={[styles.challengeTitle, rtl && stitchStyles.textRight]}>
-                  {rtl ? 'چالش مکالمه ترکیبی ۳ درس' : '3-Lesson AI Challenge'}
-                </Text>
-              </View>
-              {!!quotaLabel && (
-                <View style={styles.quotaPill}>
-                  <Text style={styles.quotaText}>{quotaLabel}</Text>
-                </View>
-              )}
-            </View>
-            <Text style={[styles.challengeSub, rtl && stitchStyles.textRight]}>
-              {rtl ? '۲ دقیقه مکالمه واقعی با ترکیب ساختارهای ۳ درس اخیر' : '2-min real chat mixing patterns from your last 3 lessons'}
-            </Text>
-          </TouchableOpacity>
-        ) : challenge ? (
-          <View style={styles.progressChip}>
-            <Text style={styles.progressChipText}>
-              {rtl
-                ? `${toFa(challenge.completedSinceLast)} از ۳ درس تا چالش مکالمه ترکیبی با AI`
-                : `${challenge.completedSinceLast}/3 lessons to unlock AI chat challenge`}
-            </Text>
-          </View>
-        ) : null}
-
         {stats.weakWords.length > 0 && (
-          <View style={styles.weakSection}>
-            <Text style={[styles.weakTitle, rtl && stitchStyles.textRight]}>
-              {rtl ? 'کلماتی که نیاز به تمرین دارند (برای شنیدن بزن)' : 'Words to practice (tap to hear)'}
-            </Text>
-            <View style={styles.weakChipsRow}>
+          <View style={styles.weakWrap}>
+            <Text style={[styles.statLabel, ta]}>{rtl ? 'کلمه‌های نیازمند تمرین:' : 'Words to practice:'}</Text>
+            <View style={[styles.weakRow, rr]}>
               {stats.weakWords.map((word) => (
-                <TouchableOpacity key={word} style={styles.weakChip} activeOpacity={0.8} onPress={() => ttsStopThenSpeak(word)}>
-                  <Volume2 size={13} color="#B45309" />
+                <TouchableOpacity key={word} style={[styles.weakChip, rr]} onPress={() => ttsStopThenSpeak(word)} activeOpacity={0.78}>
+                  <Volume2 size={12} color="#B8320A" />
                   <Text style={styles.weakChipText}>{word}</Text>
                 </TouchableOpacity>
               ))}
             </View>
           </View>
         )}
+      </ScrollView>
 
-        <View style={[styles.leitnerBanner, rtl && stitchStyles.rowReverse]}>
-          {stats.leitnerCount > 0 ? <BookmarkPlus size={16} color="#DC2626" /> : <CheckCircle2 size={16} color="#0E7C5B" />}
-          <Text style={[styles.leitnerText, { color: stats.leitnerCount > 0 ? '#991B1B' : '#0E7C5B' }]}>
-            {stats.leitnerCount > 0
-              ? rtl ? `${toFa(stats.leitnerCount)} مورد برای مرور به لایتنر اضافه شد` : `${stats.leitnerCount} items added to Leitner`
-              : rtl ? 'همه مراحل بدون خطا انجام شد!' : 'All stages completed cleanly!'}
-          </Text>
-        </View>
-
+      <View style={styles.footer}>
         {onNextLesson ? (
-          <TouchableOpacity style={styles.primaryBtn} onPress={onNextLesson} activeOpacity={0.88}>
-            <View style={[styles.primaryBtnRow, rtl && stitchStyles.rowReverse]}>
-              <View style={styles.primaryTextCol}>
-                <Text style={styles.primaryBtnText}>{rtl ? 'درس بعدی' : 'Next Lesson'}</Text>
-                {!!nextSceneTitle && <Text style={styles.primarySubText} numberOfLines={1}>{nextSceneTitle}</Text>}
-              </View>
-              <NextArrow size={19} color="#FFFFFF" />
-            </View>
+          <TouchableOpacity style={[styles.primaryBtn, rr]} onPress={onNextLesson} activeOpacity={0.86}>
+            <Text style={styles.primaryText} numberOfLines={1}>
+              {nextSceneTitle ? (rtl ? `درس بعدی: ${nextSceneTitle}` : `Next: ${nextSceneTitle}`) : rtl ? 'درس بعدی' : 'Next lesson'}
+            </Text>
+            <NextArrow size={17} color="#181615" strokeWidth={2.4} />
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity style={styles.primaryBtn} onPress={onBackHome} activeOpacity={0.88}>
-            <Text style={styles.primaryBtnText}>{rtl ? 'بازگشت به خانه' : 'Back to Home'}</Text>
+          <TouchableOpacity style={styles.primaryBtn} onPress={onBackHome} activeOpacity={0.86}>
+            <Text style={styles.primaryText}>{rtl ? 'بازگشت به خانه' : 'Back to Home'}</Text>
           </TouchableOpacity>
         )}
 
-        <View style={[styles.secondaryRow, rtl && stitchStyles.rowReverse]}>
+        <View style={[styles.secondaryRow, rr]}>
+          <TouchableOpacity style={[styles.secondaryBtn, rr]} onPress={onRestart} activeOpacity={0.82}>
+            <RotateCcw size={15} color="#181615" strokeWidth={2.1} />
+            <Text style={styles.secondaryText}>{rtl ? 'تمرین دوباره' : 'Retry'}</Text>
+          </TouchableOpacity>
           {!!onNextLesson && (
-            <TouchableOpacity style={[styles.secondaryBtn, rtl && stitchStyles.rowReverse]} onPress={onBackHome} activeOpacity={0.82}>
-              <Home size={15} color="#3F3B37" />
-              <Text style={styles.secondaryBtnText}>{rtl ? 'بازگشت به خانه' : 'Home'}</Text>
+            <TouchableOpacity style={[styles.secondaryBtn, rr]} onPress={onBackHome} activeOpacity={0.82}>
+              <Home size={15} color="#181615" strokeWidth={2.1} />
+              <Text style={styles.secondaryText}>{rtl ? 'بازگشت به خانه' : 'Home'}</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={[styles.secondaryBtn, rtl && stitchStyles.rowReverse]} onPress={onRestart} activeOpacity={0.82}>
-            <RotateCcw size={15} color="#3F3B37" />
-            <Text style={styles.secondaryBtnText}>{rtl ? 'تمرین دوباره' : 'Practice Again'}</Text>
-          </TouchableOpacity>
         </View>
       </View>
-    </ScrollView>
+    </View>
   );
 };
+
+const styles = StyleSheet.create({
+  rowReverse: { flexDirection: 'row-reverse' },
+  alignEnd: { alignItems: 'flex-end' },
+  alignStart: { alignItems: 'flex-start' },
+  textRight: { textAlign: 'right' },
+  textLeft: { textAlign: 'left' },
+  root: { flex: 1, backgroundColor: '#FAF8F5' },
+  scroll: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 24, gap: 22 },
+  head: { gap: 12 },
+  checkBadge: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#0E7C5B', alignItems: 'center', justifyContent: 'center', borderWidth: 8, borderColor: '#E7F0EE' },
+  title: { fontFamily: FONT_FAMILY.bold, fontSize: 25, color: '#181615' },
+  grammarPill: { backgroundColor: '#FCEEE8', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  grammarText: { fontFamily: FONT_FAMILY.bold, fontSize: 12, color: '#B8320A' },
+  linesBlock: { gap: 0 },
+  linesHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingBottom: 8 },
+  linesCount: { fontFamily: FONT_FAMILY.medium, fontSize: 12.5, color: '#6B6560' },
+  linesStatus: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5, color: '#0E7C5B' },
+  warnText: { color: '#B8320A' },
+  hairline: { borderTopWidth: 1, borderTopColor: '#ECE7DF' },
+  lineRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14 },
+  lineText: { flex: 1, fontFamily: FONT_FAMILY.bold, fontSize: 15, lineHeight: 22, color: '#181615', writingDirection: 'ltr', textAlign: 'left' },
+  lineScore: { fontFamily: FONT_FAMILY.bold, fontSize: 12, color: '#0E7C5B' },
+  statsCard: { flexDirection: 'row', backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#EFECE6', paddingVertical: 16, paddingHorizontal: 14 },
+  statCol: { flex: 1, gap: 5, paddingHorizontal: 6 },
+  vDivider: { width: 1, backgroundColor: '#ECE7DF', marginVertical: 2 },
+  aiLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  statLabel: { fontFamily: FONT_FAMILY.medium, fontSize: 12, color: '#6B6560' },
+  statVal: { fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#181615' },
+  weakWrap: { gap: 8 },
+  weakRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  weakChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#FCEEE8', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  weakChipText: { fontFamily: FONT_FAMILY.bold, fontSize: 12, color: '#B8320A' },
+  footer: { backgroundColor: '#FAF8F5', paddingHorizontal: 18, paddingTop: 10, paddingBottom: 16, gap: 10, borderTopWidth: 1, borderTopColor: '#EFECE6' },
+  primaryBtn: { height: 52, borderRadius: 999, backgroundColor: '#F24E1E', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 18 },
+  primaryText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#181615', flexShrink: 1 },
+  secondaryRow: { flexDirection: 'row', gap: 10 },
+  secondaryBtn: { flex: 1, height: 48, borderRadius: 999, backgroundColor: '#EFECE6', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  secondaryText: { fontFamily: FONT_FAMILY.bold, fontSize: 13.5, color: '#181615' },
+});

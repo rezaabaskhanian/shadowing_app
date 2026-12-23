@@ -48,6 +48,12 @@ let refreshInFlight: Promise<boolean> | null = null;
  * تلاش برای گرفتن توکن دسترسی تازه با refresh token.
  * خروجی true یعنی توکن تازه شد و درخواست را می‌شود دوباره فرستاد.
  */
+type AuthExpiredListener = () => void;
+let authExpiredListener: AuthExpiredListener | null = null;
+export function setOnAuthExpiredListener(cb: AuthExpiredListener | null) {
+  authExpiredListener = cb;
+}
+
 async function refreshAccessToken(): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight;
 
@@ -64,6 +70,7 @@ async function refreshAccessToken(): Promise<boolean> {
       if (!res.ok) {
         // توکن تمدید هم منقضی/باطل است؛ این‌بار واقعاً باید دوباره لاگین کند.
         await clearToken();
+        authExpiredListener?.();
         return false;
       }
       const data = await res.json();

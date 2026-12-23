@@ -1,0 +1,38 @@
+import { StyleSheet } from 'react-native';
+import { FONT_FAMILY } from '../../theme/typography';
+
+export const checkStyles = StyleSheet.create({
+  rowReverse: { flexDirection: 'row-reverse' },
+  screen: { flex: 1, backgroundColor: '#FAF8F5', paddingHorizontal: 18 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
+  closeBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F2EFEA', alignItems: 'center', justifyContent: 'center' },
+  spacer: { width: 38 },
+  progressWrap: { flex: 1, alignItems: 'center', gap: 5 },
+  track: { width: '100%', height: 5, borderRadius: 999, backgroundColor: '#EAE5DC', overflow: 'hidden' },
+  fill: { height: '100%', backgroundColor: '#F24E1E' },
+  stepText: { fontFamily: FONT_FAMILY.medium, fontSize: 12, color: '#6B6560' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 16 },
+  body: { flex: 1, justifyContent: 'space-between', paddingTop: 18, paddingBottom: 14 },
+  badge: { alignSelf: 'center', backgroundColor: '#FCEEE8', borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6 },
+  badgeText: { fontFamily: FONT_FAMILY.bold, fontSize: 12.5, color: '#B8320A' },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#EFECE6', padding: 26, alignItems: 'center', gap: 14 },
+  bigWord: { fontFamily: FONT_FAMILY.bold, fontSize: 30, color: '#181615', writingDirection: 'ltr' },
+  speakSentence: { fontFamily: FONT_FAMILY.bold, fontSize: 21, lineHeight: 32, color: '#181615', textAlign: 'center', writingDirection: 'ltr' },
+  meaning: { fontFamily: FONT_FAMILY.medium, fontSize: 15, color: '#57534E', textAlign: 'center' },
+  title: { fontFamily: FONT_FAMILY.bold, fontSize: 20, color: '#181615', textAlign: 'center' },
+  muted: { fontFamily: FONT_FAMILY.medium, fontSize: 13.5, color: '#6B6560', textAlign: 'center', lineHeight: 21 },
+  playPill: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F2EFEA', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9, marginTop: 4 },
+  playText: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: '#181615' },
+  primaryBtn: { height: 52, borderRadius: 999, backgroundColor: '#F24E1E', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 26 },
+  primaryText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#181615' },
+  ansRow: { flexDirection: 'row', gap: 10 },
+  ansBtn: { flex: 1, height: 52, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  ansGood: { backgroundColor: '#E7F0EE' },
+  ansWarn: { backgroundColor: '#FCEEE8' },
+  ansGoodText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#0E7C5B' },
+  ansWarnText: { fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#B8320A' },
+  micBlock: { alignItems: 'center', gap: 12 },
+  micWrap: { width: 74, height: 74, alignItems: 'center', justifyContent: 'center' },
+  micBtn: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#F24E1E', alignItems: 'center', justifyContent: 'center' },
+});
+

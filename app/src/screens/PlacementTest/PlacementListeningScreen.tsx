@@ -3,34 +3,26 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Volume2 } from 'lucide-react-native';
 
-import { COLORS, SPACING } from '../../theme/colors';
-import { FONT_FAMILY, TEXT_STYLES } from '../../theme/typography';
-import { useLanguage } from '../../data/i18n';
-import { AudioPlayer } from '../../components/AudioPlayer';
 import { absUrl } from '../../api/config';
 import { CEFR_LEVELS, type CefrLevel, type ListenTestItem } from '../../api/assessment';
+import { AudioPlayer } from '../../components/AudioPlayer';
+import { useLanguage } from '../../data/i18n';
+import { FONT_FAMILY } from '../../theme/typography';
 
 const MAX_PLAYS = 2;
-const OPTION_COLORS = ['#3B6EF0', '#2F8A5B', '#E9A23B'];
 const START_LEVEL: CefrLevel = 'A2';
+const toFa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 
 interface Props {
   items: ListenTestItem[];
   onDone: (answers: { item_id: string; choice: number }[]) => void;
 }
 
-type PlaybackState = 'idle' | 'loading' | 'playing';
-
-/**
- * بخش ۲ تست نسخه‌ی ۲: یک جمله پخش می‌شود (حداکثر دو بار) و کاربر معنی درست
- * را از سه گزینه انتخاب می‌کند. تطبیقی: از A2 شروع می‌شود؛ با ۲ از ۳ درست یک
- * سطح بالا می‌رود، وگرنه یک سطح پایین؛ وقتی جهت عوض شود یا به سقف/کف برسد
- * تمام می‌شود.
- */
 export const PlacementListeningScreen: React.FC<Props> = ({ items, onDone }) => {
   const { t, language } = useLanguage();
-  // فارسی: حرف گزینه سمت راست؛ جمله‌ها راست‌چین.
   const rtl = language === 'fa';
+  const rr = rtl ? styles.rowReverse : undefined;
+  const ta = rtl ? styles.textRight : styles.textLeft;
   const insets = useSafeAreaInsets();
 
   const byLevel = useMemo(() => {
@@ -48,15 +40,13 @@ export const PlacementListeningScreen: React.FC<Props> = ({ items, onDone }) => 
   const [answers, setAnswers] = useState<{ item_id: string; choice: number }[]>([]);
   const [plays, setPlays] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-
   const [uri, setUri] = useState<string | null>(null);
   const [actionCommand, setActionCommand] = useState<'none' | 'play_original'>('none');
   const [actionNonce, setActionNonce] = useState(0);
-  const [playback, setPlayback] = useState<PlaybackState>('idle');
+  const [playback, setPlayback] = useState<'idle' | 'loading' | 'playing'>('idle');
 
   const levelItems = byLevel[level] || [];
   const current = levelItems[index];
-  const totalLevels = available.length;
 
   const play = useCallback(() => {
     if (!current || plays >= MAX_PLAYS) return;
@@ -67,179 +57,133 @@ export const PlacementListeningScreen: React.FC<Props> = ({ items, onDone }) => 
   }, [current, plays]);
 
   const handleStatus = useCallback((s: 'loading' | 'playing' | 'paused' | 'finished' | 'error' | 'no_audio') => {
-    if (s === 'playing') setPlayback('playing');
-    else if (s === 'loading') setPlayback('loading');
-    else setPlayback('idle');
+    setPlayback(s === 'playing' ? 'playing' : s === 'loading' ? 'loading' : 'idle');
   }, []);
 
   const confirm = () => {
     if (!current || selected === null) return;
     const next = [...answers, { item_id: current.id, choice: selected }];
     const correct = levelCorrect + (selected === current.correct_index ? 1 : 0);
-    setAnswers(next);
-    setSelected(null);
-    setPlays(0);
-    setUri(null);
-    setActionCommand('none');
+    setAnswers(next); setSelected(null); setPlays(0); setUri(null); setActionCommand('none');
 
     if (index + 1 < levelItems.length) {
-      setIndex(index + 1);
-      setLevelCorrect(correct);
-      return;
+      setIndex(index + 1); setLevelCorrect(correct); return;
     }
-
-    // سطح تمام شد: تصمیم تطبیقی
     const passed = correct / levelItems.length >= 2 / 3 - 1e-9;
     const pos = available.indexOf(level);
     let nextLevel: CefrLevel | null = null;
-    if (passed && direction !== 'down' && pos + 1 < available.length) {
-      nextLevel = available[pos + 1];
-      setDirection('up');
-    } else if (!passed && direction !== 'up' && pos > 0) {
-      nextLevel = available[pos - 1];
-      setDirection('down');
-    }
-    if (!nextLevel) {
-      onDone(next);
-      return;
-    }
-    setLevel(nextLevel);
-    setIndex(0);
-    setLevelCorrect(0);
+    if (passed && direction !== 'down' && pos + 1 < available.length) { nextLevel = available[pos + 1]; setDirection('up'); }
+    else if (!passed && direction !== 'up' && pos > 0) { nextLevel = available[pos - 1]; setDirection('down'); }
+    if (!nextLevel) { onDone(next); return; }
+    setLevel(nextLevel); setIndex(0); setLevelCorrect(0);
   };
 
   if (!current) return null;
+  const stepCur = available.indexOf(level) + 1;
+  const stepTot = available.length;
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top + SPACING.l, paddingBottom: insets.bottom + SPACING.l }]}>
-      <AudioPlayer
-        uri={uri}
-        shouldPlay={false}
-        actionCommand={actionCommand}
-        actionNonce={actionNonce}
-        onPlaybackStatusUpdate={handleStatus}
-      />
+    <View style={[styles.screen, { paddingTop: Math.max(insets.top, 12) + 8, paddingBottom: Math.max(insets.bottom, 14) + 8 }]}>
+      <AudioPlayer uri={uri} shouldPlay={false} actionCommand={actionCommand} actionNonce={actionNonce} onPlaybackStatusUpdate={handleStatus} />
 
       <View style={styles.header}>
-        {/* نوار پیشرفت سه‌بخشی: لغت تمام، شنیدن در حال انجام */}
-        <View style={[styles.partsTrack, rtl && styles.rowReverse]}>
-          <View style={[styles.partSeg, styles.partDone]} />
-          <View style={[styles.partSeg, styles.partActive]} />
-          <View style={styles.partSeg} />
+        <View style={[styles.topRow, rr]}>
+          <View style={styles.spacer} />
+          <View style={[styles.segTrack, rr]}>
+            <View style={[styles.seg, styles.segActive]} />
+            <View style={[styles.seg, styles.segActive]} />
+            <View style={styles.seg} />
+          </View>
+          <Text style={styles.counter}>{rtl ? `${toFa(stepCur)} از ${toFa(stepTot)}` : `${stepCur}/${stepTot}`}</Text>
         </View>
-        <Text style={styles.kicker}>{t('placementV2ListenKicker').replace(' · ', ' • ')}</Text>
-        <Text style={styles.hint}>
-          {t('placementV2ListenStep')
-            .replace('{current}', String(available.indexOf(level) + 1))
-            .replace('{total}', String(totalLevels))}
-        </Text>
+        <Text style={styles.kicker}>{rtl ? 'بخش ۲ از ۳ · شنیدن' : 'Part 2 of 3 · Listening'}</Text>
       </View>
 
-      <View style={styles.card}>
-        <TouchableOpacity
-          style={[styles.playBtn, plays >= MAX_PLAYS && styles.playBtnDisabled]}
-          onPress={play}
-          disabled={plays >= MAX_PLAYS || playback === 'loading'}
-          activeOpacity={0.85}
-        >
-          <Volume2 size={30} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.playHint}>
-          <Text style={styles.playDot}>● </Text>
-          {playback === 'playing'
-            ? t('placementV2Playing')
-            : t('placementV2PlaysLeft').replace('{n}', String(MAX_PLAYS - plays))}
-        </Text>
-        <Text style={styles.prompt}>{current.prompt || t('placementV2ListenPrompt')}</Text>
-      </View>
-
-      <View style={{ gap: SPACING.s }}>
-        {current.options.map((o, i) => (
+      <View style={styles.body}>
+        <View style={styles.card}>
           <TouchableOpacity
-            key={i}
-            style={[styles.option, rtl && styles.rowReverse, selected === i && styles.optionSelected]}
-            onPress={() => setSelected(i)}
-            disabled={plays === 0}
-            activeOpacity={0.85}
+            style={[styles.playBtn, plays >= MAX_PLAYS && styles.playDisabled]}
+            onPress={play}
+            disabled={plays >= MAX_PLAYS || playback === 'loading'}
+            activeOpacity={0.86}
           >
-            <View style={[styles.badge, { backgroundColor: OPTION_COLORS[i % OPTION_COLORS.length] }]}>
-              <Text style={styles.badgeText}>{String.fromCharCode(65 + i)}</Text>
-            </View>
-            <Text style={[styles.optionText, { textAlign: rtl ? 'right' : 'left' }, plays === 0 && { opacity: 0.4 }]}>{o}</Text>
+            <Volume2 size={28} color="#181615" strokeWidth={2.2} />
           </TouchableOpacity>
-        ))}
-        <TouchableOpacity
-          style={[styles.confirmBtn, selected === null && styles.confirmBtnDisabled]}
-          onPress={confirm}
-          disabled={selected === null}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.confirmBtnText}>{t('placementConfirmNextBtn')}</Text>
-        </TouchableOpacity>
+          <Text style={styles.prompt}>{current.prompt || t('placementV2ListenPrompt')}</Text>
+          <Text style={styles.playHint}>
+            {playback === 'playing'
+              ? t('placementV2Playing')
+              : rtl
+                ? `برای شنیدن بزن (${toFa(MAX_PLAYS - plays)} بار باقی مانده)`
+                : `Tap to listen (${MAX_PLAYS - plays} left)`}
+          </Text>
+        </View>
+
+        <View style={styles.options}>
+          {current.options.map((opt, i) => {
+            const active = selected === i;
+            return (
+              <TouchableOpacity
+                key={i}
+                style={[styles.optRow, active && styles.optActive, rr]}
+                onPress={() => setSelected(i)}
+                disabled={plays === 0}
+                activeOpacity={0.82}
+              >
+                <View style={[styles.letterBox, active && styles.letterActive]}>
+                  <Text style={[styles.letterText, active && styles.letterTextActive]}>{String.fromCharCode(65 + i)}</Text>
+                </View>
+                <Text style={[styles.optText, ta, plays === 0 && styles.dimmed]}>{opt}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
       </View>
+
+      <TouchableOpacity
+        style={[styles.confirmBtn, selected === null && styles.confirmDisabled]}
+        onPress={confirm}
+        disabled={selected === null}
+        activeOpacity={0.86}
+      >
+        <Text style={[styles.confirmText, selected === null && styles.confirmTextDisabled]}>
+          {t('placementConfirmNextBtn')}
+        </Text>
+      </TouchableOpacity>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F8FB', paddingHorizontal: SPACING.l, justifyContent: 'space-between' },
   rowReverse: { flexDirection: 'row-reverse' },
-  header: { gap: 8, alignItems: 'center' },
-  partsTrack: { flexDirection: 'row', gap: 6, width: '62%', marginBottom: 6 },
-  partSeg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: '#E3E6ED' },
-  partDone: { backgroundColor: '#B9C8F5' },
-  partActive: { backgroundColor: '#3B6EF0' },
-  kicker: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#2F5BD8', textAlign: 'center' },
-  hint: { ...TEXT_STYLES.labelSm, color: COLORS.textSecondary, textAlign: 'center' },
-  card: {
-    backgroundColor: '#EEF3FE',
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: '#D7E2FB',
-    padding: SPACING.l,
-    alignItems: 'center',
-    gap: SPACING.s,
-  },
-  playBtn: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: '#3B6EF0',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#3B6EF0',
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 5,
-  },
-  playBtnDisabled: { backgroundColor: '#C7CEDC', shadowOpacity: 0 },
-  playHint: { ...TEXT_STYLES.labelSm, color: COLORS.textSecondary, marginTop: 4 },
-  playDot: { color: '#3B6EF0', fontSize: 9 },
-  prompt: { fontFamily: FONT_FAMILY.bold, fontSize: 16, color: COLORS.text, textAlign: 'center' },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.m,
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: '#ECEEF3',
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-  },
-  optionSelected: { borderColor: COLORS.primary, backgroundColor: '#FFF6F1' },
-  badge: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: COLORS.white, fontFamily: FONT_FAMILY.bold, fontSize: 13 },
-  optionText: { flex: 1, fontFamily: FONT_FAMILY.semiBold, fontSize: 14, color: COLORS.text },
-  confirmBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 16,
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: SPACING.s,
-  },
-  confirmBtnDisabled: { backgroundColor: '#E6E3DC' },
-  confirmBtnText: { color: COLORS.white, fontFamily: FONT_FAMILY.bold, fontSize: 15 },
+  textRight: { textAlign: 'right' },
+  textLeft: { textAlign: 'left' },
+  screen: { flex: 1, backgroundColor: '#FAF8F5', paddingHorizontal: 18, justifyContent: 'space-between' },
+  header: { gap: 10, alignItems: 'center' },
+  topRow: { alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  spacer: { width: 34 },
+  segTrack: { flex: 1, flexDirection: 'row', gap: 6 },
+  seg: { flex: 1, height: 4, borderRadius: 999, backgroundColor: '#EAE5DC' },
+  segActive: { backgroundColor: '#F24E1E' },
+  counter: { minWidth: 38, fontFamily: FONT_FAMILY.medium, fontSize: 12, color: '#6B6560', textAlign: 'center' },
+  kicker: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: '#B8320A' },
+  body: { gap: 18 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 24, borderWidth: 1, borderColor: '#EFECE6', paddingVertical: 26, paddingHorizontal: 20, alignItems: 'center', gap: 10 },
+  playBtn: { width: 66, height: 66, borderRadius: 33, backgroundColor: '#F24E1E', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  playDisabled: { backgroundColor: '#E5DFD6' },
+  prompt: { fontFamily: FONT_FAMILY.bold, fontSize: 19, color: '#181615', textAlign: 'center' },
+  playHint: { fontFamily: FONT_FAMILY.medium, fontSize: 12.5, color: '#6B6560' },
+  options: { gap: 10 },
+  optRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 18, borderWidth: 1.5, borderColor: '#EFECE6', padding: 14 },
+  optActive: { borderColor: '#F24E1E', backgroundColor: '#FFF8F5' },
+  letterBox: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F2EFEA', alignItems: 'center', justifyContent: 'center' },
+  letterActive: { backgroundColor: '#FCEEE8' },
+  letterText: { fontFamily: FONT_FAMILY.bold, fontSize: 13, color: '#3F3B37' },
+  letterTextActive: { color: '#B8320A' },
+  optText: { flex: 1, fontFamily: FONT_FAMILY.bold, fontSize: 14.5, color: '#181615' },
+  dimmed: { opacity: 0.45 },
+  confirmBtn: { height: 52, borderRadius: 999, backgroundColor: '#F24E1E', alignItems: 'center', justifyContent: 'center' },
+  confirmDisabled: { backgroundColor: '#EFECE6' },
+  confirmText: { fontFamily: FONT_FAMILY.bold, fontSize: 15, color: '#181615' },
+  confirmTextDisabled: { color: '#6B6560' },
 });

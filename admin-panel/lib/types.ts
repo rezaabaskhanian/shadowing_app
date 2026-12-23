@@ -392,6 +392,14 @@ export interface AdminUserRow {
   completed_scenes: number;
   last_activity_at: string | null;
   has_active_subscription: boolean;
+  has_tested: boolean;
+  placement_level: string;
+  manual_level: string;
+  test_score: number | null;
+  vocab_size: number;
+  listening_level: string;
+  speaking_level: string;
+  assessed_at: string | null;
 }
 
 export interface AdminUsersResp {

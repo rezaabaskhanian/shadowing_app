@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { listUsers, updateUserRole } from "@/lib/api";
 import type { AdminUserRow } from "@/lib/types";
+import UserLevelBadge from "./UserLevelBadge";
 
 const PAGE_SIZE = 30;
 
@@ -120,6 +121,7 @@ export default function UserList({
                 <p className="hint" style={{ margin: 0 }}>
                   {u.phone} — عضو از {formatDate(u.created_at)}
                 </p>
+                <UserLevelBadge user={u} />
               </div>
 
               <div style={{ display: "flex", gap: 18, textAlign: "center" }}>

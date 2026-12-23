@@ -1014,7 +1014,7 @@ export const HomeScreen = () => {
           showRetestNotice={!isFirstTimeUser && retestDue}
           onStartRetest={() => {
             track('retest_card_tap');
-            setPlacementModalVisible(true);
+            navigation.navigate('ProgressCheck');
           }}
           onDismissRetest={() => {
             const until = Date.now() + 7 * 86400000;

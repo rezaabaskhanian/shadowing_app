@@ -164,7 +164,7 @@ type VocabItemDTO struct {
 	Band         int      `json:"band"`
 	Stage        int      `json:"stage"`
 	Options      []string `json:"options,omitempty"`
-	CorrectIndex int      `json:"correct_index,omitempty"`
+	CorrectIndex int      `json:"correct_index"`
 }
 
 // ListenItemDTO یک جمله‌ی بخش شنیدن. متن جمله ارسال نمی‌شود. گزینه‌ی درست

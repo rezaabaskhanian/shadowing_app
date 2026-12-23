@@ -122,6 +122,10 @@ func applyV2Fields(it *assessment.AssessmentItem, cefr string, band int, isPseud
 		if isPseudo && band == 0 {
 			it.Band = 1 // کلمه‌ی ساختگی لایه ندارد؛ فقط برای گذشتن از قید ۱..۵
 		}
+		if len(options) > 0 {
+			it.Options = options
+			it.CorrectIndex = correct
+		}
 	case assessment.KindListenChoice:
 		it.CEFR = assessment.Level(cefr)
 		it.Options = options

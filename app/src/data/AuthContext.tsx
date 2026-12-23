@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import * as authApi from '../api/auth';
-import { getToken, clearToken, AuthExpiredError } from '../api/client';
+import { getToken, clearToken, AuthExpiredError, setOnAuthExpiredListener } from '../api/client';
 
 // آخرین پروفایل موفق، تا اگر اپ بدون اینترنت باز شد کاربر پشت صفحه‌ی ورود
 // نماند. توکن روی دستگاه هست و معتبر است؛ فقط همین لحظه نمی‌شود چکش کرد.
@@ -78,6 +78,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const openAuthModal = useCallback(() => setAuthModalVisible(true), []);
   const closeAuthModal = useCallback(() => setAuthModalVisible(false), []);
+
+  useEffect(() => {
+    setOnAuthExpiredListener(() => {
+      AsyncStorage.removeItem(PROFILE_KEY).catch(() => {});
+      queryClient.clear();
+      setUser(null);
+    });
+    return () => setOnAuthExpiredListener(null);
+  }, [queryClient]);
 
   useEffect(() => {
     (async () => {
