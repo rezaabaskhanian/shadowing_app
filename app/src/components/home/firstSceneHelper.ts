@@ -13,7 +13,8 @@ export function pickFirstSceneForLevel(
   if (!scenes.length) return null;
   const target = level?.scene_level ? difficultyToLevel(level.scene_level) : null;
   const matching = target
-    ? scenes.find((s) => s.level === target && !s.isLocked && !s.isCompleted)
+    ? scenes.find((s) => s.level === target && !s.isLocked && !s.isCompleted && (s.progress || 0) < 30)
+      || scenes.find((s) => s.level === target && !s.isLocked && !s.isCompleted)
       || scenes.find((s) => s.level === target && !s.isLocked)
     : null;
   if (matching) return matching;

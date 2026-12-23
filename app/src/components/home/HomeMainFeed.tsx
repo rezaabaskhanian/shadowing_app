@@ -6,6 +6,7 @@ import { SpokenReviewModal } from '../../screens/SceneScreen/shadowing/SpokenRev
 import { HomeExploreCard } from './HomeExploreCard';
 import { HomeHeader } from './HomeHeader';
 import { HomeHeroBanner } from './HomeHeroBanner';
+import { HomeLearningProgressCard } from './HomeLearningProgressCard';
 import { HomeRecommendedShelf, type RecommendedSceneItem } from './HomeRecommendedShelf';
 import { HomeSpeakingVolumeCard } from './HomeSpeakingVolumeCard';
 import { HomeRetestNoticeCard } from './HomeVerbNoticeCard';
@@ -96,6 +97,13 @@ export const HomeMainFeed: React.FC<HomeMainFeedProps> = ({
         onOpenPath={onOpenPath}
         onOpenStreakInfo={onOpenStreakInfo}
         onOpenDrawer={onOpenDrawer}
+        rtl={rtl}
+      />
+
+      <HomeLearningProgressCard
+        pathLabel={pathLabel}
+        progressPercent={autopilot.heroProgressPercent}
+        onPress={onOpenPath}
         rtl={rtl}
       />
 

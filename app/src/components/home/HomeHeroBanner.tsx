@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Mic } from 'lucide-react-native';
+import { Clock, Play } from 'lucide-react-native';
 import { FONT_FAMILY } from '../../theme/typography';
 
 const DEFAULT_HERO_IMAGE = require('../../assets/hero/slide_1.jpg');
@@ -22,12 +22,10 @@ interface HomeHeroBannerProps {
 
 export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
   onContinue,
-  ctaText,
   heroImageUri,
   sceneTitle,
   sceneDescription,
-  pathBadge,
-  remainingMinutes = 10,
+  remainingMinutes = 4,
   rtl = false,
 }) => {
   let heroSource: any = DEFAULT_HERO_IMAGE;
@@ -41,55 +39,52 @@ export const HomeHeroBanner: React.FC<HomeHeroBannerProps> = ({
 
   const rr = rtl ? styles.rowReverse : undefined;
   const ta = rtl ? styles.textRight : styles.textLeft;
-  const durationText = rtl ? `${toFa(remainingMinutes)} دقیقه` : `${remainingMinutes} min`;
-  const eyebrowText = pathBadge || (rtl ? 'صحنه پیشنهادی' : 'Up next');
-  const buttonText = ctaText || (rtl ? 'ادامه تمرین' : 'Continue');
+  const mins = Math.max(3, Math.min(12, remainingMinutes || 4));
+  const durationText = rtl ? `${toFa(mins)} دقیقه` : `${mins} min`;
   const isFaTitle = /[\u0600-\u06FF]/.test(sceneTitle || '');
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onContinue} activeOpacity={0.92}>
-      <View style={[styles.topRow, rr]}>
-        <Image source={heroSource} style={styles.thumb} resizeMode="cover" />
+    <TouchableOpacity style={styles.card} onPress={onContinue} activeOpacity={0.93}>
+      <Image source={heroSource} style={styles.cover} resizeMode="cover" />
 
-        <View style={[styles.metaCol, rtl ? styles.alignEnd : styles.alignStart]}>
-          <View style={[styles.badgeRow, rr]}>
-            <View style={styles.badge}>
-              <Text style={styles.badgeText} numberOfLines={1}>
-                {eyebrowText}
-              </Text>
-            </View>
+      <View style={styles.body}>
+        <View style={[styles.metaRow, rr]}>
+          <View style={styles.labelPill}>
+            <Text style={styles.labelText}>{rtl ? 'درس بعدی تو' : 'Your next lesson'}</Text>
+          </View>
+          <View style={[styles.durationRow, rr]}>
+            <Clock size={12.5} color="#78716C" />
             <Text style={styles.duration}>{durationText}</Text>
           </View>
-
-          <Text
-            style={[
-              styles.sceneTitle,
-              isFaTitle ? styles.textRight : styles.textLeft,
-              { writingDirection: isFaTitle ? 'rtl' : 'ltr' },
-            ]}
-            numberOfLines={1}
-          >
-            {sceneTitle || (rtl ? 'شروع مکالمه واقعی' : 'Real Conversation')}
-          </Text>
-
-          <Text style={[styles.description, ta]} numberOfLines={1}>
-            {sceneDescription || (rtl ? 'تمرین مکالمه و تلفظ روزمره' : 'Daily speaking & pronunciation')}
-          </Text>
         </View>
-      </View>
 
-      <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
-        <Mic size={16} color="#181615" strokeWidth={2.3} />
-        <Text style={styles.ctaText}>{buttonText}</Text>
-      </TouchableOpacity>
+        <Text
+          style={[
+            styles.sceneTitle,
+            isFaTitle ? styles.textRight : styles.textLeft,
+            { writingDirection: isFaTitle ? 'rtl' : 'ltr' },
+          ]}
+          numberOfLines={1}
+        >
+          {sceneTitle || 'Introducing Yourself'}
+        </Text>
+
+        <Text style={[styles.description, ta]} numberOfLines={2}>
+          {sceneDescription ||
+            (rtl ? 'خودت را در یک مکالمه واقعی معرفی کن.' : 'Introduce yourself in a real conversation.')}
+        </Text>
+
+        <TouchableOpacity style={[styles.ctaBtn, rr]} onPress={onContinue} activeOpacity={0.88}>
+          <Play size={16} color="#FFFFFF" fill="#FFFFFF" />
+          <Text style={styles.ctaText}>{rtl ? 'شروع درس' : 'Start lesson'}</Text>
+        </TouchableOpacity>
+      </View>
     </TouchableOpacity>
   );
 };
 
 const styles = StyleSheet.create({
   rowReverse: { flexDirection: 'row-reverse' },
-  alignEnd: { alignItems: 'flex-end' },
-  alignStart: { alignItems: 'flex-start' },
   textRight: { textAlign: 'right' },
   textLeft: { textAlign: 'left' },
   card: {
@@ -97,49 +92,46 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: '#EFECE6',
-    padding: 15,
+    padding: 14,
     marginHorizontal: 18,
     marginBottom: 18,
     gap: 14,
     shadowColor: '#181615',
     shadowOpacity: 0.04,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
     elevation: 2,
   },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  thumb: {
-    width: 84,
-    height: 84,
-    borderRadius: 16,
+  cover: {
+    width: '100%',
+    height: 164,
+    borderRadius: 18,
     backgroundColor: '#EFECE6',
   },
-  metaCol: {
-    flex: 1,
-    gap: 5,
-    minWidth: 0,
+  body: {
+    gap: 8,
   },
-  badgeRow: {
-    alignSelf: 'stretch',
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
   },
-  badge: {
+  labelPill: {
     backgroundColor: '#FCEEE8',
     borderRadius: 999,
     paddingHorizontal: 10,
-    paddingVertical: 3,
+    paddingVertical: 4,
   },
-  badgeText: {
+  labelText: {
     fontFamily: FONT_FAMILY.bold,
     fontSize: 11.5,
-    color: '#B8320A',
+    color: '#F0440A',
+  },
+  durationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   duration: {
     fontFamily: FONT_FAMILY.medium,
@@ -147,35 +139,35 @@ const styles = StyleSheet.create({
     color: '#6B6560',
   },
   sceneTitle: {
-    alignSelf: 'stretch',
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 19,
-    lineHeight: 26,
+    fontSize: 21,
+    lineHeight: 28,
     color: '#181615',
   },
   description: {
-    alignSelf: 'stretch',
     fontFamily: FONT_FAMILY.regular,
-    fontSize: 12.5,
-    color: '#6B6560',
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: '#57534E',
   },
   ctaBtn: {
-    height: 48,
+    marginTop: 4,
+    height: 52,
     borderRadius: 999,
-    backgroundColor: '#F24E1E',
+    backgroundColor: '#F0440A',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    shadowColor: '#F24E1E',
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 2,
+    shadowColor: '#F0440A',
+    shadowOpacity: 0.24,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   ctaText: {
     fontFamily: FONT_FAMILY.bold,
-    fontSize: 14.5,
-    color: '#181615',
+    fontSize: 15.5,
+    color: '#FFFFFF',
   },
 });

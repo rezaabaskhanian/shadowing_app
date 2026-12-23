@@ -97,10 +97,12 @@ func (s *Service) GetTodaysMission(ctx context.Context, userID string) (*dto.Tod
 	completed := make(map[string]bool, len(progress))
 	completedAt := make(map[string]time.Time, len(progress))
 	for _, p := range progress {
-		if p.IsCompleted {
+		if p.IsCompleted || p.ProgressPercentage >= 30 {
 			completed[p.SceneID.String()] = true
 			if p.CompletedAt != nil {
 				completedAt[p.SceneID.String()] = *p.CompletedAt
+			} else if !p.LastAccessedAt.IsZero() {
+				completedAt[p.SceneID.String()] = p.LastAccessedAt
 			}
 		}
 	}

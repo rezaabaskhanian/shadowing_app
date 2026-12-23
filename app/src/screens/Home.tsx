@@ -431,20 +431,26 @@ export const HomeScreen = () => {
   // ناتمامِ دقیقاً همان سطح کاربر.
   // تا سطح لود نشده چیزی حدس نمی‌زنیم (وگرنه کاربر متوسط لحظه‌ای صحنه‌های
   // مبتدی را می‌دید).
-  const myUpcomingScenes = myLevel
+  const isSceneDoneForNext = (s: { isCompleted?: boolean; progress?: number }) =>
+    Boolean(s.isCompleted) || (s.progress || 0) >= 30;
+  const levelUpcomingAll = myLevel
     ? scenes.filter((s) => s.level === difficultyToLevel(myLevel.scene_level) && !s.isCompleted)
     : [];
+  const levelUpcomingUnpracticed = levelUpcomingAll.filter((s) => !isSceneDoneForNext(s));
+  const myUpcomingScenes = levelUpcomingUnpracticed.length > 0 ? levelUpcomingUnpracticed : levelUpcomingAll;
   const primaryScenario = myUpcomingScenes[0] || scenes[0] || null;
 
   // تصویر/عنوان/قفل‌بودن از روی صحنه‌ی از قبل بارگذاری‌شده گرفته می‌شود؛
   // فقط برچسب‌های سطح/زمان/مهارت از پاسخِ /v1/mission/today می‌آید. اگر
   // صحنه‌ی پیشنهادی هنوز در لیستِ محلی نباشد (تازه اضافه شده و کش نشده)
-  // بی‌سروصدا به همان «ادامه داستان»ِ قدیمی برمی‌گردیم.
+  // یا کاربر آن را قبلاً تمرین کرده باشد، سراغ صحنه‌ی بعدیِ ناتمام می‌رویم.
   const rawMissionScene = todaysMission
     ? scenes.find((s) => s.id === todaysMission.scene_id) || null
     : null;
   const missionScene =
-    rawMissionScene && (!myLevel || rawMissionScene.level === difficultyToLevel(myLevel.scene_level))
+    rawMissionScene &&
+    !isSceneDoneForNext(rawMissionScene) &&
+    (!myLevel || rawMissionScene.level === difficultyToLevel(myLevel.scene_level))
       ? rawMissionScene
       : null;
   const featuredScenario = missionScene || primaryScenario;
